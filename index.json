@@ -1,0 +1,563 @@
+{
+  "metadata": {
+    "generated_at": "2026-06-19T16:30:53+08:00",
+    "total_blogs": 92,
+    "sources_with_data": 90,
+    "total_entries_today": 883,
+    "description": "BlogFeeds-Ecosystem source index"
+  },
+  "blogs": {
+    "refactoringenglish.com": {
+      "name": "refactoringenglish.com",
+      "total_files": 21,
+      "latest_date": "2026-06-19",
+      "entries_count": 10
+    },
+    "experimental-history.com": {
+      "name": "experimental-history.com",
+      "total_files": 20,
+      "latest_date": "2026-06-13",
+      "entries_count": 10
+    },
+    "danieldelaney.net": {
+      "name": "danieldelaney.net",
+      "total_files": 20,
+      "latest_date": "2026-06-13",
+      "entries_count": 10
+    },
+    "gilesthomas.com": {
+      "name": "gilesthomas.com",
+      "total_files": 21,
+      "latest_date": "2026-06-19",
+      "entries_count": 10
+    },
+    "minimaxir.com": {
+      "name": "minimaxir.com",
+      "total_files": 20,
+      "latest_date": "2026-06-13",
+      "entries_count": 10
+    },
+    "dynomight.net": {
+      "name": "dynomight.net",
+      "total_files": 21,
+      "latest_date": "2026-06-19",
+      "entries_count": 10
+    },
+    "johndcook.com": {
+      "name": "johndcook.com",
+      "total_files": 20,
+      "latest_date": "2026-06-13",
+      "entries_count": 10
+    },
+    "susam.net": {
+      "name": "susam.net",
+      "total_files": 20,
+      "latest_date": "2026-06-13",
+      "entries_count": 9
+    },
+    "beej.us": {
+      "name": "beej.us",
+      "total_files": 21,
+      "latest_date": "2026-06-19",
+      "entries_count": 10
+    },
+    "shkspr.mobi": {
+      "name": "shkspr.mobi",
+      "total_files": 20,
+      "latest_date": "2026-06-13",
+      "entries_count": 10
+    },
+    "hugotunius.se": {
+      "name": "hugotunius.se",
+      "total_files": 20,
+      "latest_date": "2026-06-13",
+      "entries_count": 10
+    },
+    "ericmigi.com": {
+      "name": "ericmigi.com",
+      "total_files": 20,
+      "latest_date": "2026-06-13",
+      "entries_count": 10
+    },
+    "xeiaso.net": {
+      "name": "xeiaso.net",
+      "total_files": 20,
+      "latest_date": "2026-06-13",
+      "entries_count": 10
+    },
+    "jyn.dev": {
+      "name": "jyn.dev",
+      "total_files": 20,
+      "latest_date": "2026-06-13",
+      "entries_count": 10
+    },
+    "lucumr.pocoo.org": {
+      "name": "lucumr.pocoo.org",
+      "total_files": 19,
+      "latest_date": "2026-06-13",
+      "entries_count": 10
+    },
+    "matduggan.com": {
+      "name": "matduggan.com",
+      "total_files": 1,
+      "latest_date": "2026-05-10",
+      "entries_count": 10
+    },
+    "tedunangst.com": {
+      "name": "tedunangst.com",
+      "total_files": 1,
+      "latest_date": "2026-05-10",
+      "entries_count": 0
+    },
+    "worksonmymachine.substack.com": {
+      "name": "worksonmymachine.substack.com",
+      "total_files": 18,
+      "latest_date": "2026-06-13",
+      "entries_count": 10
+    },
+    "micahflee.com": {
+      "name": "micahflee.com",
+      "total_files": 20,
+      "latest_date": "2026-06-13",
+      "entries_count": 10
+    },
+    "seangoedecke.com": {
+      "name": "seangoedecke.com",
+      "total_files": 12,
+      "latest_date": "2026-06-19",
+      "entries_count": 10
+    },
+    "wheresyoured.at": {
+      "name": "wheresyoured.at",
+      "total_files": 20,
+      "latest_date": "2026-06-13",
+      "entries_count": 10
+    },
+    "idiallo.com": {
+      "name": "idiallo.com",
+      "total_files": 21,
+      "latest_date": "2026-06-19",
+      "entries_count": 10
+    },
+    "bogdanthegeek.github.io": {
+      "name": "bogdanthegeek.github.io",
+      "total_files": 21,
+      "latest_date": "2026-06-19",
+      "entries_count": 8
+    },
+    "abortretry.fail": {
+      "name": "abortretry.fail",
+      "total_files": 21,
+      "latest_date": "2026-06-19",
+      "entries_count": 10
+    },
+    "philiplaine.com": {
+      "name": "philiplaine.com",
+      "total_files": 20,
+      "latest_date": "2026-06-13",
+      "entries_count": 10
+    },
+    "aresluna.org": {
+      "name": "aresluna.org",
+      "total_files": 21,
+      "latest_date": "2026-06-19",
+      "entries_count": 10
+    },
+    "evanhahn.com": {
+      "name": "evanhahn.com",
+      "total_files": 20,
+      "latest_date": "2026-06-13",
+      "entries_count": 10
+    },
+    "construction-physics.com": {
+      "name": "construction-physics.com",
+      "total_files": 20,
+      "latest_date": "2026-06-13",
+      "entries_count": 10
+    },
+    "keygen.sh": {
+      "name": "keygen.sh",
+      "total_files": 15,
+      "latest_date": "2026-06-03",
+      "entries_count": 10
+    },
+    "dfarq.homeip.net": {
+      "name": "dfarq.homeip.net",
+      "total_files": 20,
+      "latest_date": "2026-06-13",
+      "entries_count": 10
+    },
+    "fabiensanglard.net": {
+      "name": "fabiensanglard.net",
+      "total_files": 20,
+      "latest_date": "2026-06-13",
+      "entries_count": 10
+    },
+    "xania.org": {
+      "name": "xania.org",
+      "total_files": 20,
+      "latest_date": "2026-06-13",
+      "entries_count": 10
+    },
+    "simone.org": {
+      "name": "simone.org",
+      "total_files": 20,
+      "latest_date": "2026-06-13",
+      "entries_count": 10
+    },
+    "antirez.com": {
+      "name": "antirez.com",
+      "total_files": 20,
+      "latest_date": "2026-06-13",
+      "entries_count": 10
+    },
+    "nesbitt.io": {
+      "name": "nesbitt.io",
+      "total_files": 20,
+      "latest_date": "2026-06-13",
+      "entries_count": 10
+    },
+    "buttondown.com_hillelwayne": {
+      "name": "buttondown.com_hillelwayne",
+      "total_files": 20,
+      "latest_date": "2026-06-13",
+      "entries_count": 10
+    },
+    "it-notes.dragas.net": {
+      "name": "it-notes.dragas.net",
+      "total_files": 20,
+      "latest_date": "2026-06-13",
+      "entries_count": 10
+    },
+    "overreacted.io": {
+      "name": "overreacted.io",
+      "total_files": 19,
+      "latest_date": "2026-06-13",
+      "entries_count": 10
+    },
+    "mjg59.dreamwidth.org": {
+      "name": "mjg59.dreamwidth.org",
+      "total_files": 20,
+      "latest_date": "2026-06-13",
+      "entries_count": 10
+    },
+    "matklad.github.io": {
+      "name": "matklad.github.io",
+      "total_files": 20,
+      "latest_date": "2026-06-13",
+      "entries_count": 10
+    },
+    "chiark.greenend.org.uk_~sgtatham": {
+      "name": "chiark.greenend.org.uk_~sgtatham",
+      "total_files": 20,
+      "latest_date": "2026-06-13",
+      "entries_count": 10
+    },
+    "bernsteinbear.com": {
+      "name": "bernsteinbear.com",
+      "total_files": 21,
+      "latest_date": "2026-06-19",
+      "entries_count": 10
+    },
+    "hey.paris": {
+      "name": "hey.paris",
+      "total_files": 20,
+      "latest_date": "2026-06-13",
+      "entries_count": 10
+    },
+    "blog.jim-nielsen.com": {
+      "name": "blog.jim-nielsen.com",
+      "total_files": 20,
+      "latest_date": "2026-06-19",
+      "entries_count": 10
+    },
+    "troyhunt.com": {
+      "name": "troyhunt.com",
+      "total_files": 20,
+      "latest_date": "2026-06-13",
+      "entries_count": 10
+    },
+    "herman.bearblog.dev": {
+      "name": "herman.bearblog.dev",
+      "total_files": 1,
+      "latest_date": "2026-05-10",
+      "entries_count": 10
+    },
+    "blog.pixelmelt.dev": {
+      "name": "blog.pixelmelt.dev",
+      "total_files": 20,
+      "latest_date": "2026-06-13",
+      "entries_count": 10
+    },
+    "miguelgrinberg.com": {
+      "name": "miguelgrinberg.com",
+      "total_files": 1,
+      "latest_date": "2026-05-10",
+      "entries_count": 10
+    },
+    "oldvcr.blogspot.com": {
+      "name": "oldvcr.blogspot.com",
+      "total_files": 20,
+      "latest_date": "2026-06-13",
+      "entries_count": 10
+    },
+    "jayd.ml": {
+      "name": "jayd.ml",
+      "total_files": 20,
+      "latest_date": "2026-06-19",
+      "entries_count": 10
+    },
+    "daringfireball.net": {
+      "name": "daringfireball.net",
+      "total_files": 20,
+      "latest_date": "2026-06-13",
+      "entries_count": 10
+    },
+    "anildash.com": {
+      "name": "anildash.com",
+      "total_files": 21,
+      "latest_date": "2026-06-19",
+      "entries_count": 10
+    },
+    "martinalderson.com": {
+      "name": "martinalderson.com",
+      "total_files": 20,
+      "latest_date": "2026-06-13",
+      "entries_count": 10
+    },
+    "chadnauseam.com": {
+      "name": "chadnauseam.com",
+      "total_files": 20,
+      "latest_date": "2026-06-13",
+      "entries_count": 10
+    },
+    "tomrenner.com": {
+      "name": "tomrenner.com",
+      "total_files": 21,
+      "latest_date": "2026-06-19",
+      "entries_count": 10
+    },
+    "entropicthoughts.com": {
+      "name": "entropicthoughts.com",
+      "total_files": 20,
+      "latest_date": "2026-06-13",
+      "entries_count": 10
+    },
+    "simonwillison.net": {
+      "name": "simonwillison.net",
+      "total_files": 1,
+      "latest_date": "2026-05-10",
+      "entries_count": 10
+    },
+    "lcamtuf.substack.com": {
+      "name": "lcamtuf.substack.com",
+      "total_files": 3,
+      "latest_date": "2026-05-12",
+      "entries_count": 10
+    },
+    "utcc.utoronto.ca_~cks": {
+      "name": "utcc.utoronto.ca_~cks",
+      "total_files": 1,
+      "latest_date": "2026-05-10",
+      "entries_count": 0
+    },
+    "rachelbythebay.com": {
+      "name": "rachelbythebay.com",
+      "total_files": 20,
+      "latest_date": "2026-06-13",
+      "entries_count": 10
+    },
+    "filfre.net": {
+      "name": "filfre.net",
+      "total_files": 20,
+      "latest_date": "2026-06-13",
+      "entries_count": 10
+    },
+    "devblogs.microsoft.com_oldnewthing": {
+      "name": "devblogs.microsoft.com_oldnewthing",
+      "total_files": 21,
+      "latest_date": "2026-06-19",
+      "entries_count": 10
+    },
+    "danielwirtz.com": {
+      "name": "danielwirtz.com",
+      "total_files": 21,
+      "latest_date": "2026-06-19",
+      "entries_count": 10
+    },
+    "downtowndougbrown.com": {
+      "name": "downtowndougbrown.com",
+      "total_files": 1,
+      "latest_date": "2026-05-10",
+      "entries_count": 10
+    },
+    "dwarkesh.com": {
+      "name": "dwarkesh.com",
+      "total_files": 20,
+      "latest_date": "2026-06-13",
+      "entries_count": 10
+    },
+    "grantslatton.com": {
+      "name": "grantslatton.com",
+      "total_files": 20,
+      "latest_date": "2026-06-13",
+      "entries_count": 10
+    },
+    "jeffgeerling.com": {
+      "name": "jeffgeerling.com",
+      "total_files": 21,
+      "latest_date": "2026-06-19",
+      "entries_count": 10
+    },
+    "skyfall.dev": {
+      "name": "skyfall.dev",
+      "total_files": 19,
+      "latest_date": "2026-06-13",
+      "entries_count": 10
+    },
+    "timsh.org": {
+      "name": "timsh.org",
+      "total_files": 1,
+      "latest_date": "2026-05-10",
+      "entries_count": 10
+    },
+    "garymarcus.substack.com": {
+      "name": "garymarcus.substack.com",
+      "total_files": 20,
+      "latest_date": "2026-06-13",
+      "entries_count": 10
+    },
+    "borretti.me": {
+      "name": "borretti.me",
+      "total_files": 20,
+      "latest_date": "2026-06-13",
+      "entries_count": 5
+    },
+    "eli.thegreenplace.net": {
+      "name": "eli.thegreenplace.net",
+      "total_files": 20,
+      "latest_date": "2026-06-13",
+      "entries_count": 10
+    },
+    "steveblank.com": {
+      "name": "steveblank.com",
+      "total_files": 20,
+      "latest_date": "2026-06-13",
+      "entries_count": 10
+    },
+    "computer.rip": {
+      "name": "computer.rip",
+      "total_files": 20,
+      "latest_date": "2026-06-13",
+      "entries_count": 10
+    },
+    "geohot.github.io": {
+      "name": "geohot.github.io",
+      "total_files": 20,
+      "latest_date": "2026-06-13",
+      "entries_count": 6
+    },
+    "brutecat.com": {
+      "name": "brutecat.com",
+      "total_files": 18,
+      "latest_date": "2026-06-13",
+      "entries_count": 5
+    },
+    "maurycyz.com": {
+      "name": "maurycyz.com",
+      "total_files": 20,
+      "latest_date": "2026-06-13",
+      "entries_count": 10
+    },
+    "rakhim.exotext.com": {
+      "name": "rakhim.exotext.com",
+      "total_files": 19,
+      "latest_date": "2026-06-19",
+      "entries_count": 10
+    },
+    "joanwestenberg.com": {
+      "name": "joanwestenberg.com",
+      "total_files": 20,
+      "latest_date": "2026-06-13",
+      "entries_count": 10
+    },
+    "michael.stapelberg.ch": {
+      "name": "michael.stapelberg.ch",
+      "total_files": 21,
+      "latest_date": "2026-06-19",
+      "entries_count": 10
+    },
+    "terriblesoftware.org": {
+      "name": "terriblesoftware.org",
+      "total_files": 20,
+      "latest_date": "2026-06-13",
+      "entries_count": 10
+    },
+    "danielchasehooper.com": {
+      "name": "danielchasehooper.com",
+      "total_files": 21,
+      "latest_date": "2026-06-19",
+      "entries_count": 10
+    },
+    "krebsonsecurity.com": {
+      "name": "krebsonsecurity.com",
+      "total_files": 20,
+      "latest_date": "2026-06-13",
+      "entries_count": 10
+    },
+    "righto.com": {
+      "name": "righto.com",
+      "total_files": 1,
+      "latest_date": "2026-05-10",
+      "entries_count": 10
+    },
+    "derekthompson.org": {
+      "name": "derekthompson.org",
+      "total_files": 1,
+      "latest_date": "2026-05-10",
+      "entries_count": 10
+    },
+    "gwern.net": {
+      "name": "gwern.net",
+      "total_files": 20,
+      "latest_date": "2026-06-13",
+      "entries_count": 10
+    },
+    "berthub.eu": {
+      "name": "berthub.eu",
+      "total_files": 20,
+      "latest_date": "2026-06-13",
+      "entries_count": 10
+    },
+    "mitchellh.com": {
+      "name": "mitchellh.com",
+      "total_files": 21,
+      "latest_date": "2026-06-19",
+      "entries_count": 10
+    },
+    "paulgraham.com": {
+      "name": "paulgraham.com",
+      "total_files": 20,
+      "latest_date": "2026-06-13",
+      "entries_count": 10
+    },
+    "geoffreylitt.com": {
+      "name": "geoffreylitt.com",
+      "total_files": 20,
+      "latest_date": "2026-06-13",
+      "entries_count": 10
+    },
+    "pluralistic.net": {
+      "name": "pluralistic.net",
+      "total_files": 19,
+      "latest_date": "2026-06-13",
+      "entries_count": 10
+    },
+    "tedium.co": {
+      "name": "tedium.co",
+      "total_files": 1,
+      "latest_date": "2026-05-10",
+      "entries_count": 10
+    }
+  }
+}

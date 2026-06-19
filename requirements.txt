@@ -1,0 +1,7 @@
+# BlogFeeds-Ecosystem dependencies
+# Install: pip3 install -r requirements.txt
+
+aiohttp>=3.9
+feedparser>=6.0
+aiohttp-socks>=0.11
+curl-cffi>=0.13
