@@ -77,7 +77,44 @@ def build_parser() -> argparse.ArgumentParser:
         help="日志格式（覆盖 %s）" % ENV_LOG_FORMAT,
     )
     parser.add_argument("--version", action="version", version="%(prog)s " + __version__)
+
+    subcommands = parser.add_subparsers(dest="command", metavar="COMMAND")
+
+    sources = subcommands.add_parser(
+        "sources", help="信源注册表操作（list/validate/export-opml/migrate）"
+    )
+    actions = sources.add_subparsers(dest="sources_action", metavar="ACTION")
+    actions.required = True
+    for name, help_text in (
+        ("list", "列出全部信源"),
+        ("validate", "校验 config/sources.yaml"),
+    ):
+        action = actions.add_parser(name, help=help_text)
+        action.add_argument("--json", action="store_true", help="以 JSON 输出到 stdout")
+        _add_test_only_policy_flag(action)
+    export = actions.add_parser("export-opml", help="导出 OPML")
+    export.add_argument("--out", default=None, help="输出文件；缺省打印到 stdout")
+    export.add_argument("--json", action="store_true", help="以 JSON 输出到 stdout")
+    _add_test_only_policy_flag(export)
+    migrate = actions.add_parser("migrate", help="从 feeds.opml + index.md 迁移配置")
+    migrate.add_argument("--write", action="store_true", help="实际写入（默认 dry-run）")
+    migrate.add_argument("--dry-run", action="store_true", help="只输出报告（默认行为）")
+    migrate.add_argument("--opml-out", default=None, help="可选：回写 OPML")
+    migrate.add_argument("--json", action="store_true", help="以 JSON 输出到 stdout")
+    _add_test_only_policy_flag(migrate)
     return parser
+
+
+def _add_test_only_policy_flag(parser: argparse.ArgumentParser) -> None:
+    """加入"仅测试"的 URL 策略放行开关。
+
+    刻意**不**提供环境变量版本：生产/CI 不得通过配置全局削弱 SSRF 防护。
+    """
+    parser.add_argument(
+        "--allow-private-networks",
+        action="store_true",
+        help="[仅测试] 允许私有/回环地址（用于本地 fixture server；生产禁用）",
+    )
 
 
 def resolve_run_date(raw: Optional[str]) -> str:
@@ -148,6 +185,14 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
 def _dispatch(ns: argparse.Namespace) -> int:
     """按优先级把已解析的参数分发到具体命令。"""
+    if getattr(ns, "command", None):
+        # 子命令模式：配置错误必须显式暴露（不降级）
+        command_settings = _load_settings(ns, tolerate_config_error=False)
+        if command_settings is None:  # pragma: no cover - tolerate=False 时不会返回 None
+            raise ConfigError("缺少运行所需的配置")
+        configure_logging(command_settings.log_level, command_settings.log_format)
+        return _dispatch_command(ns, command_settings)
+
     settings = _load_settings(ns, tolerate_config_error=ns.list_fetchers)
     if settings is not None:
         configure_logging(settings.log_level, settings.log_format)
@@ -162,6 +207,15 @@ def _dispatch(ns: argparse.Namespace) -> int:
     if ns.build_raw:
         return _cmd_build_raw(ns, settings)
     return _cmd_crawl(ns, settings)
+
+
+def _dispatch_command(ns: argparse.Namespace, settings: Settings) -> int:
+    """分发子命令（每个子命令只实现真正可用的能力）。"""
+    from . import cli_sources
+
+    if ns.command == "sources":
+        return cli_sources.dispatch(ns.sources_action, ns, settings)
+    raise CliUsageError("未知命令: %s" % ns.command)
 
 
 def _cmd_list_fetchers(settings: Optional[Settings]) -> int:

@@ -22,6 +22,7 @@ classifiers = [
 dependencies = [
   "aiohttp>=3.9,<4",
   "feedparser>=6.0,<7",
+  "pyyaml>=6.0,<7",
 ]
 
 [project.optional-dependencies]
@@ -154,3 +155,8 @@ branch = true
 [tool.coverage.report]
 show_missing = true
 exclude_lines = ["pragma: no cover", "if TYPE_CHECKING:", "raise NotImplementedError"]
+
+[dependency-groups]
+dev = [
+    "types-pyyaml>=6.0.12.20250915",
+]
