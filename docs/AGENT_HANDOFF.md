@@ -170,6 +170,17 @@ gitleaks dir . --config .gitleaks.toml --redact --exit-code 1   # 期望 exit 0
 
 ---
 
+## 9b. 下一阶段（P2 / P3）的入口
+
+| 文件 | 作用 |
+|------|------|
+| `docs/superpowers/specs/2026-12-11-p2-p3-design.md` | P2+P3 设计规格（11 条关键决策 D-01..D-11） |
+| `docs/superpowers/plans/README.md` | 7 份实施计划索引 + 强制顺序 |
+| `docs/superpowers/plans/2026-12-11-p2a-*.md` | 仓库治理与 legacy 安全迁移 |
+| `docs/rasks-p2-p3.prompt` | 需求原文（**未跟踪**，不要提交） |
+
+**开始 P2 前必读**：spec §4（决策）与 §11（待确认问题 Q1–Q5）。
+
 ## 10. 关键文件速查
 
 | 文件 | 作用 |

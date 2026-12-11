@@ -1,0 +1,565 @@
+# P2-C 检索与可靠性（Job Queue / FTS5 / 备份 / G2）— Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** 提供持久任务队列、中英文全文检索、一致性备份与恢复，并以真实基准与故障注入数据填充 Gate G2 证据。
+
+**Architecture:** 全部落在 SQLite：`storage/jobs.py` 实现租约式 at-least-once 队列；`storage/migrations/0003_*.sql` 建 FTS5 双索引与触发器同步；`retrieval/search.py` 做查询路由 + 参数化 FTS + BM25；`storage/backup.py` 用 `VACUUM INTO`；`runtime/worker.py` 驱动任务。
+
+**Tech Stack:** SQLite（FTS5、trigram、`VACUUM INTO`）、Python `sqlite3`、pytest
+
+**Spec:** `docs/superpowers/specs/2026-12-11-p2-p3-design.md`（D-04、D-05、D-06、§8）
+
+## Global Constraints
+
+- 不引入 Redis / Celery / Kafka / 向量数据库。
+- 队列语义 **at-least-once**；业务幂等由唯一约束保证（`UNIQUE(job_type, idempotency_key)`）。
+- 不使用 `RETURNING`（SQLite <3.35 兼容）；用 `changes()` 判定领取结果。
+- FTS5 `bm25()` **越小越相关**，必须 `ORDER BY bm25(...) ASC`。
+- 所有 FTS 查询必须参数化；用户输入不得直接拼进 `MATCH`。
+- 备份必须 `VACUUM INTO`，禁止 `cp` 主库文件。
+- 每次 schema 变更后 `PRAGMA integrity_check == "ok"`、`PRAGMA foreign_key_check == []`。
+
+## Review Focus
+
+- `jobs` 表被两个 worker 同时领同一任务（模拟：并发 `claim()`）——只能有一个 `changes()==1`。
+- Worker 崩溃后租约过期，任务被回收；**旧 worker** 的迟到 `mark_succeeded` 必须被拒绝且不改变状态。
+- 中文 2 字查询（"智能"）在 trigram 索引下的行为与结果数量；不能抛异常。
+- 用户输入含 FTS 特殊字符（`"`, `*`, `(`, `NEAR`, `-`）不得导致 SQL 错误。
+- 备份时并发写入：备份出的快照必须 `integrity_check=ok` 且能通过恢复后查询。
+
+---
+
+## File Structure
+
+```text
+src/blogfeeds/storage/migrations/0003_jobs_and_fts.sql
+src/blogfeeds/storage/jobs.py        # JobQueue：enqueue/claim/renew/complete/fail/cancel/recover
+src/blogfeeds/storage/backup.py      # create/verify/restore(plan)
+src/blogfeeds/retrieval/search.py    # SearchQuery/SearchHit/search + route
+src/blogfeeds/runtime/worker.py      # Worker 循环 + 优雅退出
+src/blogfeeds/application/jobs_service.py  # 任务类型白名单 → handler 注册
+src/blogfeeds/cli_jobs.py            # jobs / search / db / backup 子命令
+src/blogfeeds/exporters/*.py         # markdown / json / jsonl / opml（含 schema_version）
+scripts/benchmark_p2.py              # 1k/10k/100k 基准
+scripts/search_eval.py               # Recall@20 评测
+```
+
+---
+
+### Task 1: 迁移 0003 —— jobs 表
+
+**Files:**
+- Create: `src/blogfeeds/storage/migrations/0003_jobs_and_fts.sql`（本任务只加 jobs，FTS 在 Task 4）
+- Test: `tests/test_migration_0003.py`
+
+**Interfaces:**
+- Produces 表 `jobs`：`job_id TEXT PK`、`job_type TEXT NOT NULL`、`payload_json TEXT NOT NULL`、
+  `idempotency_key TEXT`、`state TEXT NOT NULL`、`priority INTEGER NOT NULL DEFAULT 0`、
+  `attempt_count INTEGER NOT NULL DEFAULT 0`、`max_attempts INTEGER NOT NULL DEFAULT 3`、
+  `available_at TEXT NOT NULL`、`lease_owner TEXT`、`lease_until TEXT`、`lease_token TEXT`、
+  `last_error TEXT`、`progress_json TEXT`、`created_at TEXT NOT NULL`、`updated_at TEXT NOT NULL`、
+  `completed_at TEXT`；
+  约束 `CHECK(state IN ('PENDING','RUNNING','RETRY_WAIT','SUCCEEDED','FAILED','CANCELLED','DEAD_LETTER'))`、
+  `UNIQUE(job_type, idempotency_key)`、索引 `idx_jobs_claim(state, available_at, priority)`。
+
+- [ ] **Step 1: 写失败测试**
+
+```python
+def test_jobs_table_shape(db: Database) -> None:
+    db.migrate()
+    assert db.schema_version() == 3
+    cols = {r[1]: r for r in db.conn.execute("PRAGMA table_info(jobs)")}
+    assert {"job_id","job_type","payload_json","idempotency_key","state","priority",
+            "attempt_count","max_attempts","available_at","lease_owner","lease_until",
+            "lease_token","last_error","progress_json","created_at","updated_at","completed_at"} <= set(cols)
+    assert db.integrity_check() == "ok"
+
+
+def test_invalid_state_is_rejected(db: Database) -> None:
+    db.migrate()
+    with pytest.raises(sqlite3.IntegrityError):
+        db.conn.execute("INSERT INTO jobs (job_id, job_type, payload_json, state, available_at, created_at, updated_at) "
+                        "VALUES ('j1','FETCH_FEEDS','{}','BOGUS','2026-01-01T00:00:00.000000Z',"
+                        "'2026-01-01T00:00:00.000000Z','2026-01-01T00:00:00.000000Z')")
+```
+
+- [ ] **Step 2: 运行确认失败** → FAIL `no such table: jobs`
+
+- [ ] **Step 3: 写迁移 SQL**（含 CHECK/UNIQUE/索引；本任务不建 FTS）
+
+- [ ] **Step 4: 运行确认为绿** → PASS
+
+- [ ] **Step 5: 提交** → `git commit -m "feat(p2c): 迁移 0003 jobs 表（状态机约束 + 领取索引）"`
+
+---
+
+### Task 2: `JobQueue`（租约 / 重试 / 回收 / 取消）
+
+**Files:**
+- Create: `src/blogfeeds/storage/jobs.py`
+- Test: `tests/test_jobs.py`
+
+**Interfaces:**
+- Produces:
+  ```python
+  class JobState(str, Enum): PENDING RUNNING RETRY_WAIT SUCCEEDED FAILED CANCELLED DEAD_LETTER
+
+  @dataclass(frozen=True)
+  class Job:
+      job_id: str; job_type: str; payload: dict[str, object]; state: JobState
+      priority: int; attempt_count: int; max_attempts: int
+      available_at: str; lease_owner: str | None; lease_until: str | None
+      lease_token: str | None; last_error: str | None
+      progress: dict[str, object] | None
+
+  class JobQueue:
+      def __init__(self, db: Database, *, now: Callable[[], datetime] | None = None) -> None
+      def enqueue(self, job_type: str, payload: Mapping[str, object], *,
+                  idempotency_key: str | None = None, priority: int = 0,
+                  max_attempts: int = 3, available_at: datetime | None = None) -> Job
+      def claim(self, *, owner: str, lease_seconds: int = 60) -> Job | None
+      def renew(self, job_id: str, token: str, *, lease_seconds: int = 60) -> bool
+      def complete(self, job_id: str, token: str, *, progress: Mapping[str, object] | None = None) -> bool
+      def fail(self, job_id: str, token: str, *, error: str, retryable: bool = True) -> bool
+      def cancel(self, job_id: str) -> bool
+      def recover_expired(self) -> int
+      def set_progress(self, job_id: str, token: str, progress: Mapping[str, object]) -> bool
+      def get(self, job_id: str) -> Job | None
+      def list(self, *, states: Sequence[JobState] | None = None, limit: int = 50) -> list[Job]
+      def dead_letters(self, limit: int = 50) -> list[Job]
+  ```
+- 契约细节（实现必须遵守）：
+  - `enqueue` 幂等：同 `(job_type, idempotency_key)` 已存在 → 返回既有 `Job`，不报错。
+  - `claim`：单事务；租约内 `lease_token=uuid4().hex`；`attempt_count += 1`；`changes()==0` → `None`。
+  - `complete/fail/set_progress/renew`：`WHERE job_id=? AND lease_token=? AND state='RUNNING'`；
+    `changes()==0` → 返回 `False`（stale worker 写入被拒）。
+  - `fail(retryable=True)` 且 `attempt_count < max_attempts` → `RETRY_WAIT` + `available_at = now + backoff`；
+    否则 → `DEAD_LETTER`。
+  - `cancel` 只对 `PENDING|RETRY_WAIT` 生效（`RUNNING` 需 worker 协作，返回 `False` 并由 worker 观察取消标记）。
+
+- [ ] **Step 1: 写失败测试**
+
+```python
+def test_only_one_concurrent_claim_wins(queue: JobQueue) -> None:
+    queue.enqueue("FETCH_FEEDS", {"limit": 1}, idempotency_key="k1")
+    a = queue.claim(owner="w1")
+    b = queue.claim(owner="w2")
+    assert a is not None and b is None
+
+
+def test_stale_worker_cannot_complete(queue: JobQueue, clock: FakeClock) -> None:
+    job = queue.enqueue("FETCH_FEEDS", {})
+    claimed = queue.claim(owner="w1", lease_seconds=10)
+    assert claimed is not None
+    clock.advance(seconds=11)
+    assert queue.recover_expired() == 1
+    assert queue.complete(job.job_id, claimed.lease_token) is False
+    assert queue.get(job.job_id).state is JobState.PENDING
+
+
+def test_retry_then_dead_letter(queue: JobQueue) -> None:
+    job = queue.enqueue("ANALYZE_ARTICLE", {"id": "a"}, max_attempts=2)
+    for _ in range(2):
+        claimed = queue.claim(owner="w")
+        assert claimed is not None
+        assert queue.fail(job.job_id, claimed.lease_token, error="boom", retryable=True) is True
+    assert queue.get(job.job_id).state is JobState.DEAD_LETTER
+
+
+def test_enqueue_is_idempotent(queue: JobQueue) -> None:
+    a = queue.enqueue("FETCH_FEEDS", {"x": 1}, idempotency_key="same")
+    b = queue.enqueue("FETCH_FEEDS", {"x": 2}, idempotency_key="same")
+    assert a.job_id == b.job_id == queue.enqueue("FETCH_FEEDS", {}, idempotency_key="same").job_id
+    assert queue.list() and len(queue.list()) == 1
+```
+
+- [ ] **Step 2: 运行确认失败** → FAIL `ImportError`
+
+- [ ] **Step 3: 实现**（`FakeClock` 由测试注入 `now`）
+
+- [ ] **Step 4: 运行确认为绿** → `pytest tests/test_jobs.py -v` → PASS（4 passed）
+
+- [ ] **Step 5: 崩溃恢复集成测试**
+
+```python
+def test_worker_crash_recovery_end_to_end(db, queue) -> None:
+    """模拟 worker 进程被杀：租约过期 → 另一 worker 接手 → 任务成功。"""
+    job = queue.enqueue("FETCH_FEEDS", {}, max_attempts=3)
+    first = queue.claim(owner="w1", lease_seconds=5)
+    queue.recover_expired()          # 时间已推进（由 clock 控制）
+    second = queue.claim(owner="w2")
+    assert second is not None and second.job_id == job.job_id
+    assert queue.complete(job.job_id, second.lease_token) is True
+    assert queue.get(job.job_id).state is JobState.SUCCEEDED
+```
+
+- [ ] **Step 6: 提交** → `git commit -m "feat(p2c): 租约式 SQLite 任务队列（at-least-once、stale 写入拒绝、DLQ）"`
+
+---
+
+### Task 3: Worker 与任务类型白名单
+
+**Files:**
+- Create: `src/blogfeeds/runtime/worker.py`、`src/blogfeeds/application/jobs_service.py`
+- Test: `tests/test_worker.py`
+
+**Interfaces:**
+- Produces:
+  ```python
+  JobHandler = Callable[[Job, ProgressReporter], None]
+
+  class ProgressReporter(Protocol):
+      def stage(self, name: str) -> None: ...
+      def advance(self, current: int, total: int | None, item: str | None = None) -> None: ...
+
+  JOB_TYPES: frozenset[str]   # FETCH_FEEDS EXTRACT_ARTICLE INDEX_ARTICLE TRIAGE_ARTICLE
+                              # ANALYZE_ARTICLE SYNTHESIZE_BRIEF VERIFY_EVIDENCE EXPORT_BRIEF
+  class Worker:
+      def __init__(self, queue: JobQueue, handlers: Mapping[str, JobHandler], *,
+                   owner: str, lease_seconds: int = 60, poll_interval: float = 1.0) -> None
+      def run_once(self) -> bool          # 领到并处理一个任务返回 True
+      def run_until_idle(self, *, max_jobs: int | None = None) -> int
+      def request_stop(self, *, timeout: float = 30.0) -> None   # 优雅退出：不再领取新任务
+  ```
+- 约束：`JOB_TYPES` 之外的任务类型 → `DEAD_LETTER` + `last_error="unknown_job_type"`；
+  客户端**不能**提交任意 handler 名（API 层只接受白名单，见 P3-C）。
+
+- [ ] **Step 1: 写失败测试**
+
+```python
+def test_unknown_job_type_goes_to_dead_letter(queue) -> None:
+    job = queue.enqueue("DROP_TABLES", {})
+    worker = Worker(queue, handlers={}, owner="w")
+    worker.run_once()
+    assert queue.get(job.job_id).state is JobState.DEAD_LETTER
+    assert "unknown_job_type" in (queue.get(job.job_id).last_error or "")
+
+
+def test_progress_is_persisted_from_real_work(queue) -> None:
+    job = queue.enqueue("FETCH_FEEDS", {"sources": 3})
+    seen = []
+    def handler(j, progress):
+        progress.stage("fetching")
+        for i in range(1, 4):
+            progress.advance(i, 3, f"source-{i}")
+            seen.append(queue.get(j.job_id).progress)
+    Worker(queue, {"FETCH_FEEDS": handler}, owner="w").run_once()
+    assert seen[-1] == {"stage": "fetching", "completed": 3, "total": 3, "item": "source-3"}
+    assert queue.get(job.job_id).state is JobState.SUCCEEDED
+
+
+def test_handler_exception_marks_retry_wait(queue) -> None:
+    job = queue.enqueue("FETCH_FEEDS", {}, max_attempts=3)
+    def boom(j, p): raise RuntimeError("network down")
+    Worker(queue, {"FETCH_FEEDS": boom}, owner="w").run_once()
+    assert queue.get(job.job_id).state is JobState.RETRY_WAIT
+```
+
+- [ ] **Step 2: 运行确认失败** → FAIL
+
+- [ ] **Step 3: 实现**
+
+- [ ] **Step 4: 运行确认为绿** → PASS
+
+- [ ] **Step 5: 提交** → `git commit -m "feat(p2c): worker（真实进度持久化、白名单、优雅退出）"`
+
+---
+
+### Task 4: FTS5 双索引 + 查询路由 + 高亮
+
+**Files:**
+- Create: `src/blogfeeds/storage/migrations/0004_fts.sql`
+- Create: `src/blogfeeds/retrieval/search.py`
+- Test: `tests/test_search.py`
+
+**Interfaces:**
+- Produces:
+  ```python
+  @dataclass(frozen=True)
+  class SearchQuery:
+      text: str
+      source_ids: tuple[str, ...] = ()
+      date_from: str | None = None      # ISO date
+      date_to: str | None = None
+      language: str | None = None
+      min_quality: str | None = None
+      limit: int = 20
+      offset: int = 0
+
+  @dataclass(frozen=True)
+  class SearchHit:
+      article_id: str; version_id: str; title: str; source_name: str
+      published_at: str | None; language: str | None
+      content_quality: str; score: float; snippet: str
+
+  def build_match_query(text: str) -> tuple[str, str]      # (fts_query, table)  table ∈ {"article_fts","article_fts_trigram"}
+  def search(db: Database, query: SearchQuery) -> tuple[list[SearchHit], int]   # (hits, total)
+  ```
+- 路由规则（写进 docstring）：
+  - 含 CJK 且去空白长度 ≥ 3 → `article_fts_trigram`，查询串用双引号短语（trigram 需 ≥3 字符）；
+  - 纯 ASCII → `article_fts`（按空白切词，每个词加前缀 `*`）；
+  - CJK 且长度 ≤ 2 → `article_fts_trigram`（`LIKE` 兜底：`WHERE content_text LIKE '%智能%'`，
+    因为 trigram 无法匹配 <3 字符）。
+- 特殊字符清洗：`"` 转义成 `""`，去掉 `(`,`)`,`*`（ASCII 分支除外前缀），`NEAR`/`OR`/`AND`/`NOT` 作为普通词处理。
+- `ORDER BY bm25(...) ASC`；`score = -bm25(...)`（对外为正数，越大越相关）。
+- 触发器同步：`article_versions` INSERT/UPDATE 后更新 FTS（`content=''` 外部内容表，
+  用 `article_fts(rowid, title, summary, content_text, author, source_name)` + 手工 `INSERT`/`DELETE`）。
+
+- [ ] **Step 1: 写失败测试**
+
+```python
+@pytest.mark.parametrize("query", ['"unclosed', "C++", "NEAR(a b)", "a*b", "(x)", "ai OR sqlite"])
+def test_special_characters_do_not_raise(db_with_articles, query) -> None:
+    hits, total = search(db_with_articles, SearchQuery(text=query))
+    assert total >= 0
+
+
+def test_bm25_direction_best_first(db_with_articles) -> None:
+    hits, _ = search(db_with_articles, SearchQuery(text="SQLite"))
+    assert hits[0].score >= hits[-1].score
+    assert "sqlite" in hits[0].title.lower() or "sqlite" in hits[0].snippet.lower()
+
+
+@pytest.mark.parametrize("term", ["人工智能", "智能体", "数据库", "AI", "C++", "SQLite", "LLM", "Agent Runtime"])
+def test_cjk_and_technical_terms_are_findable(db_with_articles, term) -> None:
+    hits, total = search(db_with_articles, SearchQuery(text=term))
+    assert total >= 1, term
+
+
+def test_two_char_chinese_query_uses_like_fallback(db_with_articles) -> None:
+    fts_query, table = build_match_query("智能")
+    assert table == "article_fts_trigram"
+    assert fts_query == ""      # LIKE 兜底，无 MATCH 串
+```
+
+- [ ] **Step 2: 运行确认失败** → FAIL
+
+- [ ] **Step 3: 实现迁移 + `search`**
+
+> 实现提示：trigram 表需要 `tokenize='trigram'`；外部内容表要用 `content='article_versions', content_rowid='rowid'`
+> 或独立表 + 触发器。选择**独立表 + 明确 INSERT/DELETE**（更易测试，避免外部内容表的一致性问题）。
+
+- [ ] **Step 4: 运行确认为绿** → `pytest tests/test_search.py -v` → PASS
+
+- [ ] **Step 5: CLI**
+
+```bash
+.venv/bin/python feed.py search "AI Agent" --json
+.venv/bin/python feed.py search "游戏引擎" --json
+```
+Expected: `{"total": N, "hits": [...]}`，命中含 `snippet`（高亮用 `<mark>` 由前端渲染，**CLI 输出纯文本**）
+
+- [ ] **Step 6: 提交** → `git commit -m "feat(p2c): FTS5 双索引（unicode61 + trigram）+ 查询路由 + BM25 正确方向"`
+
+---
+
+### Task 5: 备份 / 校验 / 恢复
+
+**Files:**
+- Create: `src/blogfeeds/storage/backup.py`
+- Test: `tests/test_backup.py`
+
+**Interfaces:**
+- Produces:
+  ```python
+  @dataclass(frozen=True)
+  class BackupManifest:
+      schema_version: int; created_at: str; tool_version: str
+      db_sha256: str; raw_objects: dict[str, str]   # relpath -> sha256
+      counts: dict[str, int]
+
+  def create_backup(db: Database, raw_root: Path, dest: Path) -> BackupManifest
+  def verify_backup(dest: Path) -> tuple[bool, list[str]]     # (ok, problems)
+  def plan_restore(dest: Path, db_path: Path, raw_root: Path) -> dict[str, object]
+  def apply_restore(dest: Path, db_path: Path, raw_root: Path) -> None
+  ```
+- 约束：`create_backup` 内部 `VACUUM INTO`；`verify_backup` 重算全部哈希 + `integrity_check` +
+  `foreign_key_check` + 计数比对；`apply_restore` 先把现有库改名为 `*.pre-restore-<ts>`，
+  **不删除**旧 raw（合并式恢复）。
+
+- [ ] **Step 1: 写失败测试**
+
+```python
+def test_backup_is_consistent_snapshot_with_concurrent_writes(db, raw_root, tmp_path) -> None:
+    manifest = create_backup(db, raw_root, tmp_path / "b1")
+    ok, problems = verify_backup(tmp_path / "b1")
+    assert ok, problems
+    assert manifest.counts["articles"] > 0
+
+
+def test_corrupted_backup_is_detected(db, raw_root, tmp_path) -> None:
+    create_backup(db, raw_root, tmp_path / "b1")
+    (tmp_path / "b1/blogfeeds.db").write_bytes(b"garbage")
+    ok, problems = verify_backup(tmp_path / "b1")
+    assert not ok and any("sha256" in p for p in problems)
+
+
+def test_restore_dry_run_does_not_touch_database(db, raw_root, tmp_path) -> None:
+    create_backup(db, raw_root, tmp_path / "b1")
+    before = db.path.read_bytes()
+    plan_restore(tmp_path / "b1", db.path, raw_root)
+    assert db.path.read_bytes() == before
+```
+
+- [ ] **Step 2: 运行确认失败** → FAIL
+
+- [ ] **Step 3: 实现**
+
+- [ ] **Step 4: 运行确认为绿** → PASS
+
+- [ ] **Step 5: 端到端恢复验证**
+
+```bash
+.venv/bin/python feed.py backup create --json
+.venv/bin/python feed.py backup verify --json
+.venv/bin/python feed.py backup restore --dry-run --json
+```
+Expected: 三者均 exit 0；`verify` 输出 `{"ok": true, "problems": []}`
+
+- [ ] **Step 6: 提交** → `git commit -m "feat(p2c): 一致性备份（VACUUM INTO）+ 校验 + 可 dry-run 恢复"`
+
+---
+
+### Task 6: 导出格式 + P2 CLI 补齐（`db check` / `articles show|versions` / `jobs`）
+
+**Files:**
+- Create: `src/blogfeeds/exporters/{__init__,json_export,opml}.py`、`src/blogfeeds/cli_jobs.py`
+- Modify: `src/blogfeeds/cli.py`、`src/blogfeeds/exporters/markdown.py`
+- Test: `tests/test_export_formats.py`、`tests/test_cli_p2.py`
+
+**Interfaces:**
+- Produces CLI：
+  ```bash
+  blogfeeds export --format markdown|json|jsonl|opml [--out PATH] [--article ID ...]
+  blogfeeds db check --json              # integrity_check + foreign_key_check + 计数
+  blogfeeds articles show ARTICLE_ID --json
+  blogfeeds articles versions ARTICLE_ID --json
+  blogfeeds jobs list --json [--state S]
+  blogfeeds jobs retry JOB_ID
+  blogfeeds jobs cancel JOB_ID
+  ```
+- 导出契约（所有格式共有）：`schema_version`、`article_id`、`version_id`、UTF-8、UTC ISO-8601、
+  原始来源 URL、`content_quality`、`extraction_method`、可追溯元数据。
+  `jsonl` 每行一个 JSON 对象；`opml` 导出信源（`<outline xmlUrl=...>`），**不导出文章正文**。
+- `db check --json` 输出：`{"schema_version": n, "integrity": "ok", "foreign_keys": [], "counts": {...}, "ok": true}`。
+
+- [ ] **Step 1: 写失败测试**
+
+```python
+def test_jsonl_export_is_one_object_per_line(tmp_db_with_articles, tmp_path) -> None:
+    out = tmp_path / "export.jsonl"
+    export_dataset(tmp_db_with_articles, out, fmt="jsonl")
+    lines = [json.loads(l) for l in out.read_text(encoding="utf-8").splitlines() if l.strip()]
+    assert lines and all({"schema_version", "article_id", "version_id", "content_quality"} <= set(o) for o in lines)
+
+
+def test_opml_export_contains_all_sources_and_no_content(tmp_db_with_articles, tmp_path) -> None:
+    out = tmp_path / "sources.opml"
+    export_opml_all(tmp_db_with_articles, out)
+    text = out.read_text(encoding="utf-8")
+    assert text.count("<outline") == 92
+    assert "content_text" not in text
+
+
+def test_db_check_reports_integrity(tmp_data_dir) -> None:
+    r = subprocess.run([sys.executable, "feed.py", "db", "check", "--json"], capture_output=True, text=True)
+    payload = json.loads(r.stdout)
+    assert payload["integrity"] == "ok" and payload["foreign_keys"] == [] and payload["ok"] is True
+
+
+def test_unimplemented_command_is_not_faked(tmp_data_dir) -> None:
+    """未实现的功能必须报错而不是返回成功。"""
+    r = subprocess.run([sys.executable, "feed.py", "jobs", "pause", "x"], capture_output=True, text=True)
+    assert r.returncode == 2
+```
+
+- [ ] **Step 2: 运行确认失败** → FAIL
+
+- [ ] **Step 3: 实现**（导出写文件用原子写；`--out` 缺省为 stdout 仅限 `json`/`jsonl`）
+
+- [ ] **Step 4: 运行确认为绿** → `pytest tests/test_export_formats.py tests/test_cli_p2.py -v` → PASS
+
+- [ ] **Step 5: 提交** → `git commit -m "feat(p2c): 导出四格式（含 schema_version）+ db check/articles/jobs CLI"`
+
+---
+
+### Task 7: 基准与检索评测
+
+**Files:**
+- Create: `scripts/benchmark_p2.py`、`scripts/search_eval.py`
+- Create: `docs/evidence/P2/benchmark.md`、`docs/evidence/P2/evaluation.md`
+- Test: 无新增单测（脚本产出证据）
+
+**Interfaces:**
+- Consumes: `Repository`、`search`、`create_backup`
+- Produces: `docs/evidence/P2/benchmark.json`（1k/10k/100k × 指标）、`docs/evidence/P2/search-eval.json`
+
+- [ ] **Step 1: 实现基准脚本**
+
+必须测量并记录：`ingestion_throughput`（articles/s）、`duplicate_ingestion_throughput`、
+`index_build_seconds`、`search_p50/p95/p99_ms`、`db_size_bytes`、`peak_rss_mb`、
+`backup_seconds`、`recovery_seconds`。数据集用**合成但确定**的内容（固定 seed），
+在报告中**明确标注 "synthetic dataset"**。
+
+- [ ] **Step 2: 运行基准**
+
+```bash
+.venv/bin/python scripts/benchmark_p2.py --sizes 1000,10000 --out docs/evidence/P2/benchmark.json
+.venv/bin/python scripts/benchmark_p2.py --sizes 100000 --out docs/evidence/P2/benchmark-100k.json
+```
+Expected: 生成 JSON；10 万规模 `search_p95_ms` 被测出（是否 ≤300ms **如实记录**）
+
+- [ ] **Step 3: 检索评测（Recall@20）**
+
+冻结检索集：20 个查询（中英各半，含 `C++`、`SQLite`、`Agent Runtime`、`人工智能`、`游戏引擎`），
+每个查询由人工标注"应命中的 article_id 集合"（写入 `evaluation/search_queries.json`）。
+`scripts/search_eval.py` 计算 Recall@20。
+
+```bash
+.venv/bin/python scripts/search_eval.py --queries evaluation/search_queries.json --out docs/evidence/P2/search-eval.json
+```
+Expected: 输出每个查询的 recall 与总体均值（目标 ≥85%，未达标**如实记录偏差**）
+
+- [ ] **Step 4: 提交**
+
+```bash
+git add scripts/benchmark_p2.py scripts/search_eval.py evaluation/search_queries.json docs/evidence/P2
+git commit -m "test(p2c): P2 基准（1k/10k/100k）与检索 Recall@20 评测"
+```
+
+---
+
+### Task 8: Gate G2 报告
+
+**Files:**
+- Create: `docs/evidence/P2/gate-g2-report.md`
+- Modify: `docs/AGENT_HANDOFF.md`、`docs/gotchas.md`、`docs/ROADMAP.md`、`docs/DATA_MODEL.md`
+
+- [ ] **Step 1: 逐条核对 G2 的 16 项**（见 Spec §6 / 需求 §20），每项写：`条件 | 状态 | 证据命令 | 实际输出摘要`
+
+- [ ] **Step 2: 全量门禁**
+
+```bash
+.venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/mypy
+.venv/bin/python -m pytest -q
+.venv/bin/python scripts/reproduce_p0.py
+.venv/bin/python scripts/mutation_check.py
+gitleaks dir . --config .gitleaks.toml --redact --exit-code 1
+.venv/bin/python feed.py db check --json
+```
+Expected: 全部 exit 0
+
+- [ ] **Step 3: 判定**
+
+只有 16 项全部满足才写 `G2 PASS`；任何一项 NOT_RUN 或失败 → `G2 NOT COMPLETE`，
+并列出阻塞项。**不得**为了让流程继续而降低判据。
+
+- [ ] **Step 4: 更新 gotchas**（新增条目必须含 Problem / Symptom / Reproduction / Root cause / Fix / Regression test / Actual result / Remaining risk）
+
+- [ ] **Step 5: 提交**
+
+```bash
+git add -A docs
+git commit -m "docs(p2c): Gate G2 报告与文档同步"
+```

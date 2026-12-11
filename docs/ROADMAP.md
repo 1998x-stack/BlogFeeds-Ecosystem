@@ -38,6 +38,12 @@ Exit gate：并发模式下产物与串行模式**逐字节一致**；真实网�
 
 ---
 
+## Phase 2 / 3 的详细计划
+
+规格：`docs/superpowers/specs/2026-12-11-p2-p3-design.md`
+计划：`docs/superpowers/plans/`（P2-A/B/C + P3-A/B/C/D，共 50 个任务，带 Gate G2/G3）
+需求原文：`docs/rasks-p2-p3.prompt`
+
 ## Phase 2 — 抓取能力补全
 
 1. `rsshub` 实装（Cloudflare 站点）。
