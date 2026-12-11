@@ -2,10 +2,11 @@
 
 | 项 | 值 |
 |---|---|
-| 被测分支 | `p0/ci-docs`（叠加 security/baseline/contracts 三个提交） |
+| 提交 | `611462395f59fd474d8e152782e38471dc1e9622` |
 | 命令 | `python3 scripts/reproduce_p0.py` |
-| 采集时间 (UTC) | 2026-12-11T09:32:34Z |
+| 采集时间 (UTC) | 2026-12-11T09:46:34Z |
 | 解释器 | Python 3.11.18 |
+| 对照 | 同一脚本在基线 `811a86a` 上运行见 baseline-repro.md（9 PRESENT + 1 BLOCKED） |
 
 ```text
 被测代码树: /Users/x/Desktop/codes/BlogFeeds-Ecosystem
