@@ -42,7 +42,7 @@ from urllib.parse import urlsplit
 
 import yaml
 
-from . import feedparse, normalize
+from . import feedparse
 from .async_http import AsyncHttpClient, HttpResponse
 from .config import Settings
 from .errors import ConfigError
@@ -266,9 +266,7 @@ class AcquisitionService:
         state_store: Optional[StateStore] = None,
         clock: Callable[[], datetime] = utcnow,
         rng: Optional[random.Random] = None,
-        on_articles: Optional[
-            Callable[[FetchResult, Tuple[normalize.ArticleCandidate, ...]], int]
-        ] = None,
+        raw_sink: Optional[Callable[[str, bytes], None]] = None,
     ) -> None:
         self.settings = settings
         self.registry = registry
@@ -279,7 +277,8 @@ class AcquisitionService:
         self.state_store = state_store or InMemoryStateStore()
         self.clock = clock
         self.rng = rng or random.Random(self.policy.retry_seed)
-        self._on_articles = on_articles
+        #: 成功解析的原始响应回调（供持久层做内容寻址存储）；用完即丢，不缓存整轮。
+        self._raw_sink = raw_sink
 
     async def run(
         self,
@@ -493,6 +492,14 @@ class AcquisitionService:
             )
 
         common["content_hash"] = content_hash
+        if status.is_success and self._raw_sink is not None:
+            try:
+                self._raw_sink(source.source_id, response.body)
+            except Exception as exc:  # 存储失败不应让采集结果变成失败
+                logger.warning(
+                    "fetch.raw_store_failed",
+                    extra={"source": source.source_id, "error": type(exc).__name__},
+                )
         if status.is_success:
             return FetchResult.ok(
                 text,
