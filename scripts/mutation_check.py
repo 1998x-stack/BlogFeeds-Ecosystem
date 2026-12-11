@@ -46,10 +46,8 @@ MUTATIONS: List[Tuple[str, str, str, str, str, str]] = [
         "D4",
         "不校验 fetcher 链名称",
         "src/blogfeeds/fetcher.py",
-        """    known = list_fetchers()
-    unknown = [n for n in names if n not in known]""",
-        """    known = list_fetchers()
-    unknown = []  # mutated: 不校验未知名称""",
+        """    unknown = [n for n in names if n not in known]""",
+        """    unknown = []  # mutated: 不校验未知名称""",
         "tests/test_cli_contract.py::test_invalid_arguments_exit_usage_error",
     ),
     (

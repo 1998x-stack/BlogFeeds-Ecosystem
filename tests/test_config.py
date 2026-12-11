@@ -17,10 +17,6 @@ def test_defaults_are_safe(tmp_path: Path) -> None:
     assert settings.max_entries_per_summary == 10
     assert settings.strict_feed_validation is True
     assert settings.deterministic is False
-    # 凭据类配置绝不允许有默认值
-    assert settings.clash_api_secret is None
-    assert settings.clash_api_url is None
-    assert settings.clash_configured is False
 
 
 def test_env_overrides(tmp_path: Path) -> None:
@@ -56,19 +52,26 @@ def test_secret_is_never_printed() -> None:
     assert bool(Secret("")) is False
 
 
-def test_secret_absent_from_describe(tmp_path: Path) -> None:
+def test_no_credential_config_exists(tmp_path: Path) -> None:
+    """P0.5：系统不再有任何凭据类配置项。"""
+    settings = Settings.from_env(environ={"BLOG_FEEDS_BASE_DIR": str(tmp_path)})
+    fields = set(vars(settings))
+    assert not [name for name in fields if "secret" in name.lower()], fields
+    assert not [name for name in ENV_VARS if "SECRET" in name], ENV_VARS
+
+
+def test_legacy_clash_env_vars_are_ignored(tmp_path: Path) -> None:
+    """旧环境变量即使存在于环境中，也不得影响配置（无隐式依赖）。"""
     settings = Settings.from_env(
         environ={
             "BLOG_FEEDS_BASE_DIR": str(tmp_path),
-            "BLOG_FEEDS_CLASH_API_SECRET": "super-secret-value",
             "BLOG_FEEDS_CLASH_API_URL": "http://127.0.0.1:1",
+            "BLOG_FEEDS_CLASH_API_SECRET": "unused",
             "BLOG_FEEDS_CLASH_NODES": "a,b",
         }
     )
-    dump = repr(settings.describe())
-    assert "super-secret-value" not in dump
-    assert settings.clash_configured is True
-    assert settings.clash_nodes == ("a", "b")
+    assert "unused" not in repr(settings.describe())
+    assert not [f for f in vars(settings) if "clash" in f]
 
 
 @pytest.mark.parametrize("value", ["2026-01-01", "1999-12-31", "2026-02-28"])

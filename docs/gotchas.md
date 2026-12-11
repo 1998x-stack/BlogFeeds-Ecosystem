@@ -53,6 +53,9 @@
 
 ## 3. 环境与工具
 
+### G11b. `--chain node_rotate` 会报"参数已废弃"
+这是预期行为（不是 bug）。迁移方式见 `docs/adr/ADR-001-remove-clashx.md`。
+
 ### G11. `black`/`isort` 不要用
 格式化与导入排序由 `ruff format` / `ruff check --fix` 负责，两套工具会互相打架。
 
@@ -75,13 +78,15 @@ CLI 通过**子进程**测试（真实退出码），coverage 不会跟踪子进
 
 ## 4. 安全
 
-### G16. 凭据只允许来自环境变量
-`BLOG_FEEDS_CLASH_API_SECRET` 等没有默认值。缺省时 `node_rotate` 会被**跳过**
-（不算失败），日志里不会出现任何凭据。`Secret` 类型的 `str/repr/format` 恒为 `***`。
+### G16. 系统不需要任何凭据（P0.5 起）
+ClashX 节点轮换（连同它的 API secret）已在 P0.5 整体移除，见
+`docs/adr/ADR-001-remove-clashx.md`。现在唯一与网络相关的配置是
+`BLOG_FEEDS_HTTP_PROXY`（默认空 = 直连，不含凭据）。
+`tests/test_clashx_removed.py` 会阻止它被悄悄加回来。
 
 ### G17. 公开仓库的历史里仍有旧凭据
-工作树干净，但 `git log` 历史含旧的 ClashX API secret。处置见
-`docs/SECURITY_MODEL.md` §4。**轮换比改写历史更紧急**。
+工作树干净，但 `git log` 历史含旧值（该集成已下线，代码中不再有任何读取路径）。
+处置见 `docs/SECURITY_MODEL.md` §4。**轮换比改写历史更紧急**，且是否已轮换需所有者确认。
 
 ### G18. gitleaks 自定义规则与类型注解
 `.gitleaks.toml` 的 `api_secret` 规则**要求值带引号**，否则会命中

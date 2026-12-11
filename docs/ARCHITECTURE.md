@@ -21,7 +21,7 @@ CLI (feed.py) ────►│ blogfeeds.cli                 │ 参数校验 
         └────────────────┘  └──┬──────┘  └───────────────┘
                                ▼
                      ┌─────────────────────┐
-                     │ fetchers/*          │ direct / proxy_curl / node_rotate /
+                     │ fetchers/*          │ direct / proxy_curl /
                      │                     │ rsshub(禁用) / html_parse(禁用)
                      └─────────┬───────────┘
                                ▼
@@ -73,7 +73,8 @@ CLI (feed.py) ────►│ blogfeeds.cli                 │ 参数校验 
 ### D-4 配置是强类型且不可变
 * `Settings.from_env()` 校验一切并给出 `ConfigError`（退出码 3）；
   凭据用 `Secret` 包装，`str/repr/format` 恒为 `***`。
-* 唯一没有默认值的是凭据类配置：缺省即"未配置"，依赖它的 fetcher 自动跳过（`is_available`）。
+* **系统不需要任何凭据**（P0.5 起 ClashX 集成整体移除，见 ADR-001）。
+  未实现的 fetcher 通过 `is_available()` 返回 `False` 被跳过，而不是"永远失败"。
 
 ### D-5 日期是一等公民
 * 旧实现有模块级 `TODAY = datetime.now(...)`，在**导入时**求值并被用作默认参数，

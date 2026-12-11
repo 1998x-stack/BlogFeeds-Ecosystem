@@ -4,19 +4,18 @@
 --------
 * 只用标准库 dataclass，不引入 pydantic：Python 3.9 兼容、零运行时依赖、
   校验失败信息完全可控（对应 ``ConfigError`` -> 退出码 3）。
-* **所有**配置项都有安全默认值，唯一例外是凭据类配置（如
-  ``BLOG_FEEDS_CLASH_API_SECRET``）：没有默认值，缺失即视为"未配置"，
-  依赖它的 fetcher 自动禁用，绝不以默认值兜底。
+* 所有配置项都有安全默认值；**本系统不需要任何凭据**。
+  代理相关配置（如有）只描述"连到哪个 HTTP 代理"，不包含控制器协议与凭据。
 * 显式列出可识别的环境变量（:data:`ENV_VARS`），便于测试与文档一致性校验。
 """
 
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Dict, Mapping, Optional, Tuple
+from typing import Dict, Mapping, Optional
 
 from .errors import ConfigError
 
@@ -31,10 +30,6 @@ ENV_LOG_FORMAT = "BLOG_FEEDS_LOG_FORMAT"
 ENV_HTTP_TIMEOUT = "BLOG_FEEDS_HTTP_TIMEOUT"
 ENV_HTTP_PROXY = "BLOG_FEEDS_HTTP_PROXY"
 ENV_USER_AGENT = "BLOG_FEEDS_USER_AGENT"
-ENV_CLASH_API_URL = "BLOG_FEEDS_CLASH_API_URL"
-ENV_CLASH_API_SECRET = "BLOG_FEEDS_CLASH_API_SECRET"
-ENV_CLASH_GROUP = "BLOG_FEEDS_CLASH_GROUP"
-ENV_CLASH_NODES = "BLOG_FEEDS_CLASH_NODES"
 ENV_MAX_ENTRIES = "BLOG_FEEDS_MAX_ENTRIES_PER_SUMMARY"
 ENV_STRICT_VALIDATION = "BLOG_FEEDS_STRICT_FEED_VALIDATION"
 ENV_DETERMINISTIC = "BLOG_FEEDS_DETERMINISTIC"
@@ -47,10 +42,6 @@ ENV_VARS = (
     ENV_HTTP_TIMEOUT,
     ENV_HTTP_PROXY,
     ENV_USER_AGENT,
-    ENV_CLASH_API_URL,
-    ENV_CLASH_API_SECRET,
-    ENV_CLASH_GROUP,
-    ENV_CLASH_NODES,
     ENV_MAX_ENTRIES,
     ENV_STRICT_VALIDATION,
     ENV_DETERMINISTIC,
@@ -169,11 +160,6 @@ class Settings:
     http_timeout: float = 15.0
     http_proxy: Optional[str] = None
     user_agent: str = "blogfeeds-ecosystem"
-    #: 凭据类配置：无默认值，未设置即为 None
-    clash_api_url: Optional[str] = None
-    clash_api_secret: Optional[Secret] = None
-    clash_group: str = "GLOBAL"
-    clash_nodes: Tuple[str, ...] = field(default_factory=tuple)
     max_entries_per_summary: int = 10
     strict_feed_validation: bool = True
     deterministic: bool = False
@@ -197,11 +183,6 @@ class Settings:
 
     def summary_path(self, folder: str, run_date: str) -> Path:
         return self.daily_dir(folder) / ("summary_%s.md" % run_date)
-
-    @property
-    def clash_configured(self) -> bool:
-        """node_rotate 是否具备运行条件（缺任一必需项即禁用）。"""
-        return bool(self.clash_api_url and self.clash_api_secret and self.clash_nodes)
 
     def with_overrides(self, **overrides: object) -> Settings:
         """返回替换若干字段后的新配置（保持不可变语义）。"""
@@ -242,21 +223,11 @@ class Settings:
                 "%s=%r 非法，可选: %s" % (ENV_LOG_FORMAT, log_format, ", ".join(LOG_FORMATS))
             )
 
-        clash_secret = _env(env, ENV_CLASH_API_SECRET)
-        clash_url = _env(env, ENV_CLASH_API_URL)
-        clash_nodes = tuple(
-            n.strip() for n in (_env(env, ENV_CLASH_NODES) or "").split(",") if n.strip()
-        )
-
         return cls(
             base_dir=root,
             http_timeout=_parse_float(env, ENV_HTTP_TIMEOUT, 15.0),
             http_proxy=_env(env, ENV_HTTP_PROXY) or None,
             user_agent=_env(env, ENV_USER_AGENT) or "blogfeeds-ecosystem",
-            clash_api_url=clash_url or None,
-            clash_api_secret=Secret(clash_secret) if clash_secret else None,
-            clash_group=_env(env, ENV_CLASH_GROUP) or "GLOBAL",
-            clash_nodes=clash_nodes,
             max_entries_per_summary=_parse_int(env, ENV_MAX_ENTRIES, 10),
             strict_feed_validation=_parse_bool(env, ENV_STRICT_VALIDATION, True),
             deterministic=_parse_bool(env, ENV_DETERMINISTIC, False),
@@ -270,9 +241,6 @@ class Settings:
             "base_dir": str(self.base_dir),
             "http_timeout": self.http_timeout,
             "http_proxy": self.http_proxy or "",
-            "clash_configured": self.clash_configured,
-            "clash_api_url": self.clash_api_url or "",
-            "clash_api_secret": str(self.clash_api_secret) if self.clash_api_secret else "",
             "max_entries_per_summary": self.max_entries_per_summary,
             "strict_feed_validation": self.strict_feed_validation,
             "deterministic": self.deterministic,

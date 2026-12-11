@@ -25,11 +25,6 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# 代理/多节点抓取所需的外部依赖，默认不安装（Phase 0 非必需）
-network-extra = [
-  "aiohttp-socks>=0.11",
-  "curl-cffi>=0.13",
-]
 dev = [
   "pytest>=8.0",
   "pytest-cov>=5.0",

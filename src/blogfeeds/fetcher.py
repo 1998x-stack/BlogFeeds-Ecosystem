@@ -31,6 +31,15 @@ else:  # pragma: no cover - 运行期仅为标注用途
 #: 名称 -> Fetcher 类（注册顺序即默认链路顺序）
 _FETCHERS: Dict[str, FetcherClass] = {}
 
+#: 已移除的 fetcher 名称 -> 迁移提示。
+#: 用于把"未知 fetcher"升级为"该功能已废弃，请改用 X"，避免静默失败。
+REMOVED_FETCHERS: Dict[str, str] = {
+    "node_rotate": (
+        "node_rotate 已在 P0.5 移除（ClashX 集成整体下线）。"
+        "默认使用直接连接；如需代理请设置 BLOG_FEEDS_HTTP_PROXY 并用 proxy_curl"
+    ),
+}
+
 #: 是否已完成"导入 fetchers 子包触发注册"这一步（用 dict 承载，避免 global 赋值）
 _STATE = {"loaded": False}
 
@@ -151,8 +160,16 @@ class BaseFetcher(ABC):
 
 
 def validate_chain_names(names: Sequence[str]) -> List[str]:
-    """校验链路名称，未知名称抛 :class:`CliUsageError`（退出码 2）。"""
+    """校验链路名称。
+
+    Raises:
+        CliUsageError: 名称为空、未知，或属于已移除的 fetcher（给出迁移提示）。
+    """
     known = list_fetchers()
+    removed = [n for n in names if n in REMOVED_FETCHERS]
+    if removed:
+        hints = "；".join("%s: %s" % (n, REMOVED_FETCHERS[n]) for n in removed)
+        raise CliUsageError("参数已废弃 —— %s（当前可用: %s）" % (hints, ", ".join(known)))
     unknown = [n for n in names if n not in known]
     if unknown:
         raise CliUsageError("未知 fetcher: %s（可用: %s）" % (", ".join(unknown), ", ".join(known)))

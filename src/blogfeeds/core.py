@@ -68,7 +68,7 @@ async def run_async(
         chain = build_chain(settings, session=session, names=fetcher_chain)
         if not chain:
             raise ConfigError(
-                "没有可用的 fetcher（检查 BLOG_FEEDS_CLASH_* 等配置）：%s"
+                "没有可用的 fetcher（检查 --chain 参数与可用实现）：%s"
                 % ", ".join(fetcher_chain or [])
             )
         for position, source in enumerate(sources, 1):

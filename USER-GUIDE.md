@@ -1,20 +1,21 @@
 # BlogFeeds-Ecosystem 用户手册
 
-> 当前版本：v2.0（Pluggable Fetcher Factory）
-> 更新时间：2026-06-19
+> 当前版本：v3.0（P0.5：ClashX 已移除；默认直连）
+> 更新时间：P0.5
+> 变更说明见 `docs/adr/ADR-001-remove-clashx.md`。
 
 ---
 
 ## 一、简介
 
-每日自动爬取 92 个全球顶尖技术博客的 RSS，生成各博客摘要 → 合并 raw feed → 生成中文科技深度观察日报。
+每日抓取 92 个全球技术博客的 RSS，生成各博客摘要 → 合并 raw feed → 元数据索引。
 
 ### 你能得到什么
 
-- **每日摘要**：每个博客的 top 10 最新文章
-- **合并 raw feed**：全部博客的摘要合并为一个 Markdown 文件（可作为 AI 输入）
-- **指数 JSON**：机器可读的元数据索引
-- **可插拔策略**：5 种抓取方式自动链式尝试，最大化成功率
+- **每日摘要**：每个博客的最近条目（默认上限 10 条）
+- **合并 raw feed**：全部博客摘要合并为一个 Markdown 文件（可作为 AI 输入）
+- **索引 JSON**：机器可读的元数据索引（统计口径绑定运行日期）
+- **可插拔策略**：抓取方式自动链式尝试，最大化成功率
 
 ---
 
@@ -23,112 +24,99 @@
 ### 2.1 首次使用
 
 ```bash
-cd ~/.openclaw/workspace/03-Projects/BlogFeeds-Ecosystem
+cd BlogFeeds-Ecosystem
 
-# 安装依赖（只需一次）
-pip3 install -r requirements.txt
+# 安装依赖（推荐 uv，锁定版本）
+uv sync --extra dev
+# 或者：pip3 install -r requirements.txt
 
-# 查看所有可用的博客源
+# 查看全部博客源
 python3 feed.py --list-sources
 
-# 查看所有可用的抓取策略
+# 查看可用的抓取策略
 python3 feed.py --list-fetchers
 ```
 
 ### 2.2 每天运行
 
 ```bash
-# 一键跑完全流程（推荐）
 python3 feed.py
+```
 
-# 运行后会自动生成：
-# - 92 个博客各自的 Daily/summary_{今天日期}.md
-# - combined_raw_{今天日期}.md
-# - index.json（自动更新）
+运行后生成：
+
+```
+{blog}/Daily/summary_{日期}.md     # 各博客摘要
+combined_raw_{日期}.md             # 合并产物
+index.json                         # 元数据索引
 ```
 
 ### 2.3 指定抓取策略
 
 ```bash
-# 只用直连（最快但覆盖率低）
-python3 feed.py --chain direct
-
-# 直连 + 代理补抓（推荐日常配置）
-python3 feed.py --chain direct,proxy_curl
-
-# 完整链式尝试（最全但最慢）
-python3 feed.py --chain direct,proxy_curl,node_rotate
-
-# 只走 ClashX 节点轮换（境外不可达站点）
-python3 feed.py --chain node_rotate
+python3 feed.py --chain direct                 # 只直连（默认，最快）
+python3 feed.py --chain direct,proxy_curl      # 直连失败后走 HTTP 代理补抓
 ```
 
-### 2.4 回填历史数据
+### 2.4 回填指定日期
 
 ```bash
 python3 feed.py --date 2026-06-13
 ```
 
-### 2.5 只重建合并文件（不重新抓取）
+> 注意：`--date` 只决定**文件写到哪一天**，抓到的仍是**当前** Feed 内容，不是"回到那天"。
+
+### 2.5 只重建派生文件（不抓取）
 
 ```bash
-python3 feed.py --build-raw
+python3 feed.py --build-raw --date 2026-06-19
 ```
 
 ---
 
 ## 三、抓取策略详解
 
-系统采用 **链式工厂模式**。按优先级依次尝试，一个成功就停止。
+系统采用**链式工厂模式**：按顺序尝试，一个成功就停止。
 
-| 优先级 | 策略名 | 原理 | 成功率 | 速度 |
-|--------|--------|------|--------|------|
-| 1 | `direct` | Python aiohttp 直连 | ~20%（取决于网络环境） | ⚡ 最快 |
-| 2 | `proxy_curl` | curl + HTTP 代理 (127.0.0.1:7890) | ~25% | ⚡ 快 |
-| 3 | `node_rotate` | ClashX API 切换 6 地区节点轮换 | ~15% | 🐢 慢 |
-| 4 | `rsshub` | RSSHub 自建桥接（预留） | TODO | - |
-| 5 | `html_parse` | 解析首页 HTML 找 RSS link（预留） | TODO | - |
+| 优先级 | 策略名 | 原理 | 说明 |
+|--------|--------|------|------|
+| 1 | `direct` | aiohttp 直连 | 默认首选；不需要任何代理软件 |
+| 2 | `proxy_curl` | 子进程 curl，可选走 HTTP 代理 | 需要系统安装 `curl` |
+| 3 | `rsshub` | RSSHub 桥接 | 预留，尚未实现（会被跳过） |
+| 4 | `html_parse` | 解析首页 HTML 找 RSS | 预留，尚未实现（会被跳过） |
 
 ### 策略选择建议
 
 | 你的场景 | 推荐 chain |
 |----------|-----------|
-| 国内用户，有稳定代理 | `direct,proxy_curl` |
-| 国内用户，有 ClashX | `direct,proxy_curl,node_rotate` |
-| 海外/VPS | `direct` 即可达到 90%+ |
-| 网络极差 | `node_rotate` 专治各种封锁 |
+| 海外 / VPS / 无封锁 | `direct`（默认） |
+| 需要 HTTP 代理 | 设置 `BLOG_FEEDS_HTTP_PROXY`，用 `direct,proxy_curl` |
+| 只想快速验证链路 | `--chain direct` |
+
+### 关于代理
+
+* 默认 **DIRECT**（直连），不依赖任何代理软件。
+* 如需代理：`export BLOG_FEEDS_HTTP_PROXY=http://host:port`。
+* 代理配置不含任何凭据；不在日志中输出认证信息；不修改系统全局网络状态；不切换节点。
 
 ---
 
-## 四、ClashX 节点轮换（进阶）
+## 四、已移除的能力（ClashX 节点轮换）
 
-`node_rotate` 策略通过 ClashX 的 REST API 自动切换代理节点。
+早期版本曾提供 `node_rotate` 策略：通过 ClashX REST API 自动切换代理节点。
 
-### 工作原理
-
-1. 通过 `http://127.0.0.1:49496/proxies` 读取当前节点
-2. 遍历新加坡、日本、美国、台湾、香港、韩国 6 个地区的节点
-3. 每个节点切换后，用 curl + 代理尝试抓取
-
-### 验证 ClashX API 是否可用
+**该能力已在 P0.5 整体移除**，原因与迁移路径见 `docs/adr/ADR-001-remove-clashx.md`。
 
 ```bash
-# 查看 API 端口
-defaults read com.west2online.ClashX apiPort
-
-# 查看 API Secret（用于认证）
-defaults read com.west2online.ClashX api-secret
-
-# 测试 API
-curl -s http://127.0.0.1:49496/proxies/🏆%20比特云
+# 旧用法（现在会得到明确的弃用提示，而不是静默失败）
+python3 feed.py --chain node_rotate
+# blogfeeds: 用法错误: 参数已废弃 —— node_rotate: node_rotate 已在 P0.5 移除...
 ```
 
-### 节点配置
+替代方案：
 
-节点列表在 `src/fetchers/node_rotate.py` 的 `NODE_CANDIDATES` 中定义。可自行增删：
-
-- **专线节点**（倍率3）：延迟更低但流量计费更高
-- **普通节点**：适合日常抓取
+1. 直接使用系统级代理（`HTTPS_PROXY` 环境变量对你的网络环境生效时，`direct` 也会走代理）。
+2. 或显式设置 `BLOG_FEEDS_HTTP_PROXY` 并用 `proxy_curl`。
 
 ---
 
@@ -136,82 +124,48 @@ curl -s http://127.0.0.1:49496/proxies/🏆%20比特云
 
 ### Q: 为什么很多源抓不到？
 
-A: 这是国内网络环境的现实。约 50% 的境外技术博客 RSS 被 GFW 阻断。解决方案：
-1. 用 `proxy_curl`/`node_rotate` 策略（推荐）
-2. 自建 RSSHub Docker
-3. 部署到境外 VPS
+A: 这是网络环境的现实（部分境外站点在受限网络下不可达）。可选：
+1. 设置 `BLOG_FEEDS_HTTP_PROXY` 使用 HTTP 代理；
+2. 部署到境外 VPS 直连；
+3. 自建 RSSHub（`rsshub` 策略实现后可用）。
+
+失败原因会在日志与报告中明确分类（`http_error` / `timeout` / `network_error` /
+`not_a_feed` / `malformed`），不会笼统地显示"失败"。
+
+### Q: 如何判断某个源是真的失败，还是"今天没有新文章"？
+
+* `EMPTY`（合法空 Feed）算**成功**，退出码 0；
+* 具体原因看 `index.json` 的 `entries_on_date`，或日志中该源的 `detail`。
 
 ### Q: 如何添加新博客？
 
-1. 在 `feeds.opml` 中添加 `<outline>` 节点
-2. 运行 `python3 setup_feeds.py` 自动创建目录和 index.md
-3. 或者手动创建 `{文件夹}/index.md`：
+1. 建目录 `{域名}/`，写 `index.md`：
 
 ```markdown
-# 博客名
+# example.com
 
 - **RSS URL**: https://example.com/feed.xml
 - **Website**: https://example.com
 ```
 
-### Q: 如何添加新的抓取策略？
+2. 同步把该源加入 `feeds.opml`。
+3. 跑 `python3 -m pytest tests/test_registry_inventory.py -q`，按提示更新信源指纹。
 
-1. 在 `src/fetchers/` 下创建新文件
-2. 继承 `BaseFetcher` 并实现 `fetch(url) -> FetchResult`
-3. 用 `@register_fetcher("name")` 注册
-4. 在 `feed.py --chain` 中引用
+### Q: 为什么 `--chain node_rotate` 报"参数已废弃"？
 
-完整示例见 `src/fetchers/direct.py`。
-
-### Q: index.json 是干什么的？
-
-机器可读的元数据索引，包含：
-- 总博客数、今日成功数、总条目数
-- 每个博客的文件总数、最新日期和条目数
-- `combined_raw_{date}.md` 和 `Daily_Brief_{date}.md` 的生成信息
-
-### Q: Daily_Brief 怎么生成？
-
-`combined_raw_{date}.md` 是给 LLM 的输入材料。用一个示例 prompt：
-
-```
-以下是今日的 42 个科技博客合辑。请分析并生成一份中文深度科技观察日报，
-格式请参考历史 Daily_Brief_{date}.md。格式包括：
-- 🌍 全球科技深度观察日报
-- 📊 今日概览
-- 🔥 核心专题（2-4个）
-- 📰 领域要闻
-```
+见第四节。该策略已整体移除，不再存在任何节点切换逻辑。
 
 ---
 
-## 六、目录结构速查
+## 六、退出码
 
-```
-BlogFeeds-Ecosystem/
-├── feed.py              # 🚀 主入口（你只需要这个）
-├── requirements.txt     # 依赖管理
-├── README.md            # 英文文档
-├── USER-GUIDE.md        # 本手册
-│
-├── src/                 # 核心代码（不用改）
-├── feeds.opml           # 源列表（如需增删改这里）
-├── index.json           # 自动生成的索引
-│
-├── {blog_name}/         # 博客数据目录
-│   └── Daily/           # 每日摘要
-│       └── summary_2026-06-19.md
-│
-├── combined_raw_*.md    # 合并 raw feed
-└── Daily_Brief_*.md     # LLM 生成的日报
-```
+| 码 | 含义 |
+|----|------|
+| 0 | 成功（含合法空 Feed） |
+| 2 | 命令行用法错误 |
+| 3 | 配置错误 |
+| 4 | 部分信源失败 |
+| 5 | 全部信源失败 |
+| 6 | 内部错误 |
 
----
-
-## 七、版本历史
-
-| 版本 | 日期 | 说明 |
-|------|------|------|
-| v2.0 | 2026-06-19 | Pluggable Factory 重构：chain fetcher, CLI, README, USER-GUIDE |
-| v1.1 | 2026-06-19 | Bug fix: async misalignment, SKIP_DIRS, syntax err |
-| v1.0 | 2026-05-10 | Initial: 92 blogs, OPML-driven setup |
+参数错误一定发生在任何写入之前，不会污染历史数据。

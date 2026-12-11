@@ -32,7 +32,7 @@ def test_version_exits_zero(mini_repo: Path) -> None:
 def test_list_fetchers_exits_zero_and_lists_chain_order(mini_repo: Path) -> None:
     result = run_cli(["--list-fetchers"], mini_repo)
     assert result.returncode == errors.EXIT_OK, result.stderr
-    for name in ("direct", "proxy_curl", "node_rotate", "rsshub", "html_parse"):
+    for name in ("direct", "proxy_curl", "rsshub", "html_parse"):
         assert name in result.stdout
 
 

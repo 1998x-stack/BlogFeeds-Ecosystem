@@ -1,4 +1,4 @@
-"""curl 传输层封装（proxy_curl 与 node_rotate 共用）。
+"""curl 传输层封装（proxy_curl 使用）。
 
 为什么单独抽出来
 ----------------

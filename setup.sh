@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # setup.sh — BlogFeeds-Ecosystem 一键初始化
 # Usage: bash setup.sh
+#
+# 依赖检查只覆盖本系统真正需要的东西：Python、uv（可选）、curl（可选）。
 
 set -e
 cd "$(dirname "$0")"
@@ -15,18 +17,18 @@ echo -e "${BOLD}╚════════════════════�
 echo ""
 
 # ── Python version ──
-echo -ne "${YELLOW}[1/5]${NC} Checking Python version... "
+echo -ne "${YELLOW}[1/4]${NC} Checking Python version... "
 PY_VERSION=$(python3 --version 2>&1 | cut -d' ' -f2)
 PY_MAJOR=$(echo "$PY_VERSION" | cut -d'.' -f1)
 PY_MINOR=$(echo "$PY_VERSION" | cut -d'.' -f2)
 if [ "$PY_MAJOR" -ge 3 ] && [ "$PY_MINOR" -ge 9 ]; then
     echo -e "${GREEN}✔${NC} Python $PY_VERSION"
 else
-    echo -e "${YELLOW}⚠${NC} Python $PY_VERSION (≥ 3.9 recommended)"
+    echo -e "${YELLOW}⚠${NC} Python $PY_VERSION (需要 ≥ 3.9)"
 fi
 
 # ── Install dependencies ──
-echo -ne "${YELLOW}[2/5]${NC} Installing Python dependencies... "
+echo -ne "${YELLOW}[2/4]${NC} Installing Python dependencies... "
 if [ -f uv.lock ] && command -v uv &>/dev/null; then
     uv sync --quiet 2>&1 | tail -1
     echo -e "${GREEN}✔${NC} done (uv sync, 已锁定版本)"
@@ -37,31 +39,16 @@ else
     echo -e "${YELLOW}⚠${NC} 未找到 uv.lock / requirements.txt，跳过"
 fi
 
-# ── Check curl ──
-echo -ne "${YELLOW}[3/5]${NC} Checking curl... "
+# ── Check curl (可选：仅 proxy_curl fetcher 需要) ──
+echo -ne "${YELLOW}[3/4]${NC} Checking curl (optional)... "
 if command -v curl &>/dev/null; then
     echo -e "${GREEN}✔${NC} curl $(curl --version | head -1 | awk '{print $2}')"
 else
-    echo -e "${YELLOW}✘${NC} curl not found (needed for proxy_curl fetcher)"
-fi
-
-# ── Check ClashX API ──
-echo -ne "${YELLOW}[4/5]${NC} Checking ClashX API... "
-API_PORT=$(defaults read com.west2online.ClashX apiPort 2>/dev/null || echo "")
-if [ -n "$API_PORT" ]; then
-    echo -e "${GREEN}✔${NC} ClashX API on port $API_PORT"
-    # Verify API responds
-    if curl -s --max-time 2 "http://127.0.0.1:$API_PORT/proxies" >/dev/null 2>&1; then
-        echo -e "         ${GREEN}✔${NC} API reachable"
-    else
-        echo -e "         ${YELLOW}⚠${NC} API port found but not responding"
-    fi
-else
-    echo -e "${YELLOW}⚠${NC} ClashX not detected (node_rotate fetcher unavailable)"
+    echo -e "${YELLOW}⚠${NC} curl 未安装（仅 proxy_curl fetcher 需要，aiohttp 直连不受影响）"
 fi
 
 # ── List sources ──
-echo -ne "${YELLOW}[5/5]${NC} Scanning blog sources... "
+echo -ne "${YELLOW}[4/4]${NC} Scanning blog sources... "
 SOURCE_COUNT=$(PYTHONPATH="$(pwd)/src" python3 -c "
 import blogfeeds.fetchers  # noqa: F401
 from blogfeeds.registry import all_sources
@@ -77,5 +64,8 @@ echo ""
 echo "  Run crawl:    ${GREEN}python3 feed.py${NC}"
 echo "  Quick check:  ${GREEN}python3 feed.py --list-fetchers${NC}"
 echo "  Sources:      ${GREEN}python3 feed.py --list-sources${NC}"
+echo ""
+echo "  说明：默认网络模式是 DIRECT，不需要任何代理软件。"
+echo "        如需 HTTP 代理，设置 BLOG_FEEDS_HTTP_PROXY=http://host:port（见 .env.example）。"
 echo ""
 echo -e "${BOLD}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"

@@ -63,6 +63,7 @@ feed.py → blogfeeds.cli → blogfeeds.core → registry / fetcher(s) / storage
                                    curl_transport（唯一 curl 实现）
 ```
 
+* 默认网络模式 **DIRECT**，不依赖任何代理软件（见 `docs/adr/ADR-001-remove-clashx.md`）。
 * fetcher 可插拔，统一 `(settings, session)` 构造、`async def fetch()` 接口。
 * 一次运行只创建一个 `aiohttp.ClientSession`，退出时保证关闭。
 * 详情见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
@@ -82,7 +83,6 @@ feed.py → blogfeeds.cli → blogfeeds.core → registry / fetcher(s) / storage
 | `BLOG_FEEDS_MAX_ENTRIES_PER_SUMMARY` | `10` | 每源每日条目上限 |
 | `BLOG_FEEDS_STRICT_FEED_VALIDATION` | `1` | 损坏 Feed 判失败 |
 | `BLOG_FEEDS_DETERMINISTIC` | `0` | 固定 `generated_at` |
-| `BLOG_FEEDS_CLASH_*` | 无默认 | `node_rotate` 专用；缺省则该 fetcher 被跳过 |
 
 ## 开发
 
@@ -105,7 +105,7 @@ CI：`.github/workflows/ci.yml`（secret-scan / lint / mypy / pytest 3.9+3.11+3.
 | aiohttp | ≥ 3.9, <4 | `direct` fetcher |
 | feedparser | ≥ 6.0, <7 | Feed 解析 |
 | uv | 最新 | 依赖锁定与安装 |
-| curl | 系统 | `proxy_curl` / `node_rotate` |
+| curl | 系统（可选） | 仅 `proxy_curl` 使用；`direct` 不需要 |
 
 `requirements.txt` 为遗留文件，仅作兼容；依赖以 `pyproject.toml` + `uv.lock` 为准。
 

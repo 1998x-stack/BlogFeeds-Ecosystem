@@ -54,7 +54,7 @@ def test_build_chain_instantiates_without_extra_args(mini_repo: Path) -> None:
 
 
 def test_unavailable_fetchers_are_skipped_not_failing(mini_repo: Path) -> None:
-    """未配置的 fetcher（node_rotate/rsshub/html_parse）应被跳过而非计入失败。"""
+    """未实现的 fetcher（rsshub/html_parse）应被跳过而非计入失败。"""
     settings = make_settings(mini_repo)
 
     async def _build() -> List[str]:
@@ -62,7 +62,6 @@ def test_unavailable_fetchers_are_skipped_not_failing(mini_repo: Path) -> None:
             return [f.fetcher_name for f in build_chain(settings, session=session)]
 
     assert asyncio.run(_build()) == ["direct", "proxy_curl"]
-    assert settings.clash_configured is False
 
 
 def test_exactly_one_session_per_run_and_it_is_closed(
