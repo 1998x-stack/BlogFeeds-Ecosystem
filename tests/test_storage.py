@@ -41,37 +41,6 @@ def test_atomic_write_failure_is_explicit(tmp_path: Path) -> None:
         storage.atomic_write_text(blocker / "nested" / "out.txt", "data")
 
 
-def test_extract_entries_reads_valid_feed(feed_server: object) -> None:
-    url = feed_server.base  # type: ignore[attr-defined]
-    body = (
-        '<?xml version="1.0"?><rss version="2.0"><channel><title>t</title>'
-        "<item><title>One</title><link>%s/1</link></item>"
-        "<item><title>Two</title><link>%s/2</link></item>"
-        "</channel></rss>"
-    ) % (url, url)
-    entries = storage.extract_entries(body)
-    assert [entry.title for entry in entries] == ["One", "Two"]
-    assert entries[0].link.endswith("/1")
-
-
-def test_extract_entries_respects_max_entries() -> None:
-    body = '<?xml version="1.0"?><rss version="2.0"><channel><title>t</title>'
-    body += "".join(
-        "<item><title>E%d</title><link>https://x/%d</link></item>" % (i, i) for i in range(20)
-    )
-    body += "</channel></rss>"
-    body += "<!-- " + "p" * 300 + " -->"
-    assert len(storage.extract_entries(body, max_entries=3)) == 3
-
-
-def test_extract_entries_returns_empty_for_short_body() -> None:
-    assert storage.extract_entries("<rss></rss>") == []
-
-
-def test_extract_entries_returns_empty_for_html() -> None:
-    assert storage.extract_entries("<html><body>" + "x" * 400 + "</body></html>") == []
-
-
 def test_feed_entry_escapes_brackets() -> None:
     entry = FeedEntry(title="a [b] c", link="https://x/1")
     assert entry.as_markdown() == "- [a \\[b\\] c](https://x/1)"

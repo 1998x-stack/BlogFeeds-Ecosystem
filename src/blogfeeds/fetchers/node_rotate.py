@@ -20,14 +20,15 @@ import subprocess
 import urllib.parse
 from typing import List, Optional
 
+from .. import curl_transport
 from ..config import Settings
-from ..fetcher import BaseFetcher, FetchResult, register_fetcher
+from ..fetcher import BaseFetcher, evaluate_response, register_fetcher
 from ..log import get_logger
+from ..models import FetchResult, FetchStatus
 
 logger = get_logger("fetchers.node_rotate")
 
-TLS_MAX = "1.2"
-TIMEOUT = 10
+SWITCH_TIMEOUT = 5
 
 
 @register_fetcher("node_rotate")
@@ -42,17 +43,41 @@ class NodeRotateFetcher(BaseFetcher):
 
     async def fetch(self, url: str) -> FetchResult:
         if not self.settings.clash_configured:  # pragma: no cover - 由 build_chain 拦截
-            return FetchResult.fail(self.fetcher_name, detail="not_configured")
+            return FetchResult.fail(
+                self.fetcher_name, FetchStatus.DISABLED, url=url, detail="not_configured"
+            )
 
+        last: Optional[FetchResult] = None
         for node in self.settings.clash_nodes:
             if node != NodeRotateFetcher._current_node:
                 await self._switch_node(node)
-            body = await self._curl_fetch(url)
-            if body:
-                return FetchResult.ok(body, "%s:%s" % (self.fetcher_name, node))
-        return FetchResult.fail(self.fetcher_name, detail="all_nodes_failed")
+            response = await curl_transport.fetch_text(
+                url, self.settings.http_proxy, self.settings.http_timeout
+            )
+            if response.transport_ok and response.http_status is not None:
+                result = evaluate_response(
+                    "%s:%s" % (self.fetcher_name, node),
+                    url,
+                    response.body,
+                    response.http_status,
+                    self.settings,
+                )
+                if result.is_success:
+                    return result
+                last = result
+            else:
+                last = FetchResult.fail(
+                    "%s:%s" % (self.fetcher_name, node),
+                    FetchStatus.NETWORK_ERROR,
+                    url=url,
+                    detail=response.error or "transport_failed",
+                )
+        return last or FetchResult.fail(
+            self.fetcher_name, FetchStatus.NETWORK_ERROR, url=url, detail="all_nodes_failed"
+        )
 
-    def _switch_cmd(self, node: str) -> List[str]:
+    def switch_command(self, node: str) -> List[str]:
+        """构造切换节点的 curl 命令（凭据只出现在返回值中，不落日志）。"""
         group = urllib.parse.quote(self.settings.clash_group or "GLOBAL")
         base = (self.settings.clash_api_url or "").rstrip("/")
         secret = self.settings.clash_api_secret.reveal() if self.settings.clash_api_secret else ""
@@ -75,29 +100,13 @@ class NodeRotateFetcher(BaseFetcher):
     async def _switch_node(self, node: str) -> None:
         try:
             await asyncio.to_thread(
-                subprocess.run, self._switch_cmd(node), capture_output=True, timeout=5, check=False
+                subprocess.run,
+                self.switch_command(node),
+                capture_output=True,
+                timeout=SWITCH_TIMEOUT,
+                check=False,
             )
             NodeRotateFetcher._current_node = node
             logger.debug("node_rotate.switched", extra={"node": node})
         except (OSError, subprocess.SubprocessError) as exc:
             logger.debug("node_rotate.switch_failed", extra={"error": type(exc).__name__})
-
-    async def _curl_fetch(self, url: str) -> Optional[str]:
-        cmd = ["curl", "-s"]
-        if self.settings.http_proxy:
-            cmd += ["-x", self.settings.http_proxy]
-        cmd += ["--tls-max", TLS_MAX, "--max-time", str(TIMEOUT), url]
-        try:
-            proc = await asyncio.to_thread(
-                subprocess.run,
-                cmd,
-                capture_output=True,
-                text=True,
-                timeout=TIMEOUT + 5,
-                check=False,
-            )
-        except (OSError, subprocess.SubprocessError):
-            return None
-        if proc.returncode == 0 and len(proc.stdout or "") > 200:
-            return proc.stdout
-        return None

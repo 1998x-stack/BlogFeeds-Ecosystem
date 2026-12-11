@@ -8,8 +8,9 @@ from typing import Any, Optional
 import aiohttp
 
 from ..config import Settings
-from ..fetcher import BaseFetcher, FetchResult, register_fetcher
+from ..fetcher import BaseFetcher, evaluate_response, register_fetcher
 from ..log import get_logger
+from ..models import FetchResult, FetchStatus
 
 logger = get_logger("fetchers.direct")
 
@@ -23,32 +24,30 @@ class DirectFetcher(BaseFetcher):
         if session is None:
             raise ValueError("DirectFetcher 需要由 core 统一提供的 aiohttp.ClientSession")
 
-    @classmethod
-    def is_available(cls, settings: Settings) -> bool:
-        return True
-
     async def fetch(self, url: str) -> FetchResult:
         timeout = aiohttp.ClientTimeout(total=self.settings.http_timeout)
         try:
             async with self.session.get(url, timeout=timeout) as response:
-                if response.status != 200:
-                    return FetchResult.fail(
-                        self.fetcher_name, detail="http_status=%d" % response.status
-                    )
-                text = await response.text(errors="replace")
-                if len(text) < 200:
-                    return FetchResult.fail(
-                        self.fetcher_name, detail="body_too_short=%d" % len(text)
-                    )
-                return FetchResult.ok(text, self.fetcher_name, detail="http_status=200")
+                http_status = response.status
+                body = await response.text(errors="replace")
         except asyncio.TimeoutError:
-            return FetchResult.fail(self.fetcher_name, detail="timeout")
+            return FetchResult.fail(
+                self.fetcher_name, FetchStatus.TIMEOUT, url=url, detail="timeout"
+            )
         except aiohttp.ClientError as exc:
             return FetchResult.fail(
-                self.fetcher_name, detail="client_error=%s" % type(exc).__name__
+                self.fetcher_name,
+                FetchStatus.NETWORK_ERROR,
+                url=url,
+                detail="client_error=%s" % type(exc).__name__,
             )
         except Exception as exc:  # pragma: no cover - 防御性兜底
             logger.debug("direct.unexpected_error", extra={"url": url, "error": repr(exc)})
             return FetchResult.fail(
-                self.fetcher_name, detail="unexpected_error=%s" % type(exc).__name__
+                self.fetcher_name,
+                FetchStatus.NETWORK_ERROR,
+                url=url,
+                detail="unexpected_error=%s" % type(exc).__name__,
             )
+
+        return evaluate_response(self.fetcher_name, url, body, http_status, self.settings)

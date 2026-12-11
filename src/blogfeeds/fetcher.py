@@ -15,9 +15,11 @@ import inspect
 from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, Any, Dict, List, Mapping, Optional, Sequence, Type
 
+from . import feedparse
 from .config import Settings
 from .errors import CliUsageError
 from .log import get_logger
+from .models import FetchResult, FetchStatus
 
 logger = get_logger("fetcher")
 
@@ -68,38 +70,59 @@ def get_fetcher(name: str) -> Optional[FetcherClass]:
     return _FETCHERS.get(name)
 
 
-class FetchResult:
-    """一次抓取尝试的结果。
+def evaluate_response(
+    fetcher_name: str,
+    url: str,
+    body: str,
+    http_status: int,
+    settings: Settings,
+) -> FetchResult:
+    """把"已经拿到的 HTTP 响应"统一翻译成 :class:`FetchResult`。
 
-    ``success`` 表示"传输层拿到可用内容"，不表示"内容一定是合法 Feed"——
-    后者由 :mod:`blogfeeds.storage` 的条目提取判定，P0 契约 PR 会将其统一到
-    显式状态模型（见 docs/gotchas.md）。
+    所有 fetcher 必须共用这一处判定，避免再出现
+    "每个 fetcher 各自用字节长度猜成功"的缺陷（D5/D6/D7）。
     """
+    failure = feedparse.status_for_http(http_status)
+    if failure is not None:
+        return FetchResult.fail(
+            fetcher_name,
+            failure,
+            url=url,
+            http_status=http_status,
+            content=body,
+            inspection=feedparse.inspect(body, settings.max_entries_per_summary),
+            detail="http_status=%d" % http_status,
+        )
 
-    __slots__ = ("content", "detail", "fetcher", "success")
+    status, inspection = feedparse.classify(
+        body,
+        max_entries=settings.max_entries_per_summary,
+        strict=settings.strict_feed_validation,
+    )
+    if status.is_success:
+        return FetchResult.ok(
+            body,
+            fetcher_name,
+            url=url,
+            http_status=http_status,
+            inspection=inspection,
+            status=status,
+            detail=inspection.detail,
+        )
+    return FetchResult.fail(
+        fetcher_name,
+        status,
+        url=url,
+        http_status=http_status,
+        content=body,
+        inspection=inspection,
+        detail=inspection.detail or status.value,
+    )
 
-    def __init__(
-        self,
-        content: Optional[str],
-        fetcher: str,
-        success: bool = False,
-        detail: str = "",
-    ) -> None:
-        self.content = content
-        self.fetcher = fetcher
-        self.success = success
-        self.detail = detail
 
-    @classmethod
-    def ok(cls, content: str, fetcher: str = "unknown", detail: str = "") -> FetchResult:
-        return cls(content, fetcher, success=True, detail=detail)
-
-    @classmethod
-    def fail(cls, fetcher: str = "unknown", detail: str = "") -> FetchResult:
-        return cls(None, fetcher, success=False, detail=detail)
-
-    def __repr__(self) -> str:
-        return "<FetchResult %s success=%s detail=%r>" % (self.fetcher, self.success, self.detail)
+def disabled_result(fetcher_name: str, url: str = "", detail: str = "not_available") -> FetchResult:
+    """构造"未启用"结果（不算抓取失败，链路会跳过）。"""
+    return FetchResult.fail(fetcher_name, FetchStatus.DISABLED, url=url, detail=detail)
 
 
 class BaseFetcher(ABC):

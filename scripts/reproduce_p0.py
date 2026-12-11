@@ -155,20 +155,25 @@ class LocalFeedServer:
         return "%s/%s" % (self.base, name)
 
 
-PROBE_STUB = '''\
-"""探针专用 fetcher：只负责交付字节，不做任何成败判定（判定留给产品代码）。"""
-
+PROBE_STUB = """
+# 探针专用 fetcher：只负责交付字节，成败判定一律交给产品代码。
+# 旧架构没有统一判定函数，只能退化为 FetchResult.ok（正是被复现的缺陷）；
+# 新架构必须走 evaluate_response，与真实 fetcher 完全同构。
+import urllib.error
 import urllib.request
 
 from {pkg}.fetcher import BaseFetcher, FetchResult, register_fetcher
+{judge_import}
 
 
 def _body(url):
     try:
         with urllib.request.urlopen(url, timeout=10) as resp:
-            return resp.read().decode("utf-8", "replace")
+            return resp.status, resp.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as exc:
+        return exc.code, exc.read().decode("utf-8", "replace")
     except Exception:
-        return None
+        return None, None
 
 
 @register_fetcher("probe_stub")
@@ -176,11 +181,11 @@ class ProbeStubFetcher(BaseFetcher):
     fetcher_name = "probe_stub"
 
     {prefix}def fetch(self, url):
-        body = _body(url)
+        status, body = _body(url)
         if body is None:
             return FetchResult.fail(self.fetcher_name)
-        return FetchResult.ok(body, self.fetcher_name)
-'''
+{judge_body}
+"""
 
 
 def _fetch_is_async(root: str) -> bool:
@@ -194,6 +199,19 @@ def _fetch_is_async(root: str) -> bool:
     try:
         with open(path, encoding="utf-8") as handle:
             return "async def fetch" in handle.read()
+    except OSError:
+        return False
+
+
+def _has_evaluate_response(root: str) -> bool:
+    """被测树的 fetcher 是否提供统一的 evaluate_response（状态模型契约）。"""
+    pkg = _package_name(root)
+    base = (
+        os.path.join(root, "src", "blogfeeds") if pkg == "blogfeeds" else os.path.join(root, "src")
+    )
+    try:
+        with open(os.path.join(base, "fetcher.py"), encoding="utf-8") as handle:
+            return "def evaluate_response(" in handle.read()
     except OSError:
         return False
 
@@ -248,10 +266,23 @@ class Workspace:
                 )
 
         with open(os.path.join(self.dir, "probe_stub.py"), "w", encoding="utf-8") as fh:
+            judged = _has_evaluate_response(self.source_root)
             fh.write(
                 PROBE_STUB.format(
                     pkg=_package_name(self.source_root),
                     prefix="async " if _fetch_is_async(self.source_root) else "",
+                    judge_import=(
+                        "from %s.fetcher import evaluate_response" % _package_name(self.source_root)
+                        if judged
+                        else ""
+                    ),
+                    judge_body=(
+                        "        return evaluate_response(\n"
+                        "            self.fetcher_name, url, body, status, self.settings\n"
+                        "        )"
+                        if judged
+                        else "        return FetchResult.ok(body, self.fetcher_name)"
+                    ),
                 )
             )
         # 清掉随仓库携带的历史产物，避免干扰

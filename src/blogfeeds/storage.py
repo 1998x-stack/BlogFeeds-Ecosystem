@@ -16,18 +16,11 @@ import tempfile
 from pathlib import Path
 from typing import List, Optional
 
-import feedparser
-
 from .errors import StorageError
 from .log import get_logger
 from .models import FeedEntry
 
 logger = get_logger("storage")
-
-#: 遗留的"内容长度"启发式门槛。
-#: 注意：这是 P0 已知缺陷（合法空 Feed 会被判失败）的来源之一，
-#: 由领域契约 PR 替换为严格 Feed 校验，详见 docs/gotchas.md。
-MIN_FEED_BYTES = 200
 
 
 def atomic_write_text(path: Path, text: str) -> Path:
@@ -66,26 +59,6 @@ def atomic_write_text(path: Path, text: str) -> Path:
             # 清理失败不应掩盖主错误
             with contextlib.suppress(OSError):  # pragma: no cover
                 Path(tmp_path).unlink()
-
-
-def extract_entries(content: Optional[str], max_entries: int = 10) -> List[FeedEntry]:
-    """从 Feed 原文中提取条目（最多 ``max_entries`` 条）。
-
-    语义（与遗留实现保持一致，缺陷修复见领域契约 PR）：
-      * 内容为空或短于 :data:`MIN_FEED_BYTES` -> 返回空列表（视为不可用）
-      * 解析失败或无条目 -> 返回空列表
-    """
-    if not content or len(content) < MIN_FEED_BYTES:
-        return []
-    parsed = feedparser.parse(content)
-    entries: List[FeedEntry] = []
-    for raw in parsed.entries:
-        if len(entries) >= max_entries:
-            break
-        link = raw.get("link") or raw.get("id") or "#"
-        title = raw.get("title") or "No Title"
-        entries.append(FeedEntry(title=str(title).strip(), link=str(link).strip()))
-    return entries
 
 
 def render_summary(folder: str, run_date: str, entries: List[FeedEntry]) -> str:

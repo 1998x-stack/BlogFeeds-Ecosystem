@@ -38,8 +38,8 @@ MUTATIONS: List[Tuple[str, str, str, str, str, str]] = [
         "D3",
         "保存时忽略 run_date",
         "src/blogfeeds/core.py",
-        'path = settings.summary_path(source.folder, date)',
-        'path = settings.summary_path(source.folder, today_in_beijing())  # mutated',
+        "path = settings.summary_path(source.folder, date)",
+        "path = settings.summary_path(source.folder, today_in_beijing())  # mutated",
         "tests/test_date_and_stats.py::test_summary_file_uses_requested_date",
     ),
     (
@@ -57,7 +57,9 @@ MUTATIONS: List[Tuple[str, str, str, str, str, str]] = [
         "统计最新一份 summary 而非请求日期",
         "src/blogfeeds/index.py",
         """            storage.count_summary_entries(daily_dir / ("summary_%s.md" % run_date))""",
-        """            storage.count_summary_entries(daily_dir / ("summary_%s.md" % dates[-1]))  # mutated""",
+        """            storage.count_summary_entries(
+                daily_dir / ("summary_%s.md" % dates[-1])
+            )  # mutated: 取最新""",
         "tests/test_date_and_stats.py::test_index_stats_are_bound_to_requested_date",
     ),
     (
@@ -67,6 +69,32 @@ MUTATIONS: List[Tuple[str, str, str, str, str, str]] = [
         "    if settings.deterministic:",
         "    if False:  # mutated",
         "tests/test_idempotency.py::test_deterministic_index_bytes_are_stable",
+    ),
+    (
+        "D5",
+        "损坏 Feed 仍算成功（忽略解析器告警）",
+        "src/blogfeeds/feedparse.py",
+        "    if inspection.malformed and strict:",
+        "    if False:  # mutated: 忽略 bozo",
+        "tests/test_feed_validation.py::test_truncated_feed_is_malformed_and_fails",
+    ),
+    (
+        "D6",
+        "HTTP 错误响应仍算成功（不看状态码）",
+        "src/blogfeeds/feedparse.py",
+        """    if 200 <= code < 300:
+        return None
+    return FetchStatus.HTTP_ERROR""",
+        """    return None  # mutated: 不看 HTTP 状态码""",
+        "tests/test_curl_transport.py::test_proxy_curl_reports_http_error_for_404",
+    ),
+    (
+        "D7",
+        "合法空 Feed 仍算失败",
+        "src/blogfeeds/models.py",
+        "SUCCESS_STATUSES = frozenset({FetchStatus.OK, FetchStatus.EMPTY})",
+        "SUCCESS_STATUSES = frozenset({FetchStatus.OK})  # mutated",
+        "tests/test_feed_validation.py::test_valid_empty_feed_is_success_not_failure",
     ),
 ]
 

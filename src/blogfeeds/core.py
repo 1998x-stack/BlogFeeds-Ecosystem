@@ -19,10 +19,17 @@ import aiohttp
 from . import combined as combined_mod
 from . import registry, storage
 from .config import Settings, today_in_beijing
-from .errors import CliUsageError
-from .fetcher import BaseFetcher, FetchResult, build_chain
+from .errors import ConfigError
+from .fetcher import BaseFetcher, build_chain
 from .log import get_logger
-from .models import OUTCOME_FAILED, OUTCOME_OK, RunReport, SourceOutcome
+from .models import (
+    OUTCOME_EMPTY,
+    OUTCOME_FAILED,
+    OUTCOME_OK,
+    FetchResult,
+    RunReport,
+    SourceOutcome,
+)
 
 logger = get_logger("core")
 
@@ -43,6 +50,7 @@ async def run_async(
 
     Raises:
         CliUsageError: 链路名称非法。
+        ConfigError: 链路中没有任何可用的 fetcher（通常是配置缺失）。
     """
     date = run_date or today_in_beijing()
     sources = registry.all_sources(settings.base_dir)
@@ -59,7 +67,7 @@ async def run_async(
     async with aiohttp.ClientSession(timeout=timeout, headers=headers) as session:
         chain = build_chain(settings, session=session, names=fetcher_chain)
         if not chain:
-            raise CliUsageError(
+            raise ConfigError(
                 "没有可用的 fetcher（检查 BLOG_FEEDS_CLASH_* 等配置）：%s"
                 % ", ".join(fetcher_chain or [])
             )
@@ -95,20 +103,21 @@ async def _process_source(
     date: str,
 ) -> SourceOutcome:
     """抓取单个信源并落盘，返回结果分类。"""
-    result: FetchResult = FetchResult.fail("none", detail="no_fetcher")
+    result = FetchResult.fail("none", detail="no_fetcher")
     tried: List[str] = []
     for fetcher in chain:
         tried.append(fetcher.fetcher_name)
         result = await fetcher.fetch(source.rss_url)
-        if result.success:
+        # 成功有两种：OK（有条目）与 EMPTY（合法空 Feed），链路上都停止重试
+        if result.is_success:
             break
 
-    entries = storage.extract_entries(result.content, settings.max_entries_per_summary)
-    if not entries:
+    if not result.is_success:
         logger.warning(
             "source.failed",
             extra={
                 "folder": source.folder,
+                "status": result.status.value,
                 "tried": ",".join(tried),
                 "detail": result.detail,
             },
@@ -117,28 +126,43 @@ async def _process_source(
             folder=source.folder,
             outcome=OUTCOME_FAILED,
             fetcher=result.fetcher,
-            detail=result.detail or "no_entries",
+            detail="%s:%s" % (result.status.value, result.detail or "-"),
         )
 
+    entries = list(result.entries)
+    # 即使是空 Feed 也写一份 summary：留下"当天确实检查过"的痕迹，
+    # 同时保证 index/combined 的口径可复核。
     path = settings.summary_path(source.folder, date)
     storage.atomic_write_text(path, storage.render_summary(source.folder, date, entries))
     logger.debug(
         "source.saved",
-        extra={"folder": source.folder, "entries": len(entries), "path": str(path)},
+        extra={
+            "folder": source.folder,
+            "entries": len(entries),
+            "status": result.status.value,
+            "path": str(path),
+        },
     )
     return SourceOutcome(
         folder=source.folder,
-        outcome=OUTCOME_OK,
+        outcome=OUTCOME_OK if entries else OUTCOME_EMPTY,
         entries=len(entries),
         fetcher=result.fetcher,
-        detail="",
+        detail=result.status.value,
     )
 
 
 def _emit_progress(position: int, total: int, outcome: SourceOutcome) -> None:
     """人类可读进度行（stdout，便于管道与人工查看）。"""
-    label = "OK" if outcome.ok else "FAIL"
-    suffix = "(%d entries via %s)" % (outcome.entries, outcome.fetcher) if outcome.ok else ""
+    if outcome.outcome == OUTCOME_OK:
+        label = "OK"
+        suffix = "(%d entries via %s)" % (outcome.entries, outcome.fetcher)
+    elif outcome.outcome == OUTCOME_EMPTY:
+        label = "EMPTY"
+        suffix = "(0 entries, valid feed via %s)" % outcome.fetcher
+    else:
+        label = "FAIL"
+        suffix = "(%s)" % outcome.detail
     line = "  [%d/%d] %s ... %s %s" % (position, total, outcome.folder, label, suffix)
     print(line.rstrip())
 

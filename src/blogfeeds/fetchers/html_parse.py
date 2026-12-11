@@ -6,7 +6,8 @@
 from __future__ import annotations
 
 from ..config import Settings
-from ..fetcher import BaseFetcher, FetchResult, register_fetcher
+from ..fetcher import BaseFetcher, disabled_result, register_fetcher
+from ..models import FetchResult
 
 
 @register_fetcher("html_parse")
@@ -18,4 +19,4 @@ class HTMLParseFetcher(BaseFetcher):
         return False
 
     async def fetch(self, url: str) -> FetchResult:  # pragma: no cover - 不可用链路
-        return FetchResult.fail(self.fetcher_name, detail="not_implemented")
+        return disabled_result(self.fetcher_name, url=url)

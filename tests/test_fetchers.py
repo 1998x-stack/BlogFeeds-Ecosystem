@@ -98,7 +98,8 @@ def test_direct_fetch_succeeds_against_local_server(
             return await fetcher.fetch(feed_server.url("valid.xml"))
 
     result = asyncio.run(_fetch())
-    assert result.success is True
+    assert result.is_success is True
+    assert result.status.value == "ok"
     assert "Entry One" in (result.content or "")
 
 
@@ -111,7 +112,9 @@ def test_direct_fetch_reports_http_error(mini_repo: Path, feed_server: FixtureSe
             return await fetcher.fetch(feed_server.url("missing.xml"))
 
     result = asyncio.run(_fetch())
-    assert result.success is False
+    assert result.is_success is False
+    assert result.status.value == "http_error"
+    assert result.http_status == 404
     assert "http_status=404" in result.detail
 
 
