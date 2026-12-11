@@ -1,0 +1,220 @@
+"""命令行入口：参数解析、校验与稳定退出码。
+
+设计要点
+--------
+* 使用 :mod:`argparse` 并**严格**拒绝未知参数；所有非法输入在开始抓取之前报错，
+  保证"参数错误绝不会改动数据"（修复 D4）。
+* 退出码集中定义在 :mod:`blogfeeds.errors`，本模块只负责映射，不散落 ``sys.exit``。
+* stdout 只放人类可读结果；日志一律走 stderr。
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import sys
+import traceback
+from typing import List, Optional, Sequence
+
+from . import __version__, core, errors, registry
+from .config import ENV_LOG_FORMAT, ENV_LOG_LEVEL, Settings, today_in_beijing, validate_date
+from .errors import CliUsageError, ConfigError
+from .log import configure as configure_logging
+from .log import get_logger
+
+logger = get_logger("cli")
+
+PROGRAM = "blogfeeds"
+
+EPILOG = """\
+退出码:
+  0  成功（含"合法空 Feed"）
+  2  命令行用法错误
+  3  配置错误
+  4  部分信源失败
+  5  全部信源失败
+  6  内部错误
+"""
+
+
+class _Parser(argparse.ArgumentParser):
+    """把 argparse 的用法错误转换为 :class:`CliUsageError`，统一退出码。"""
+
+    def error(self, message: str) -> None:  # type: ignore[override]
+        raise CliUsageError(message)
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = _Parser(
+        prog=PROGRAM,
+        description="BlogFeeds-Ecosystem —— 可插拔 RSS 聚合与每日摘要",
+        epilog=EPILOG,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument("--date", metavar="YYYY-MM-DD", help="指定运行日期（默认：北京时间当天）")
+    parser.add_argument(
+        "--chain", metavar="NAMES", help="逗号分隔的 fetcher 链，例如 direct,proxy_curl"
+    )
+    parser.add_argument(
+        "--build-raw", action="store_true", help="只重建 combined_raw 与 index.json，不抓取"
+    )
+    parser.add_argument("--list-fetchers", action="store_true", help="列出已注册的 fetcher")
+    parser.add_argument("--list-sources", action="store_true", help="列出全部信源")
+    parser.add_argument(
+        "--deterministic",
+        action="store_true",
+        help="确定性输出：generated_at 固定为运行日期，便于字节级回归",
+    )
+    parser.add_argument(
+        "--log-level",
+        metavar="LEVEL",
+        help="日志级别 DEBUG/INFO/WARNING/ERROR（覆盖 %s）" % ENV_LOG_LEVEL,
+    )
+    parser.add_argument(
+        "--log-format",
+        metavar="FMT",
+        choices=("text", "json"),
+        help="日志格式（覆盖 %s）" % ENV_LOG_FORMAT,
+    )
+    parser.add_argument("--version", action="version", version="%(prog)s " + __version__)
+    return parser
+
+
+def resolve_run_date(raw: Optional[str]) -> str:
+    """校验并返回运行日期。命令行传入非法日期按"用法错误"处理（退出码 2）。"""
+    if raw is None:
+        return today_in_beijing()
+    try:
+        return validate_date(raw)
+    except ConfigError as exc:
+        raise CliUsageError(str(exc)) from exc
+
+
+def parse_chain(raw: Optional[str]) -> Optional[List[str]]:
+    """解析 ``--chain`` 参数。"""
+    if raw is None:
+        return None
+    names = [name.strip() for name in raw.split(",") if name.strip()]
+    if not names:
+        raise CliUsageError("--chain 不能为空")
+    return names
+
+
+def _load_settings(ns: argparse.Namespace, *, tolerate_config_error: bool) -> Optional[Settings]:
+    overrides = {}
+    if ns.deterministic:
+        overrides["deterministic"] = True
+    try:
+        settings = Settings.from_env()
+    except ConfigError:
+        if not tolerate_config_error:
+            raise
+        return None
+    if getattr(ns, "log_level", None):
+        overrides["log_level"] = ns.log_level.upper()
+    if getattr(ns, "log_format", None):
+        overrides["log_format"] = ns.log_format.lower()
+    return settings.with_overrides(**overrides) if overrides else settings
+
+
+def main(argv: Optional[Sequence[str]] = None) -> int:
+    """CLI 主函数，返回进程退出码。"""
+    parser = build_parser()
+    try:
+        ns = parser.parse_args(list(argv) if argv is not None else None)
+    except SystemExit as exc:  # --help / --version
+        return int(exc.code or 0)
+    except CliUsageError as exc:
+        print("%s: 用法错误: %s" % (parser.prog, exc), file=sys.stderr)
+        print("使用 `%s --help` 查看用法。" % parser.prog, file=sys.stderr)
+        return errors.EXIT_USAGE
+
+    try:
+        return _dispatch(ns)
+    except CliUsageError as exc:
+        print("%s: 用法错误: %s" % (parser.prog, exc), file=sys.stderr)
+        return errors.EXIT_USAGE
+    except ConfigError as exc:
+        print("%s: 配置错误: %s" % (parser.prog, exc), file=sys.stderr)
+        return errors.EXIT_CONFIG
+    except errors.BlogFeedsError as exc:
+        print("%s: 失败: %s" % (parser.prog, exc), file=sys.stderr)
+        return exc.exit_code
+    except Exception:  # pragma: no cover - 兜底，避免裸 traceback 破坏退出码契约
+        print("%s: 内部错误" % parser.prog, file=sys.stderr)
+        traceback.print_exc()
+        return errors.EXIT_INTERNAL
+
+
+def _dispatch(ns: argparse.Namespace) -> int:
+    """按优先级把已解析的参数分发到具体命令。"""
+    settings = _load_settings(ns, tolerate_config_error=ns.list_fetchers)
+    if settings is not None:
+        configure_logging(settings.log_level, settings.log_format)
+
+    if ns.list_fetchers:
+        return _cmd_list_fetchers(settings)
+    if ns.list_sources:
+        return _cmd_list_sources(settings)
+    if settings is None:
+        # --build-raw / 抓取都必须有合法配置；--list-* 已在上方处理
+        raise ConfigError("缺少运行所需的配置")
+    if ns.build_raw:
+        return _cmd_build_raw(ns, settings)
+    return _cmd_crawl(ns, settings)
+
+
+def _cmd_list_fetchers(settings: Optional[Settings]) -> int:
+    from .fetcher import describe_fetchers
+
+    rows = describe_fetchers(settings)
+    print("Registered fetchers (in chain order):")
+    if not rows:
+        print("  <none>")
+        return errors.EXIT_INTERNAL
+    width = max(len(row["name"]) for row in rows) + 2
+    for row in rows:
+        print("  %-*s %-9s %s" % (width, row["name"], row["available"], row["description"]))
+    return errors.EXIT_OK
+
+
+def _cmd_list_sources(settings: Optional[Settings]) -> int:
+    base_dir = settings.base_dir if settings else None
+    sources = registry.all_sources(base_dir)
+    print("Total sources: %d" % len(sources))
+    width = max([len(source.folder) for source in sources] + [10]) + 2
+    for source in sources:
+        print("  %-*s %s" % (width, source.folder, source.rss_url))
+    logger.info("cli.list_sources", extra={"total": len(sources)})
+    return errors.EXIT_OK
+
+
+def _cmd_build_raw(ns: argparse.Namespace, settings: Settings) -> int:
+    run_date = resolve_run_date(ns.date)
+    core.build_raw_only(settings, run_date)
+    return errors.EXIT_OK
+
+
+def _cmd_crawl(ns: argparse.Namespace, settings: Settings) -> int:
+    run_date = resolve_run_date(ns.date)
+    chain = parse_chain(ns.chain)
+    if chain is not None:
+        from .fetcher import validate_chain_names
+
+        validate_chain_names(chain)
+
+    print("╔══════════════════════════════════════════╗")
+    print("║     BlogFeeds-Ecosystem  Daily Crawl     ║")
+    print("╚══════════════════════════════════════════╝")
+    print("  Date:    %s" % run_date)
+    print("  Chain:   %s" % (",".join(chain) if chain else "default"))
+    print()
+
+    report = asyncio.run(
+        core.run_async(settings, fetcher_chain=chain, run_date=run_date, rebuild_index=True)
+    )
+    return errors.exit_code_for(report)
+
+
+if __name__ == "__main__":  # pragma: no cover
+    sys.exit(main())

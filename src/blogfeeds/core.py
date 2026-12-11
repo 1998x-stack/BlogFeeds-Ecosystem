@@ -1,0 +1,181 @@
+"""流水线编排：装配链路 -> 逐源抓取 -> 落盘 -> 汇总。
+
+关键不变量
+----------
+1. **单一 session**：整个运行期间只有一个 ``aiohttp.ClientSession``，
+   由 :func:`run_async` 用 ``async with`` 创建并保证关闭（修复 D2）。
+2. **日期贯穿**：``run_date`` 从 CLI 一直传到 summary 文件名、combined 文件名
+   与 index.json 统计（修复 D3/D8）。模块内不再存在"导入时求值的 TODAY"。
+3. **顺序确定**：信源按目录名排序、逐源串行抓取，保证同一输入得到同一结果（D9）。
+"""
+
+from __future__ import annotations
+
+import asyncio
+from typing import List, Optional, Sequence
+
+import aiohttp
+
+from . import combined as combined_mod
+from . import registry, storage
+from .config import Settings, today_in_beijing
+from .errors import CliUsageError
+from .fetcher import BaseFetcher, FetchResult, build_chain
+from .log import get_logger
+from .models import OUTCOME_FAILED, OUTCOME_OK, RunReport, SourceOutcome
+
+logger = get_logger("core")
+
+
+async def run_async(
+    settings: Settings,
+    fetcher_chain: Optional[Sequence[str]] = None,
+    run_date: Optional[str] = None,
+    rebuild_index: bool = True,
+) -> RunReport:
+    """执行一次完整流水线并返回报告。
+
+    Args:
+        settings: 强类型配置。
+        fetcher_chain: fetcher 名称序列；``None`` 表示全部已注册的顺序。
+        run_date: ``YYYY-MM-DD``；``None`` 表示北京时间当天。
+        rebuild_index: 是否重建 index.json。
+
+    Raises:
+        CliUsageError: 链路名称非法。
+    """
+    date = run_date or today_in_beijing()
+    sources = registry.all_sources(settings.base_dir)
+    report = RunReport(run_date=date, total=len(sources))
+
+    logger.info(
+        "run.start",
+        extra={"date": date, "sources": len(sources), "base_dir": str(settings.base_dir)},
+    )
+
+    timeout = aiohttp.ClientTimeout(total=settings.http_timeout)
+    headers = {"User-Agent": settings.user_agent}
+    # 单一 session，整个运行期间复用，退出时确保关闭
+    async with aiohttp.ClientSession(timeout=timeout, headers=headers) as session:
+        chain = build_chain(settings, session=session, names=fetcher_chain)
+        if not chain:
+            raise CliUsageError(
+                "没有可用的 fetcher（检查 BLOG_FEEDS_CLASH_* 等配置）：%s"
+                % ", ".join(fetcher_chain or [])
+            )
+        for position, source in enumerate(sources, 1):
+            outcome = await _process_source(settings, chain, source, date)
+            report.add(outcome)
+            _emit_progress(position, len(sources), outcome)
+
+    combined_mod.build(settings, date)
+    if rebuild_index:
+        from . import index as index_mod
+
+        index_mod.build(settings, date)
+
+    logger.info(
+        "run.done",
+        extra={
+            "date": date,
+            "ok": len(report.succeeded),
+            "empty": len(report.empty),
+            "failed": len(report.failed),
+            "entries": report.entries_written,
+        },
+    )
+    _emit_summary(report)
+    return report
+
+
+async def _process_source(
+    settings: Settings,
+    chain: List[BaseFetcher],
+    source: registry.BlogSource,
+    date: str,
+) -> SourceOutcome:
+    """抓取单个信源并落盘，返回结果分类。"""
+    result: FetchResult = FetchResult.fail("none", detail="no_fetcher")
+    tried: List[str] = []
+    for fetcher in chain:
+        tried.append(fetcher.fetcher_name)
+        result = await fetcher.fetch(source.rss_url)
+        if result.success:
+            break
+
+    entries = storage.extract_entries(result.content, settings.max_entries_per_summary)
+    if not entries:
+        logger.warning(
+            "source.failed",
+            extra={
+                "folder": source.folder,
+                "tried": ",".join(tried),
+                "detail": result.detail,
+            },
+        )
+        return SourceOutcome(
+            folder=source.folder,
+            outcome=OUTCOME_FAILED,
+            fetcher=result.fetcher,
+            detail=result.detail or "no_entries",
+        )
+
+    path = settings.summary_path(source.folder, date)
+    storage.atomic_write_text(path, storage.render_summary(source.folder, date, entries))
+    logger.debug(
+        "source.saved",
+        extra={"folder": source.folder, "entries": len(entries), "path": str(path)},
+    )
+    return SourceOutcome(
+        folder=source.folder,
+        outcome=OUTCOME_OK,
+        entries=len(entries),
+        fetcher=result.fetcher,
+        detail="",
+    )
+
+
+def _emit_progress(position: int, total: int, outcome: SourceOutcome) -> None:
+    """人类可读进度行（stdout，便于管道与人工查看）。"""
+    label = "OK" if outcome.ok else "FAIL"
+    suffix = "(%d entries via %s)" % (outcome.entries, outcome.fetcher) if outcome.ok else ""
+    line = "  [%d/%d] %s ... %s %s" % (position, total, outcome.folder, label, suffix)
+    print(line.rstrip())
+
+
+def _emit_summary(report: RunReport) -> None:
+    print(
+        "\n=== Done: %d/%d feeds saved (empty: %d) ==="
+        % (len(report.succeeded), report.total, len(report.empty))
+    )
+    if report.failed:
+        print("\nFailed (%d):" % len(report.failed))
+        for outcome in report.failed:
+            print("  - %s (%s)" % (outcome.folder, outcome.detail or "unknown"))
+
+
+def run(
+    fetcher_chain: Optional[Sequence[str]] = None,
+    today: Optional[str] = None,
+    settings: Optional[Settings] = None,
+    rebuild_index: bool = True,
+) -> RunReport:
+    """同步入口（供脚本/兼容调用方使用）。
+
+    内部通过 :func:`asyncio.run` 驱动 :func:`run_async`。
+    在已有事件循环中调用会抛 ``RuntimeError``——此时请直接用 ``run_async``。
+    """
+    resolved = settings or Settings.from_env()
+    return asyncio.run(
+        run_async(
+            resolved, fetcher_chain=fetcher_chain, run_date=today, rebuild_index=rebuild_index
+        )
+    )
+
+
+def build_raw_only(settings: Settings, run_date: str) -> None:
+    """只重建 combined_raw 与 index.json（不抓取）。"""
+    from . import index as index_mod
+
+    combined_mod.build(settings, run_date)
+    index_mod.build(settings, run_date)

@@ -27,11 +27,14 @@ fi
 
 # ── Install dependencies ──
 echo -ne "${YELLOW}[2/5]${NC} Installing Python dependencies... "
-if [ -f requirements.txt ]; then
+if [ -f uv.lock ] && command -v uv &>/dev/null; then
+    uv sync --quiet 2>&1 | tail -1
+    echo -e "${GREEN}✔${NC} done (uv sync, 已锁定版本)"
+elif [ -f requirements.txt ]; then
     pip3 install -r requirements.txt -q 2>&1 | tail -1
-    echo -e "${GREEN}✔${NC} done"
+    echo -e "${GREEN}✔${NC} done (requirements.txt, 未锁定)"
 else
-    echo -e "${YELLOW}⚠${NC} requirements.txt not found, skipping"
+    echo -e "${YELLOW}⚠${NC} 未找到 uv.lock / requirements.txt，跳过"
 fi
 
 # ── Check curl ──
@@ -59,9 +62,9 @@ fi
 
 # ── List sources ──
 echo -ne "${YELLOW}[5/5]${NC} Scanning blog sources... "
-SOURCE_COUNT=$(python3 -c "
-import src.fetchers
-from src.registry import all_sources
+SOURCE_COUNT=$(PYTHONPATH="$(pwd)/src" python3 -c "
+import blogfeeds.fetchers  # noqa: F401
+from blogfeeds.registry import all_sources
 print(len(all_sources()))
 " 2>/dev/null || echo "0")
 echo -e "${GREEN}✔${NC} $SOURCE_COUNT sources found"
