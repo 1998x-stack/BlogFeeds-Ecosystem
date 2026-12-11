@@ -1,0 +1,470 @@
+"""``fetch`` / ``runs`` / ``articles`` / ``stats`` / ``doctor`` / ``export`` 子命令（P1-D）。
+
+CLI 契约
+--------
+* ``--json`` 时 **stdout 只有合法 JSON**；日志与人类可读信息全部走 stderr。
+* 退出码沿用全局契约：0 成功 / 3 配置错误 / 4 部分失败 / 5 全部失败 / 6 内部错误。
+* 不实现"假功能"：每个子命令都真正读写数据库或注册表。
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Sequence
+
+from . import errors
+from .acquisition import AcquisitionPolicy
+from .config import Settings
+from .db.database import DEFAULT_DB_RELPATH, Database
+from .db.raw_store import DEFAULT_RAW_DIR_RELPATH, RawObjectStore
+from .db.repository import Repository
+from .ingest import IngestionRunner
+from .log import get_logger
+from .models import FetchStatus
+from .sources import FeedSource, SourceRegistry
+from .url_policy import UrlPolicy
+
+logger = get_logger("cli.fetch")
+
+
+def config_path(settings: Settings) -> Path:
+    from .sources import DEFAULT_CONFIG_RELPATH
+
+    return settings.base_dir / DEFAULT_CONFIG_RELPATH
+
+
+def load_registry(settings: Settings, allow_private: bool = False) -> SourceRegistry:
+    path = config_path(settings)
+    return SourceRegistry.load(path, policy=_policy(allow_private))
+
+
+def _policy(allow_private: bool) -> UrlPolicy:
+    return UrlPolicy(allow_private_networks=allow_private)
+
+
+def open_database(settings: Settings) -> Database:
+    db = Database(settings.base_dir / DEFAULT_DB_RELPATH)
+    db.migrate()
+    return db
+
+
+def _as_int(value: object) -> int:
+    """把来源不确定的值安全转成 int（数据库行可能是 None/str）。"""
+    if isinstance(value, bool):
+        return int(value)
+    if isinstance(value, (int, float)):
+        return int(value)
+    if isinstance(value, str):
+        try:
+            return int(value)
+        except ValueError:
+            return 0
+    return 0
+
+
+def _emit(payload: Dict[str, Any], as_json: bool, lines: Sequence[str] = ()) -> None:
+    if as_json:
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+    else:
+        for line in lines:
+            print(line)
+
+
+def exit_code_for_report(report: Any) -> int:
+    """把采集报告映射为退出码（与 P0 契约一致）。"""
+    if report.cancelled_sources and report.attempted_sources == report.cancelled_sources:
+        return errors.EXIT_PARTIAL_FAILURE
+    if report.failed_sources == 0:
+        return errors.EXIT_OK
+    if report.successful_sources or report.empty_sources or report.not_modified_sources:
+        return errors.EXIT_PARTIAL_FAILURE
+    return errors.EXIT_ALL_FAILED
+
+
+# ───────────────────────── fetch ─────────────────────────
+
+
+def cmd_fetch(settings: Settings, ns: argparse.Namespace) -> int:
+    registry = load_registry(
+        settings, allow_private=bool(getattr(ns, "allow_private_networks", False))
+    )
+    selected: Optional[List[FeedSource]] = None
+
+    if getattr(ns, "source", None):
+        wanted = [s.strip() for s in str(ns.source).split(",") if s.strip()]
+        selected = []
+        for source_id in wanted:
+            try:
+                selected.append(registry.get(source_id))
+            except KeyError:
+                raise errors.CliUsageError(
+                    "未知信源: %s（用 `sources list --json` 查看可用 ID）" % source_id
+                ) from None
+    if getattr(ns, "retry_failed", False):
+        db = open_database(settings)
+        from .db.sqlite_state import SqliteStateStore
+
+        store = SqliteStateStore(db)
+        retryable = {
+            FetchStatus.TIMEOUT.value,
+            FetchStatus.NETWORK_ERROR.value,
+            FetchStatus.HTTP_ERROR.value,
+            FetchStatus.RATE_LIMITED.value,
+            FetchStatus.TLS_ERROR.value,
+        }
+        pool = selected if selected is not None else list(registry.enabled())
+        selected = [
+            source
+            for source in pool
+            if (state := store.get(source.source_id)).consecutive_failures > 0
+            or (state.last_status in retryable)
+        ]
+        db.close()
+    if getattr(ns, "limit", None):
+        base = selected if selected is not None else list(registry.enabled())
+        selected = base[: int(ns.limit)]
+
+    policy_path = settings.base_dir / "config" / "acquisition.yaml"
+    policy = AcquisitionPolicy.load(policy_path)
+    db = open_database(settings)
+    raw_store = (
+        None
+        if getattr(ns, "no_raw", False)
+        else RawObjectStore(settings.base_dir / DEFAULT_RAW_DIR_RELPATH)
+    )
+    runner = IngestionRunner(
+        settings=settings,
+        registry=registry,
+        database=db,
+        policy=policy,
+        url_policy=UrlPolicy(
+            allow_private_networks=bool(getattr(ns, "allow_private_networks", False))
+        ),
+        raw_store=raw_store,
+    )
+    try:
+        result = asyncio.run(runner.run(sources=selected))
+        payload = result.report.as_dict()
+        payload["ingest"] = {
+            "new_articles": result.ingest.new_articles,
+            "updated_articles": result.ingest.updated_articles,
+            "unchanged_articles": result.ingest.unchanged_articles,
+            "new_observations": result.ingest.new_observations,
+        }
+        payload["database"] = {"integrity": db.integrity_check(), "counts": db.table_counts()}
+        lines = [
+            "run_id: %s" % result.report.run_id,
+            "attempted=%d ok=%d empty=%d not_modified=%d failed=%d cancelled=%d"
+            % (
+                result.report.attempted_sources,
+                result.report.successful_sources,
+                result.report.empty_sources,
+                result.report.not_modified_sources,
+                result.report.failed_sources,
+                result.report.cancelled_sources,
+            ),
+            "new_articles=%d updated_articles=%d unchanged=%d"
+            % (
+                result.ingest.new_articles,
+                result.ingest.updated_articles,
+                result.ingest.unchanged_articles,
+            ),
+            "duration=%.2fs peak_concurrency=%d"
+            % (result.report.duration_seconds, result.report.peak_concurrency),
+        ]
+        if result.report.failure_categories:
+            lines.append(
+                "failure_categories: %s"
+                % json.dumps(result.report.failure_categories, ensure_ascii=False)
+            )
+        _emit(payload, bool(ns.json), lines)
+        if not ns.json:
+            print("\n退出码将由失败统计决定。", file=sys.stderr)
+        return exit_code_for_report(result.report)
+    finally:
+        db.close()
+
+
+# ───────────────────────── runs / articles / stats ─────────────────────────
+
+
+def cmd_runs_list(settings: Settings, ns: argparse.Namespace) -> int:
+    db = open_database(settings)
+    try:
+        repository = Repository(db)
+        rows = repository.list_runs(limit=int(getattr(ns, "limit", 20) or 20))
+        _emit(
+            {"ok": True, "count": len(rows), "runs": rows},
+            bool(ns.json),
+            [
+                "%-28s %-10s attempted=%s failed=%s new=%s"
+                % (
+                    r["run_id"],
+                    r["status"],
+                    r["attempted_sources"],
+                    r["failed_sources"],
+                    r["new_articles"],
+                )
+                for r in rows
+            ]
+            or ["(no runs yet)"],
+        )
+        return errors.EXIT_OK
+    finally:
+        db.close()
+
+
+def cmd_runs_show(settings: Settings, ns: argparse.Namespace) -> int:
+    db = open_database(settings)
+    try:
+        repository = Repository(db)
+        run = repository.get_run(ns.run_id)
+        if run is None:
+            payload = {"ok": False, "error": "run_not_found", "run_id": ns.run_id}
+            _emit(payload, bool(ns.json), ["未找到运行: %s" % ns.run_id])
+            return errors.EXIT_USAGE
+        attempts = repository.run_attempts(ns.run_id)
+        articles = repository.list_articles(limit=200, run_id=ns.run_id, new_only=True)
+        payload = {"ok": True, "run": run, "attempts": attempts, "new_articles": articles}
+        lines = [
+            "run_id: %s  status=%s  duration_ms=%s"
+            % (run["run_id"], run["status"], run["duration_ms"]),
+            "attempted=%s ok=%s not_modified=%s empty=%s failed=%s cancelled=%s"
+            % (
+                run["attempted_sources"],
+                run["successful_sources"],
+                run["not_modified_sources"],
+                run["empty_sources"],
+                run["failed_sources"],
+                run["cancelled_sources"],
+            ),
+            "new_articles=%s updated=%s" % (run["new_articles"], run["updated_articles"]),
+            "failure_categories=%s" % run["failure_categories"],
+            "attempts=%d new_articles_rows=%d" % (len(attempts), len(articles)),
+        ]
+        _emit(payload, bool(ns.json), lines)
+        return errors.EXIT_OK
+    finally:
+        db.close()
+
+
+def cmd_articles_list(settings: Settings, ns: argparse.Namespace) -> int:
+    db = open_database(settings)
+    try:
+        repository = Repository(db)
+        rows = repository.list_articles(
+            limit=int(getattr(ns, "limit", 50) or 50),
+            new_only=bool(getattr(ns, "new", False)),
+            source_id=getattr(ns, "source", None),
+            run_id=getattr(ns, "run", None),
+        )
+        _emit(
+            {"ok": True, "count": len(rows), "articles": rows},
+            bool(ns.json),
+            ["%s  %s  %s" % (r["first_seen_at"], r["source_id"], r["title"]) for r in rows]
+            or ["(no articles yet)"],
+        )
+        return errors.EXIT_OK
+    finally:
+        db.close()
+
+
+def cmd_stats(settings: Settings, ns: argparse.Namespace) -> int:
+    db = open_database(settings)
+    try:
+        repository = Repository(db)
+        stats = repository.stats()
+        payload = {"ok": True, **stats}
+        _emit(
+            payload,
+            bool(ns.json),
+            ["%s=%s" % (k, v) for k, v in stats["table_counts"].items()]
+            + [
+                "published_at_range=%s"
+                % json.dumps(stats["published_at_range"], ensure_ascii=False)
+            ],
+        )
+        return errors.EXIT_OK
+    finally:
+        db.close()
+
+
+# ───────────────────────── doctor ─────────────────────────
+
+
+def cmd_doctor(settings: Settings, ns: argparse.Namespace) -> int:
+    """环境/配置/数据库自检（``--json`` 输出结构化结果）。"""
+    checks: List[Dict[str, Any]] = []
+
+    def add(name: str, ok: bool, detail: str) -> None:
+        checks.append({"check": name, "ok": ok, "detail": detail})
+
+    import platform
+    import sys as _sys
+
+    add("python", _sys.version_info >= (3, 9), platform.python_version())
+
+    try:
+        registry = load_registry(
+            settings, allow_private=bool(getattr(ns, "allow_private_networks", False))
+        )
+        add(
+            "sources",
+            len(registry) > 0,
+            "total=%d enabled=%d" % (len(registry), len(registry.enabled())),
+        )
+    except Exception as exc:
+        add("sources", False, str(exc)[:200])
+        registry = None
+
+    acq_path = settings.base_dir / "config" / "acquisition.yaml"
+    try:
+        policy = AcquisitionPolicy.load(acq_path)
+        add(
+            "acquisition_config",
+            True,
+            "max_concurrency=%d max_attempts=%d" % (policy.max_concurrency, policy.max_attempts),
+        )
+    except Exception as exc:
+        add("acquisition_config", False, str(exc)[:200])
+
+    try:
+        db = open_database(settings)
+        integrity = db.integrity_check()
+        fk = db.foreign_key_check()
+        add("db_integrity", integrity == "ok", integrity)
+        add("db_foreign_keys", not fk, "%d violations" % len(fk))
+        add("db_path", True, str(settings.base_dir / DEFAULT_DB_RELPATH))
+        db.close()
+    except Exception as exc:
+        add("db_integrity", False, str(exc)[:200])
+
+    raw_dir = settings.base_dir / DEFAULT_RAW_DIR_RELPATH
+    try:
+        raw_dir.mkdir(parents=True, exist_ok=True)
+        probe = raw_dir / ".write-probe"
+        probe.write_text("ok", encoding="utf-8")
+        probe.unlink()
+        add("data_writable", True, str(raw_dir))
+    except OSError as exc:
+        add("data_writable", False, str(exc)[:200])
+
+    ok = all(check["ok"] for check in checks)
+    payload = {"ok": ok, "checks": checks, "generated_at": datetime.now(timezone.utc).isoformat()}
+    _emit(
+        payload,
+        bool(ns.json),
+        ["[%s] %-20s %s" % ("OK" if c["ok"] else "FAIL", c["check"], c["detail"]) for c in checks],
+    )
+    return errors.EXIT_OK if ok else errors.EXIT_CONFIG
+
+
+# ───────────────────────── export ─────────────────────────
+
+
+def cmd_export(settings: Settings, ns: argparse.Namespace) -> int:
+    """导出文章为 Markdown 或 JSON（默认 stdout）。"""
+    db = open_database(settings)
+    try:
+        repository = Repository(db)
+        rows = repository.list_articles(
+            limit=int(getattr(ns, "limit", 500) or 500),
+            source_id=getattr(ns, "source", None),
+        )
+        fmt = (getattr(ns, "format", "markdown") or "markdown").lower()
+        if fmt == "json":
+            text = json.dumps(
+                {"ok": True, "count": len(rows), "articles": rows}, ensure_ascii=False, indent=2
+            )
+        else:
+            lines = ["# BlogFeeds Articles", "", "共 %d 篇" % len(rows), ""]
+            for row in rows:
+                published = row["published_at"] or "unknown"
+                lines.append(
+                    "- [%s](%s) — %s (%s)"
+                    % (row["title"], row["canonical_url"] or "", row["source_id"], published)
+                )
+            text = "\n".join(lines) + "\n"
+        out = getattr(ns, "out", None)
+        if out:
+            Path(out).write_text(text, encoding="utf-8")
+            print("exported %d articles -> %s" % (len(rows), out), file=sys.stderr)
+        else:
+            print(text)
+        return errors.EXIT_OK
+    finally:
+        db.close()
+
+
+# ───────────────────────── sources health ─────────────────────────
+
+
+def cmd_sources_health(settings: Settings, ns: argparse.Namespace) -> int:
+    """每个信源的可追踪运行状态（来自 source_state 与最近一次尝试）。"""
+    from .db.sqlite_state import SqliteStateStore
+
+    registry = load_registry(
+        settings, allow_private=bool(getattr(ns, "allow_private_networks", False))
+    )
+    db = open_database(settings)
+    try:
+        store = SqliteStateStore(db)
+        rows = []
+        for source in registry.all():
+            state = store.get(source.source_id)
+            rows.append(
+                {
+                    "source_id": source.source_id,
+                    "enabled": source.enabled,
+                    "enabled_in_db": None,
+                    "last_status": state.last_status,
+                    "consecutive_failures": state.consecutive_failures,
+                    "last_checked_at": state.last_checked_at.isoformat()
+                    if state.last_checked_at
+                    else None,
+                    "last_success_at": state.last_success_at.isoformat()
+                    if state.last_success_at
+                    else None,
+                    "has_etag": bool(state.etag),
+                }
+            )
+        total = len(rows)
+        never_checked = sum(1 for r in rows if r["last_status"] is None)
+        failing = sum(1 for r in rows if _as_int(r.get("consecutive_failures")) > 0)
+        healthy = sum(1 for r in rows if r["last_status"] in (None, "ok", "empty", "not_modified"))
+        payload: Dict[str, Any] = {
+            "ok": True,
+            "total": total,
+            "never_checked": never_checked,
+            "failing": failing,
+            "healthy": healthy,
+            "sources": rows,
+        }
+        lines = ["total=%d never_checked=%d failing=%d" % (total, never_checked, failing)]
+        lines += [
+            "%-40s %-14s failures=%d"
+            % (r["source_id"], r["last_status"], _as_int(r.get("consecutive_failures")))
+            for r in rows
+            if _as_int(r.get("consecutive_failures")) > 0
+        ]
+        _emit(payload, bool(ns.json), lines)
+        return errors.EXIT_OK
+    finally:
+        db.close()
+
+
+DISPATCH = {
+    ("fetch", None): cmd_fetch,
+    ("runs", "list"): cmd_runs_list,
+    ("runs", "show"): cmd_runs_show,
+    ("articles", "list"): cmd_articles_list,
+    ("stats", None): cmd_stats,
+    ("doctor", None): cmd_doctor,
+    ("export", None): cmd_export,
+    ("sources", "health"): cmd_sources_health,
+}

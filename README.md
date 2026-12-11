@@ -2,7 +2,8 @@
 
 抓取 **92 个独立技术博客** 的 RSS，每天生成每源摘要、合并产物与元数据索引。
 
-> 当前状态：**Phase 0（工程基线）完成**。下一步见 [docs/ROADMAP.md](docs/ROADMAP.md)。
+> 当前状态：**P0 工程基线 + P0.5（移除 ClashX）+ P1（可靠采集引擎）已完成**。
+> 下一步见 [docs/ROADMAP.md](docs/ROADMAP.md)。
 
 ## 快速开始
 
@@ -10,20 +11,26 @@
 # 1) 安装（锁定依赖，含开发工具）
 uv sync --extra dev
 
-# 2) 检查环境
-.venv/bin/python feed.py --version
-.venv/bin/python feed.py --list-sources     # 92 个信源
-.venv/bin/python feed.py --list-fetchers
+# 2) 自检
+.venv/bin/python feed.py doctor --json
 
-# 3) 抓取（默认北京时间当天）
-.venv/bin/python feed.py
+# 3) 采集（并发 8，自动增量入库）
+.venv/bin/python feed.py fetch
 
-# 4) 其它常用用法
+# 4) 查询
+.venv/bin/python feed.py runs list --json
+.venv/bin/python feed.py articles list --new --json
+.venv/bin/python feed.py sources health --json
+.venv/bin/python feed.py export --format markdown
+
+# legacy 用法（Markdown 产物）仍然可用
 .venv/bin/python feed.py --date 2026-06-19        # 指定日期
 .venv/bin/python feed.py --chain direct           # 只用直连
 .venv/bin/python feed.py --build-raw --date 2026-06-19   # 只重建派生文件（离线）
-.venv/bin/python feed.py --deterministic          # 输出可字节级复现
 ```
+
+> `--chain node_rotate` 已废弃（ClashX 集成在 P0.5 移除），见
+> [docs/adr/ADR-001-remove-clashx.md](docs/adr/ADR-001-remove-clashx.md)。
 
 兼容入口：`python3 feed.py ...` 与 `python3 -m blogfeeds ...` 等价（前者会自动把
 `src/` 加入 `sys.path`，未安装包时也能跑）。
@@ -44,29 +51,39 @@ uv sync --extra dev
 ## 产出
 
 ```
+config/sources.yaml                # 唯一权威信源配置（92 源）
+config/acquisition.yaml            # 并发/超时/重试参数
+data/blogfeeds.db                  # SQLite（运行/尝试/文章/版本，gitignored）
+data/raw/<sha256>.xml              # 原始响应（内容寻址，gitignored）
+
 {blog}/
-├── index.md                       # 信源元数据（事实来源）
-├── Daily/summary_{date}.md        # 每源每日摘要（≤10 条）
-└── crawler.py                     # 历史遗留脚本，已不再被流水线调用
-combined_raw_{date}.md             # 当天全部摘要的合并
-index.json                         # 元数据索引（统计绑定 run_date）
+├── index.md                       # 历史信源元数据
+├── Daily/summary_{date}.md        # legacy：每源每日摘要
+└── crawler.py                     # 历史遗留脚本，不再被调用
+combined_raw_{date}.md             # legacy：当天摘要合并
+index.json                         # legacy：元数据索引
 ```
 
-数据契约见 [docs/DATA_MODEL.md](docs/DATA_MODEL.md)。
+数据契约（含 SQLite schema）见 [docs/DATA_MODEL.md](docs/DATA_MODEL.md)。
 
 ## 架构
 
 ```
-feed.py → blogfeeds.cli → blogfeeds.core → registry / fetcher(s) / storage → combined / index
-                                              ↓
-                                   feedparse（唯一合法性判定）
-                                   curl_transport（唯一 curl 实现）
+feed.py → blogfeeds.cli ─┬─ fetch  → ingest.IngestionRunner
+                         │              ├─ sources.SourceRegistry (config/sources.yaml)
+                         │              ├─ acquisition.AcquisitionService（并发/预算/重试）
+                         │              │     ├─ async_http.AsyncHttpClient（单 session，逐跳 SSRF）
+                         │              │     ├─ url_policy / retry / feedparse / normalize
+                         │              │     └─ state.StateStore → db/sqlite_state
+                         │              └─ db.Repository（文章身份/版本/观察，单写者事务）
+                         └─ legacy → core → fetchers/direct|proxy_curl → combined/index
 ```
 
-* 默认网络模式 **DIRECT**，不依赖任何代理软件（见 `docs/adr/ADR-001-remove-clashx.md`）。
-* fetcher 可插拔，统一 `(settings, session)` 构造、`async def fetch()` 接口。
-* 一次运行只创建一个 `aiohttp.ClientSession`，退出时保证关闭。
-* 详情见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
+* 默认网络模式 **DIRECT**，不依赖任何代理软件（`docs/adr/ADR-001`）。
+* 有界并发（全局 8 / 每主机 2）、指数退避、ETag/304 条件请求。
+* SSRF 防线：scheme 白名单、私网/回环/元数据拒绝、**每一跳重定向重新校验**。
+* 详情见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) 与
+  [docs/ACQUISITION_SPEC.md](docs/ACQUISITION_SPEC.md)。
 
 ## 配置
 
@@ -89,10 +106,12 @@ feed.py → blogfeeds.cli → blogfeeds.core → registry / fetcher(s) / storage
 ```bash
 .venv/bin/ruff check . && .venv/bin/ruff format --check .
 .venv/bin/mypy
-.venv/bin/python -m pytest -q            # 109 个用例，全离线（本地 HTTP server）
-.venv/bin/python scripts/reproduce_p0.py # P0 缺陷探针
-.venv/bin/python scripts/mutation_check.py
-bash scripts/verify_p0.sh --clean        # 完整验收，生成 docs/evidence/gate-commands.md
+.venv/bin/python -m pytest -q               # 300 个用例，全离线（本地 HTTP server）
+.venv/bin/python scripts/reproduce_p0.py    # P0 缺陷探针（期望 10/10 ABSENT）
+.venv/bin/python scripts/mutation_check.py  # 变异验证（期望 9/9）
+bash scripts/verify_p1.sh --clean           # 完整验收 → docs/evidence/regression-results.md
+.venv/bin/python scripts/live_audit.py      # 真实 92 源审计（手动，需要网络）
+.venv/bin/python scripts/benchmark.py       # 基准与故障注入
 ```
 
 CI：`.github/workflows/ci.yml`（secret-scan / lint / mypy / pytest 3.9+3.11+3.12 / CLI 契约 / 本地端到端）。
@@ -102,8 +121,9 @@ CI：`.github/workflows/ci.yml`（secret-scan / lint / mypy / pytest 3.9+3.11+3.
 | 依赖 | 版本 | 用途 |
 |------|------|------|
 | Python | ≥ 3.9 | 运行时（3.9.6 / 3.11 实测） |
-| aiohttp | ≥ 3.9, <4 | `direct` fetcher |
+| aiohttp | ≥ 3.9, <4 | 采集引擎与 `direct` fetcher |
 | feedparser | ≥ 6.0, <7 | Feed 解析 |
+| pyyaml | ≥ 6.0, <7 | 读取 `config/*.yaml` |
 | uv | 最新 | 依赖锁定与安装 |
 | curl | 系统（可选） | 仅 `proxy_curl` 使用；`direct` 不需要 |
 
@@ -118,7 +138,10 @@ CI：`.github/workflows/ci.yml`（secret-scan / lint / mypy / pytest 3.9+3.11+3.
 | [docs/DATA_MODEL.md](docs/DATA_MODEL.md) | 全部数据契约 |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | P0–P5 规划与 exit gate |
 | [docs/SECURITY_MODEL.md](docs/SECURITY_MODEL.md) | 威胁模型、凭据处置 |
-| [docs/phases/P0.md](docs/phases/P0.md) | Phase 0 交付报告 |
+| [docs/ACQUISITION_SPEC.md](docs/ACQUISITION_SPEC.md) | 采集行为规范（状态机/并发/重试/SSRF） |
+| [docs/phases/P0.md](docs/phases/P0.md) | P0 交付报告 |
+| [docs/phases/P0.5.md](docs/phases/P0.5.md) | ClashX 移除交付报告 |
+| [docs/phases/P1.md](docs/phases/P1.md) | P1 交付报告 + Gate G1 核对 |
 | [docs/gotchas.md](docs/gotchas.md) | 21 条已知陷阱 |
 | [docs/AGENT_HANDOFF.md](docs/AGENT_HANDOFF.md) | 交接说明（新 Agent 从这里开始） |
 | [docs/evidence/](docs/evidence/) | 真实命令与退出码证据 |

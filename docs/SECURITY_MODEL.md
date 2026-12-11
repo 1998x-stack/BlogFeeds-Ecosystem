@@ -44,7 +44,9 @@
 | 凭据进入日志 | 已消除 | 仅以 `Secret` 类型传递，`repr/str` 恒为 `***`；CI 有 gitleaks |
 | 恶意/畸形 Feed 导致异常成功 | 存在（P0 缺陷 D5） | 严格 Feed 校验 + 明确状态模型 |
 | 本地 HTTP server 被其它进程劫持 | 低 | 仅测试使用，绑定 `127.0.0.1`，随机端口 |
-| 供应链（依赖被投毒） | 中 | `uv.lock` 锁定版本；CI 使用锁定环境 |
+| 供应链（依赖被投毒） | 中 | `uv.lock` 锁定版本；CI 使用 `uv sync --locked` |
+| SSRF（恶意/被入侵的 Feed 重定向到内网） | 中 | URL 策略 + 逐跳校验（见 §4b） |
+| 原始响应落盘被泄露 | 低 | 只写 `data/`（gitignored），内容为公开博客正文 |
 | 目录穿越写入 | 低 | 写入路径由 `base_dir` + 本地目录名派生，不来自远端内容 |
 
 **非目标（Phase 0 不处理）**：多用户鉴权、Web UI 访问控制、数据库加密、密钥托管服务（Vault/KMS）。
@@ -102,6 +104,30 @@ git push --force --all && git push --force --tags
 * `.gitignore` 忽略 `.env` 与密钥文件。
 * CI 强制执行 `gitleaks detect`（见 `.github/workflows/ci.yml`），失败即阻断合并。
 * 本地可选启用 pre-commit：`gitleaks protect --staged`。
+
+## 4b. P1 新增：出站请求安全（SSRF）
+
+采集引擎对所有出站 URL 执行统一策略（`src/blogfeeds/url_policy.py`），
+适用点：Feed URL、**每一跳重定向**、OPML/配置导入、导出后的文章 URL。
+
+| 拒绝类别 | 例子 |
+|----------|------|
+| 非 http/https | `file:`, `ftp:`, `data:`, `javascript:` |
+| URL 内嵌凭据 | `https://user:pw@host/` |
+| 私有/回环/链路本地/保留/多播 | `10/8`, `192.168/16`, `127.0.0.1`, `::1`, `169.254.169.254` |
+| IPv4-mapped 私有 | `::ffff:10.0.0.1` |
+| 云元数据主机名 | `metadata.google.internal` |
+| 超长 URL | > 2048 字符 |
+
+补充规则：
+
+* **DNS 多地址任一私有即拒绝**（防 rebinding）。
+* **每一跳重定向重新校验**（鲜跳 SSRF 是最常见的绕过手法）。
+* 响应体上限 5 MiB（**解压后**），流式截断。
+* `trust_env=False`：不隐式读取环境代理；代理必须显式配置。
+* `DummyCookieJar`：不跨请求保存 Cookie（减少跨域信息泄漏与状态污染）。
+* 测试放行只有两个显式入口：`UrlPolicy(allowed_hosts=...)` 与 CLI
+  `--allow-private-networks`；**没有环境变量开关**，避免全局削弱生产策略。
 
 ## 5. 运行环境安全要求
 

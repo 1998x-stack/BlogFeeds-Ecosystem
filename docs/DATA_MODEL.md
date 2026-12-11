@@ -167,6 +167,32 @@ SUCCESS_STATUSES = frozenset({OK, EMPTY})   # 唯一成功集合
 `FetchResult` 额外携带 `fetcher`、`url`、`http_status`、`content`、`inspection`、`detail`。
 `SourceOutcome.detail` 形如 `malformed:bozo=SAXParseException` / `http_error:http_status=404`。
 
+## 6b. SQLite 契约（P1-C）
+
+DDL 唯一来源：`src/blogfeeds/db/migrations/0001_initial.sql`。表与关键约束：
+
+| 表 | 关键列 | 唯一/外键约束 |
+|----|--------|----------------|
+| `schema_migrations` | `version`, `applied_at` | PK(version) |
+| `sources` | `source_id`, `name`, `feed_url`, `enabled`, `synced_at` | PK(source_id), UNIQUE(feed_url) |
+| `source_state` | `etag`, `last_modified`, `content_hash`, `last_checked_at`, `last_success_at`, `consecutive_failures`, `last_status` | PK(source_id) → sources |
+| `crawl_runs` | `run_id`, `started_at`, `finished_at`, `status`, 计数列, `failure_categories`(JSON) | PK(run_id) |
+| `fetch_attempts` | `run_id`, `source_id`, `attempt_number`, `status`, `http_status`, `error_code`, `elapsed_ms` | FK run_id → crawl_runs |
+| `raw_objects` | `content_hash`, `byte_size`, `content_type`, `stored_path` | PK(content_hash) |
+| `articles` | `article_id`, `source_id`, `canonical_url`, `title`, `first_seen_at`, `last_seen_at`, `first_published_at`, `current_version_id`, `current_hash` | UNIQUE(source_id, canonical_url) |
+| `article_identities` | `article_id`, `source_id`, `identity_type`, `identity_value` | PK(source_id, identity_type, identity_value) |
+| `article_versions` | `article_id`, `version_number`, `content_hash`, `title`, `summary`, `published_at`, `raw_object_hash` | UNIQUE(article_id, version_number), UNIQUE(article_id, content_hash) |
+| `article_observations` | `article_id`, `run_id`, `observed_at`, `seen_version_id` | UNIQUE(article_id, run_id) |
+
+**时间**：数据库统一存 UTC，格式 `YYYY-MM-DDTHH:MM:SS.ffffffZ`；展示层再转本地时区。
+
+**内容指纹**：`sha256(title \x1f summary \x1f url \x1f published \x1f updated \x1f author)`，
+**不含** `discovered_at`（否则每次采集都会产生新版本）。
+
+**身份解析顺序**：`external_id` → `url` 别名 → `canonical_url` → 新建。
+
+**原始响应**：`data/raw/<hash[:2]>/<sha256>.xml`，DB 只存引用；`data/` 已被 gitignore。
+
 ## 7. 退出码契约
 
 | 码 | 语义 | 触发条件 |

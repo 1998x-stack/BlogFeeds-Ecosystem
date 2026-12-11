@@ -43,7 +43,7 @@ jobs:
       - uses: astral-sh/setup-uv@v5
         with:
           python-version: ${{ matrix.python }}
-      - run: uv sync --frozen --extra dev
+      - run: uv sync --locked --extra dev
       - name: ruff check
         run: uv run ruff check .
       - name: ruff format --check
@@ -57,7 +57,7 @@ jobs:
       - uses: astral-sh/setup-uv@v5
         with:
           python-version: "3.11"
-      - run: uv sync --frozen --extra dev
+      - run: uv sync --locked --extra dev
       - run: uv run mypy
 
   test:
@@ -72,7 +72,7 @@ jobs:
       - uses: astral-sh/setup-uv@v5
         with:
           python-version: ${{ matrix.python }}
-      - run: uv sync --frozen --extra dev
+      - run: uv sync --locked --extra dev
       - name: pytest
         run: uv run pytest --cov --cov-report=term-missing
       - name: upload coverage
@@ -91,7 +91,7 @@ jobs:
       - uses: astral-sh/setup-uv@v5
         with:
           python-version: "3.11"
-      - run: uv sync --frozen --extra dev
+      - run: uv sync --locked --extra dev
       - name: --help 必须 0
         run: uv run python feed.py --help > /dev/null
       - name: --version 必须 0
@@ -118,6 +118,45 @@ jobs:
           set -e
           test "$rc" -eq 2 || { echo "期望退出码 2，实际 $rc"; exit 1; }
 
+  p1-contracts:
+    name: P1 契约（注册表/数据库/CLI/SSRF）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.11"
+      - run: uv sync --locked --extra dev
+      - name: sources validate（生产策略，92 源）
+        run: uv run python feed.py sources validate --json
+      - name: 迁移幂等
+        run: uv run python feed.py sources migrate --dry-run --json
+      - name: doctor（配置/DB/可写性）
+        run: uv run python feed.py doctor --json
+      - name: SQLite 完整性与外键
+        run: |
+          uv run python - <<'PY'
+          from blogfeeds.config import Settings
+          from blogfeeds.db import Database
+          from blogfeeds.db.database import DEFAULT_DB_RELPATH
+          db = Database(Settings.from_env().base_dir / DEFAULT_DB_RELPATH)
+          db.migrate()
+          assert db.integrity_check() == "ok", db.integrity_check()
+          assert db.foreign_key_check() == [], db.foreign_key_check()
+          print("sqlite integrity + foreign keys ok")
+          PY
+      - name: 已移除的 fetcher（弃用提示，退出码 2）
+        run: |
+          set +e
+          uv run python feed.py --chain node_rotate
+          rc=$?
+          set -e
+          test "$rc" -eq 2 || { echo "期望 2，实际 $rc"; exit 1; }
+      - name: 采集引擎集成（真实 HTTP fixture）
+        run: uv run pytest tests/test_acquisition.py tests/test_ingestion_e2e.py tests/test_db.py -q
+      - name: ClashX 移除防回归
+        run: uv run pytest tests/test_clashx_removed.py -q
+
   e2e-local-feed:
     name: 端到端（本地确定性 Feed）
     runs-on: ubuntu-latest
@@ -126,7 +165,7 @@ jobs:
       - uses: astral-sh/setup-uv@v5
         with:
           python-version: "3.11"
-      - run: uv sync --frozen --extra dev
+      - run: uv sync --locked --extra dev
       - name: P0 缺陷探针（期望全部 ABSENT）
         run: uv run python scripts/reproduce_p0.py
       - name: 变异验证（期望 9/9 捕获）

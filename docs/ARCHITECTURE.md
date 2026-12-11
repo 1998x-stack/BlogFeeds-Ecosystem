@@ -35,6 +35,25 @@ CLI (feed.py) ────►│ blogfeeds.cli                 │ 参数校验 
                      └─────────────────────┘
 ```
 
+## 1b. P1 采集与持久化（当前主路径）
+
+```
+CLI (blogfeeds fetch)
+  └─ IngestionRunner (ingest.py)
+       ├─ SourceRegistry      config/sources.yaml（唯一权威配置）
+       ├─ AcquisitionService  acquisition.py（并发/预算/重试/唯一判定）
+       │    ├─ AsyncHttpClient  async_http.py（单 session、逐跳 URL 策略）
+       │    ├─ UrlPolicy        url_policy.py（SSRF 防线）
+       │    ├─ RetryPolicy      retry.py
+       │    ├─ feedparse        feedparse.py（状态唯一来源）
+       │    ├─ normalize        normalize.py（ArticleCandidate）
+       │    └─ StateStore       state.py / db/sqlite_state.py
+       └─ Repository          db/repository.py（运行/尝试/文章增量，单写者事务）
+            └─ RawObjectStore  db/raw_store.py（data/raw 内容寻址）
+```
+
+详细行为规范见 `docs/ACQUISITION_SPEC.md`；决策见 `ADR-002`、`ADR-003`。
+
 ## 2. 分层与依赖方向
 
 | 层 | 模块 | 允许依赖 |
@@ -42,6 +61,8 @@ CLI (feed.py) ────►│ blogfeeds.cli                 │ 参数校验 
 | 契约 | `models`, `errors` | 无（不含 I/O） |
 | 基础设施 | `config`, `log`, `storage`, `feedparse`, `curl_transport` | 契约层 |
 | 抓取 | `fetcher`, `fetchers/*` | 契约 + 基础设施 |
+| P1 采集 | `sources`, `url_policy`, `retry`, `async_http`, `normalize`, `acquisition`, `state` | 契约 + 基础设施 |
+| P1 持久化 | `db/*`, `ingest` | 契约 + 基础设施 + 采集 |
 | 领域 | `registry`, `core`, `combined`, `index` | 全部下层 |
 | 入口 | `cli`, `feed.py`, `__main__` | 全部 |
 

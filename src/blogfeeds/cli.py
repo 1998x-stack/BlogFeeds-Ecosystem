@@ -44,7 +44,7 @@ class _Parser(argparse.ArgumentParser):
         raise CliUsageError(message)
 
 
-def build_parser() -> argparse.ArgumentParser:
+def build_parser() -> argparse.ArgumentParser:  # noqa: PLR0915 - 参数定义集中在一处便于审查
     parser = _Parser(
         prog=PROGRAM,
         description="BlogFeeds-Ecosystem —— 可插拔 RSS 聚合与每日摘要",
@@ -102,6 +102,50 @@ def build_parser() -> argparse.ArgumentParser:
     migrate.add_argument("--opml-out", default=None, help="可选：回写 OPML")
     migrate.add_argument("--json", action="store_true", help="以 JSON 输出到 stdout")
     _add_test_only_policy_flag(migrate)
+    health = actions.add_parser("health", help="每个信源的运行状态（来自数据库）")
+    health.add_argument("--json", action="store_true", help="以 JSON 输出到 stdout")
+    _add_test_only_policy_flag(health)
+
+    fetch = subcommands.add_parser("fetch", help="执行一轮采集并增量入库")
+    fetch.add_argument("--source", default=None, help="逗号分隔的 source_id 子集")
+    fetch.add_argument("--retry-failed", action="store_true", help="只重试历史失败/连续失败的源")
+    fetch.add_argument("--limit", type=int, default=None, help="最多采集 N 个信源")
+    fetch.add_argument("--no-raw", action="store_true", help="不保存原始响应")
+    fetch.add_argument("--json", action="store_true", help="以 JSON 输出到 stdout")
+    _add_test_only_policy_flag(fetch)
+
+    runs = subcommands.add_parser("runs", help="查看运行记录")
+    runs_actions = runs.add_subparsers(dest="runs_action", metavar="ACTION")
+    runs_actions.required = True
+    runs_list = runs_actions.add_parser("list", help="最近的运行")
+    runs_list.add_argument("--limit", type=int, default=20)
+    runs_list.add_argument("--json", action="store_true", help="以 JSON 输出到 stdout")
+    runs_show = runs_actions.add_parser("show", help="查看某次运行的详情")
+    runs_show.add_argument("run_id")
+    runs_show.add_argument("--json", action="store_true", help="以 JSON 输出到 stdout")
+
+    articles = subcommands.add_parser("articles", help="查看文章")
+    articles_actions = articles.add_subparsers(dest="articles_action", metavar="ACTION")
+    articles_actions.required = True
+    articles_list = articles_actions.add_parser("list", help="列出文章")
+    articles_list.add_argument("--new", action="store_true", help="只显示本次运行新增")
+    articles_list.add_argument("--run", default=None, help="配合 --new 指定 run_id")
+    articles_list.add_argument("--source", default=None, help="按信源过滤")
+    articles_list.add_argument("--limit", type=int, default=50)
+    articles_list.add_argument("--json", action="store_true", help="以 JSON 输出到 stdout")
+
+    stats = subcommands.add_parser("stats", help="数据库统计")
+    stats.add_argument("--json", action="store_true", help="以 JSON 输出到 stdout")
+
+    doctor = subcommands.add_parser("doctor", help="环境/配置/数据库自检")
+    doctor.add_argument("--json", action="store_true", help="以 JSON 输出到 stdout")
+    _add_test_only_policy_flag(doctor)
+
+    export = subcommands.add_parser("export", help="导出文章")
+    export.add_argument("--format", choices=("markdown", "json"), default="markdown")
+    export.add_argument("--out", default=None, help="输出文件（缺省打印到 stdout）")
+    export.add_argument("--source", default=None, help="按信源过滤")
+    export.add_argument("--limit", type=int, default=500)
     return parser
 
 
@@ -211,11 +255,19 @@ def _dispatch(ns: argparse.Namespace) -> int:
 
 def _dispatch_command(ns: argparse.Namespace, settings: Settings) -> int:
     """分发子命令（每个子命令只实现真正可用的能力）。"""
-    from . import cli_sources
+    from . import cli_fetch, cli_sources
 
     if ns.command == "sources":
-        return cli_sources.dispatch(ns.sources_action, ns, settings)
-    raise CliUsageError("未知命令: %s" % ns.command)
+        action = getattr(ns, "sources_action", None)
+        if action == "health":
+            return cli_fetch.cmd_sources_health(settings, ns)
+        return cli_sources.dispatch(action or "", ns, settings)
+
+    key = (ns.command, getattr(ns, "%s_action" % ns.command, None))
+    handler = cli_fetch.DISPATCH.get(key) or cli_fetch.DISPATCH.get((ns.command, None))
+    if handler is None:
+        raise CliUsageError("未知命令: %s" % ns.command)
+    return handler(settings, ns)
 
 
 def _cmd_list_fetchers(settings: Optional[Settings]) -> int:

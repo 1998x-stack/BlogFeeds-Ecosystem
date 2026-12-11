@@ -1,17 +1,16 @@
 # AGENT_HANDOFF
 
-> 给"从零开始接手本仓库"的 Agent。读完这一份即可开始工作，无需历史对话。
-> 若你只读一节，读 §2 与 §9。
+> 给"从零接手本仓库"的 Agent。读完这一份即可开始工作，无需历史对话。
+> 只读一节的话：读 §2 与 §9。
 
 ---
 
 ## 1. 这是什么
 
-`BlogFeeds-Ecosystem`：抓取 **92 个独立技术博客**的 RSS，每天生成每源摘要
-（`{blog}/Daily/summary_{date}.md`）、合并产物（`combined_raw_{date}.md`）
-与索引（`index.json`）。当前处于 **Phase 0 完成**状态。
+`BlogFeeds-Ecosystem`：抓取 **92 个独立技术博客**的 RSS/Atom，
+生成每源摘要与每日合并产物，并把文章**增量**写入 SQLite。
 
-**唯一事实来源是磁盘上的 Markdown/JSON 文件**，没有数据库。
+当前状态：**P0（工程基线）+ P0.5（移除 ClashX）+ P1（可靠采集引擎）已完成**。
 
 ---
 
@@ -19,136 +18,155 @@
 
 ```bash
 cd BlogFeeds-Ecosystem
-uv sync --extra dev                  # 安装锁定依赖（含 pytest/ruff/mypy）
-.venv/bin/python feed.py --version   # 冒烟
-.venv/bin/python feed.py --help
-.venv/bin/python -m pytest -q        # 期望 109 passed，全离线
+uv sync --extra dev                 # 锁定依赖
+.venv/bin/python feed.py doctor --json     # 自检（配置/DB/可写性）
+.venv/bin/python -m pytest -q              # 300 passed，全离线
+.venv/bin/python feed.py sources validate --json   # 92 源，ok
+.venv/bin/python feed.py fetch --limit 3           # 真实抓 3 个源（需要网络）
+.venv/bin/python feed.py stats --json              # 数据库统计
 ```
 
 常用命令
 ```bash
-.venv/bin/ruff check .               # 必须 0 error
-.venv/bin/ruff format --check .      # 必须无 diff（改动后先 `ruff format .`）
-.venv/bin/mypy                       # 必须 Success
-.venv/bin/python feed.py --list-sources
-.venv/bin/python feed.py --list-fetchers
-.venv/bin/python feed.py --date 2026-06-19            # 全量抓取（需要网络）
-.venv/bin/python feed.py --build-raw --date 2026-06-19 # 只重建派生文件（离线）
-.venv/bin/python scripts/reproduce_p0.py             # P0 缺陷探针，期望全部 ABSENT
-.venv/bin/python scripts/mutation_check.py           # 变异验证，期望 9/9
-bash scripts/verify_p0.sh                            # 完整验收（加 --clean 跑全新环境）
+# 质量门禁
+.venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/mypy
+.venv/bin/python -m pytest -q
+
+# 采集
+.venv/bin/python feed.py fetch                      # 全量（并发 8）
+.venv/bin/python feed.py fetch --source simonwillison-net
+.venv/bin/python feed.py fetch --retry-failed        # 只重试历史失败的源
+.venv/bin/python feed.py fetch --no-raw              # 不保存原始响应
+
+# 查询
+.venv/bin/python feed.py runs list --json
+.venv/bin/python feed.py runs show <RUN_ID> --json
+.venv/bin/python feed.py articles list --new --run <RUN_ID> --json
+.venv/bin/python feed.py sources health --json       # 每源状态/连续失败
+.venv/bin/python feed.py export --format markdown
+
+# 验收与证据
+bash scripts/verify_p1.sh                 # 生成 docs/evidence/regression-results.md
+.venv/bin/python scripts/reproduce_p0.py  # P0 缺陷探针，期望 10/10 ABSENT
+.venv/bin/python scripts/mutation_check.py# 变异验证，期望 9/9
+.venv/bin/python scripts/live_audit.py    # 真实 92 源审计（手动，需要网络）
+.venv/bin/python scripts/benchmark.py     # 基准与故障注入
 ```
 
 ---
 
-## 3. 代码地图（按"你会改什么"组织）
+## 3. 代码地图
 
 | 我要… | 改这里 |
 |-------|--------|
-| 加/改 fetcher 策略 | `src/blogfeeds/fetchers/*.py` + `fetchers/__init__.py` 导入注册 |
-| 改抓取判定（什么算成功） | `src/blogfeeds/feedparse.py`（**唯一**判定处） |
-| 改单个 fetcher 的传输方式 | `src/blogfeeds/curl_transport.py`、`fetchers/direct.py` |
-| 加配置项 | `src/blogfeeds/config.py`（`ENV_VARS` + `Settings`）+ `.env.example` |
-| 改 CLI 参数/退出码 | `src/blogfeeds/cli.py` + `src/blogfeeds/errors.py` |
-| 改 summary/combined/index 格式 | `storage.py` / `combined.py` / `index.py`，**并同步 `docs/DATA_MODEL.md`** |
-| 加信源 | 建 `{folder}/index.md` + 更新 `feeds.opml` + 更新清单指纹（见 §5） |
-| 加测试 | `tests/`，fixture 在 `tests/conftest.py` |
+| 改"什么算成功" | `src/blogfeeds/feedparse.py`（**唯一**判定） |
+| 改采集编排/并发/重试循环 | `src/blogfeeds/acquisition.py` |
+| 改 HTTP 行为（重定向/超时/大小） | `src/blogfeeds/async_http.py` |
+| 改 SSRF 规则 | `src/blogfeeds/url_policy.py` |
+| 改退避策略 | `src/blogfeeds/retry.py` |
+| 改文章规范化（URL/时间） | `src/blogfeeds/normalize.py` |
+| 改数据库结构 | `src/blogfeeds/db/migrations/0001_*.sql`（**新增文件**，不要改已应用的） + `docs/DATA_MODEL.md` |
+| 改文章身份/版本规则 | `src/blogfeeds/db/repository.py` + ADR-003 |
+| 加/改信源 | `config/sources.yaml`（用迁移脚本生成，见 §5） |
+| 加配置项 | `src/blogfeeds/config.py` + `.env.example`；采集参数改 `config/acquisition.yaml` |
+| 加 CLI 子命令 | `src/blogfeeds/cli.py`（注册）+ `cli_fetch.py` / `cli_sources.py`（实现） |
 
-依赖方向：`models,errors` ← `config,log,storage,feedparse,curl_transport` ← `fetcher(s)` ← `registry,core,combined,index` ← `cli`。
+依赖方向：`models/errors` ← `config/log/storage/feedparse/normalize/retry/url_policy/async_http`
+← `fetcher(s)` / `sources` / `acquisition` ← `db` / `ingest` ← `cli`。
 **禁止反向依赖**；`models`/`errors` 不得导入项目内其他模块。
 
 ---
 
 ## 4. 不可违反的约定
 
-1. **`feed.py` 必须保持为可用入口**（`python3 feed.py` 是文档中的主用法）。
-2. **不得删除 92 个 `{blog}/crawler.py`、`index.md`、`Daily/*.md`、`feeds.opml`。**
-3. **判定"成功/失败"只能通过 `FetchStatus`**，禁止再引入 `len(content) > N` 之类的启发式。
-4. **所有 fetcher 必须用统一构造签名** `(settings=..., session=...)`，判定走 `evaluate_response()`。
-5. **`run_date` 必须显式贯穿**，禁止任何模块级"导入时求值的时间常量"。
-6. **写受版本控制的产物必须原子写**（`storage.atomic_write_text`），且空数据不得覆盖历史。
-7. **凭据只能来自环境变量**，新增配置项必须同时进 `.env.example`（有测试守着）。
-8. **改数据格式必须同时更新 `docs/DATA_MODEL.md` 与相关测试**。
-9. 中文注释保留（业务关键逻辑），不要为了"统一英文"删掉它们。
+1. `feed.py` 必须保持为可用入口（`python3 feed.py ...`）。
+2. 不得删除 92 个 `{blog}/crawler.py`、`index.md`、`Daily/*.md`、`feeds.opml`。
+3. 判定"成功/失败"只能通过 `FetchStatus`，禁止再引入 `len(content) > N` 之类启发式。
+4. 所有出站请求必须经过 `UrlPolicy`，**重定向每一跳都要重新校验**。
+5. `run_date` / `discovered_at` 必须显式传递；禁止模块级"导入时求值的时间常量"。
+6. 写库必须走 `Repository`（单写者、单事务）；禁止在并发路径里直接 `conn.execute` 写入。
+7. 收到非法 Feed **不得**写入新 ETag（见 gotchas G25）。
+8. 内容指纹不得包含 `discovered_at`（G27）。
+9. 凭据类配置一律不引入；系统当前不需要任何凭据。
+10. 改 schema 必须新增迁移文件（不要改历史迁移）+ 更新 `docs/DATA_MODEL.md`。
+11. 改采集行为必须先改 `docs/ACQUISITION_SPEC.md`。
 
 ---
 
-## 5. 怎么加一个信源（容易漏的一步）
+## 5. 加 / 改信源
 
 ```bash
+# 1) 建目录与元数据（历史资产约定）
 mkdir -p example.com
 printf '# example.com\n\n- **RSS URL**: https://example.com/feed.xml\n- **Website**: https://example.com\n' > example.com/index.md
-# 同时把 <outline ... xmlUrl="https://example.com/feed.xml" .../> 加进 feeds.opml
-.venv/bin/python -m pytest tests/test_registry_inventory.py -q   # 会失败：指纹变了
-```
-失败是**故意的**：更新 `tests/test_registry_inventory.py` 里的
-`EXPECTED_SOURCE_COUNT` 与 `EXPECTED_SOURCES_DIGEST`（脚本里打印的 hash），
-并在 `docs/DATA_MODEL.md` §0 同步新指纹。这样"悄悄少了一个源"永远会被发现。
-
-计算指纹：
-```bash
-PYTHONPATH=src .venv/bin/python -c "
-import hashlib
-from blogfeeds.registry import all_sources
-p = ''.join('%s\t%s\n' % (s.folder, s.rss_url) for s in all_sources())
-print(len(all_sources()), hashlib.sha256(p.encode()).hexdigest())"
+# 2) 同步 feeds.opml（交换格式）
+# 3) 由历史资产重新生成权威配置（幂等）
+python3 scripts/migrate_sources.py --dry-run     # 先看报告（冲突会显式列出）
+python3 scripts/migrate_sources.py --write
+# 4) 校验
+python3 feed.py sources validate --json
+# 5) 若要改指纹断言，测试会提示
+python3 -m pytest tests/test_sources.py -q
 ```
 
 ---
 
-## 6. 验证工作是否真的完成（不要只看测试通过）
+## 6. 验证是否真的完成（不要只看测试通过）
 
 ```bash
-bash scripts/verify_p0.sh            # 逐条记录真实退出码 → docs/evidence/gate-commands.md
-.venv/bin/python scripts/reproduce_p0.py   # 期望 "全部 P0 缺陷 ABSENT"，exit 0
-.venv/bin/python scripts/mutation_check.py # 期望 "9/9"，exit 0
+bash scripts/verify_p1.sh          # 逐条记录真实退出码
+.venv/bin/python scripts/reproduce_p0.py    # 期望 "全部 P0 缺陷 ABSENT"
+.venv/bin/python scripts/mutation_check.py  # 期望 "9/9"
 gitleaks dir . --config .gitleaks.toml --redact --exit-code 1   # 期望 exit 0
+.venv/bin/python feed.py doctor --json      # 期望 ok=true
 ```
-**禁止**在没有实际运行的情况下声称某项通过（见 `.pi` 会话约定：
-evidence before assertions）。未运行的项写 **NOT RUN**。
+
+**没有实际运行就不能声称通过**；未运行的项写 **NOT RUN**。
 
 ---
 
-## 7. 当前已知限制（不要重复踩）
+## 7. 当前已知限制
 
-| 限制 | 影响 | 归属阶段 |
-|------|------|----------|
-| 真实网络抓取**从未验证** | 92 个真实站点的成功率未知；GFW/限流行为未知 | P1 |
-| 逐源串行 | 全量慢 | P1 |
-| 无重试/退避 | 瞬时失败直接记 FAIL | P1 |
-| `rsshub` / `html_parse` 未实现 | 这两类站点不可达 | P2 |
-| 历史含旧 secret（集成已下线） | 公开仓库历史泄露面；工作树已无凭据 | **人工确认轮换** |
-| CI 未在 GitHub 上实际运行过 | YAML 未经 Actions 解析 | 推送后确认 |
+| 限制 | 影响 | 归属 |
+|------|------|------|
+| 真实覆盖率 76/92（DIRECT） | 16 个源不可达：6 timeout / 4 连接错误 / 3 DNS / 2 404 / 1 malformed | P2 |
+| 无熔断 | 连续失败源每轮仍会尝试（可用 `--retry-failed` 聚焦） | P2 |
+| raw 目录无保留策略 | 持续增长 | P2 |
+| 只存 Feed 摘要，不抓正文 | 无法做全文检索 | P2 |
+| `connect_timeout_seconds` 未单独生效 | 由总超时覆盖 | P2 |
+| Retry-After 的 HTTP-date 形式未解析 | 按退避处理 | P2 |
+| CI 未在 GitHub Actions 实跑 | YAML 未经 Actions 解析（本地等价全绿） | 推送后确认 |
+| 历史仍含旧凭据值 | 集成已下线；轮换待所有者确认 | 人工 |
 
-完整清单见 `docs/gotchas.md`（21 条）与 `docs/phases/P0.md` §5。
+完整清单见 `docs/gotchas.md`（33 条）与 `docs/phases/P1.md` §7。
 
 ---
 
 ## 8. 安全红线
 
-* 不要把任何真实凭据写进代码、文档、测试、提交信息、日志、PR 描述。
-* 需要凭据时：`.env`（已被 `.gitignore`）→ 环境变量 → `Settings`。
+* 不引入任何凭据类配置；系统当前**不需要**凭据。
+* 不要放宽 `UrlPolicy` 默认值；测试放行只能用 `allowed_hosts` / `--allow-private-networks`。
+* 不要把 `data/` 或 `*.db` 提交进仓库。
 * 提交前跑 `gitleaks protect --staged --config .gitleaks.toml`。
-* 若发现新泄露：按 `docs/SECURITY_MODEL.md` §4.1 处理，**先轮换，再考虑改写历史**。
 
 ---
 
-## 9. 你现在应该做什么（按状态选择）
+## 9. 你现在应该做什么
 
-**如果上一个阶段刚交付**：
-1. `git log --oneline -6` 看清最后几个提交；
-2. `bash scripts/verify_p0.sh` 确认基线仍然绿；
-3. 读 `docs/ROADMAP.md` 的下一阶段目标。
+**刚接手**：
+1. `git log --oneline -8` 看清最近的提交；
+2. `bash scripts/verify_p1.sh` 确认基线仍绿；
+3. 读 `docs/ROADMAP.md` 的下一阶段（P2）。
 
-**如果被要求进入 P1（并发/重试）**：
-1. 先读 `docs/ARCHITECTURE.md` §3（D-1/D-7）与 `docs/ROADMAP.md` Phase 1；
-2. 保持 `RunReport.outcomes` 顺序稳定、产物逐字节一致（这是 Phase 1 的 exit gate）；
-3. 真实网络验证要在有代理的环境跑，并**记录成功率基线**。
+**被要求做 P2（抓取能力补全 / 正文处理）**：
+1. 先读 `docs/ACQUISITION_SPEC.md` 与 `ADR-002`；
+2. 保持 `reproduce_p0.py` 与 `mutation_check.py` 全绿；
+3. 真实网络改动必须在 `live_audit.py` 里留下前后对比数据。
 
-**如果被要求"修一个 bug"**：
-1. 先在 `scripts/reproduce_p0.py` 或新测试里**复现**（红）；
+**被要求修 bug**：
+1. 先在测试里**复现**（红）；
 2. 再改代码（绿）；
-3. 最后在 `scripts/mutation_check.py` 加一条变异，证明测试能抓住它。
+3. 在 `scripts/mutation_check.py` 加一条变异，证明测试能抓住它。
 
 ---
 
@@ -156,11 +174,11 @@ evidence before assertions）。未运行的项写 **NOT RUN**。
 
 | 文件 | 作用 |
 |------|------|
-| `docs/phases/P0.md` | Phase 0 交付报告（缺陷表、DoD 核对、剩余风险） |
-| `docs/DATA_MODEL.md` | 所有数据契约（改格式必读） |
-| `docs/ARCHITECTURE.md` | 分层、依赖方向、7 个关键设计决策 |
-| `docs/gotchas.md` | 21 条已知陷阱 |
-| `docs/SECURITY_MODEL.md` | 资产、威胁模型、凭据泄露处置 |
-| `docs/evidence/` | 真实命令与退出码（before/after/变异/gate） |
-| `docs/pr/` | 4 个 PR 的完整描述与回滚方案 |
-| `scripts/verify_p0.sh` | 一键验收，生成 `docs/evidence/gate-commands.md` |
+| `docs/ACQUISITION_SPEC.md` | 采集行为规范（状态机/并发/重试/SSRF/规范化） |
+| `docs/DATA_MODEL.md` | 文件 + SQLite 的全部数据契约 |
+| `docs/ARCHITECTURE.md` | 分层、依赖方向、设计决策 |
+| `docs/phases/P1.md` | P1 交付报告（Gate G1 逐条核对） |
+| `docs/adr/ADR-001..003` | ClashX 移除 / HTTP 客户端 / SQLite 决策 |
+| `docs/gotchas.md` | 33 条陷阱 |
+| `docs/evidence/` | 真实命令、退出码、真实审计与基准 JSON |
+| `scripts/verify_p1.sh` | 一键验收 |

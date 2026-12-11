@@ -375,9 +375,7 @@ class AcquisitionService:
             if remaining <= 0:
                 return _cancelled(source, attempt, "run_budget_exhausted")
 
-            started = time.monotonic()
-            response = await self._http_get(client, source, state, gate)
-            elapsed_ms = int((time.monotonic() - started) * 1000)
+            response, elapsed_ms = await self._http_get(client, source, state, gate)
             result = self._classify(source, response, elapsed_ms, attempt)
             self._record_state(source, result, response)
             if result.is_success or result.status is FetchStatus.CANCELLED:
@@ -407,13 +405,20 @@ class AcquisitionService:
         source: FeedSource,
         state: SourceState,
         gate: _ConcurrencyGate,
-    ) -> HttpResponse:
-        """带并发闸门的 GET（全局 + 每主机）。"""
+    ) -> Tuple[HttpResponse, int]:
+        """带并发闸门的 GET（全局 + 每主机）。
+
+        Returns:
+            ``(response, elapsed_ms)``。``elapsed_ms`` **只统计实际请求耗时**，
+            不包含在信号量上排队等待的时间——否则并发压测的延迟会被排队时间污染。
+        """
         host = (urlsplit(source.feed_url).hostname or "").lower()
         async with gate.slot(host):
-            return await client.get(
+            started = time.monotonic()
+            response = await client.get(
                 source.feed_url, etag=state.etag, last_modified=state.last_modified
             )
+            return response, int((time.monotonic() - started) * 1000)
 
     def _classify(  # noqa: PLR0911 - 状态分类天然多分支，每个分支都必须显式
         self, source: FeedSource, response: HttpResponse, elapsed_ms: int, attempt: int

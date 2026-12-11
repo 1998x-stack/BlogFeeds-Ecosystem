@@ -124,3 +124,21 @@ def test_security_model_documents_rotation() -> None:
     assert "轮换" in doc
     assert "filter-repo" in doc
     assert "git log -S" in doc
+
+
+def test_prompt_input_files_are_never_tracked() -> None:
+    """豁免扫描的需求输入文档必须保持未跟踪。
+
+    ``.gitleaks.toml`` 为 ``docs/rasks-p2-p3.prompt`` 添加了路径豁免（该文件中的
+    ``LLM_API_KEY=`` 是空占位符，已人工核对无真实凭据）。一旦该文件被 git 跟踪，
+    豁免就会变成"提交进仓库的未扫描文件"，因此这里强制它保持未跟踪状态。
+    """
+    repo_root = Path(__file__).resolve().parent.parent
+    tracked = subprocess.run(
+        ["git", "ls-files", "docs/*.prompt"],
+        cwd=repo_root,
+        capture_output=True,
+        text=True,
+        check=False,
+    ).stdout.strip()
+    assert tracked == "", f"需求输入文档不得提交：{tracked}"

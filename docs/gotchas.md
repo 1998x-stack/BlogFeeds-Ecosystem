@@ -107,3 +107,50 @@ valid / empty / truncated / atom / notafeed 五种 fixture。加新 fixture 时�
 `filterwarnings = ["error"]`。第三方库新增 warning 会导致测试失败——
 这是刻意的，便于及早发现资源泄漏（如 `Unclosed client session`）。
 如确需放行，请在 `pyproject.toml` 里精确忽略，不要全局关掉。
+
+---
+
+## 6. P1（采集引擎 / 持久化）新增陷阱
+
+### G22. `feed_url` / `source_id` 在配置与数据库里都是唯一键
+同一 URL 出现两次会让 `sources validate` 直接失败（不是静默去重）。
+基准脚本因此给每个 fixture 源加 `?i=N` 区分——这是**有意**的摩擦，防止配置里
+出现"看起来两个源、其实一个地址"。
+
+### G23. 私有地址在**测试**里要显式放行
+`UrlPolicy` 默认拒绝 `127.0.0.1`。测试本地 server 必须：
+* 代码内：`UrlPolicy(allowed_hosts=["127.0.0.1"])`（**只放行这一个主机**）；
+* CLI：`--allow-private-networks`（仅测试）。
+**不要**给生产路径加环境变量开关。
+
+### G24. `elapsed_ms` 不含排队时间
+只统计真实请求耗时。若把信号量等待算进去，并发基准会被排队时间污染
+（P1 开发时踩过：p50 一度显示 15s，其实是排队）。
+
+### G25. 非法 Feed 绝不能写入新 ETag
+收到 `not_a_feed`/`malformed`/`parse_error` 时只累加失败计数。
+否则下次请求会 304，内容永远无法恢复。见 `test_invalid_feed_does_not_poison_etag_state`。
+
+### G26. 304 是成功，且不清除 ETag
+`SUCCESS_STATUSES` 含 `NOT_MODIFIED`。304 只刷新 `last_checked_at`。
+
+### G27. 内容指纹不含 `discovered_at`
+否则每次运行都会生成新版本，数据库会无限膨胀。
+`tests/test_db.py::test_fingerprint_excludes_discovery_time` 锁定。
+
+### G28. 不同信源转载同一文章会保留两条 `articles` 记录
+这是**刻意的**（保留来源关系）。不要为了"去重率"跨源合并。
+
+### G29. 写库是单写者 + 单事务
+不要在采集并发路径里直接写库。`Repository.ingest_source` 一次一个信源一个事务；
+写阶段串行是设计选择（见 ADR-003）。若将来数据量变大，改成 `asyncio.to_thread` 而不是并发写。
+
+### G30. `data/` 与 `*.db` 已被 gitignore
+不要 `git add -f` 强制加入。原始响应与数据库都是运行时产物。
+
+### G31. `sources.yaml` 与 `{blog}/index.md` 并存
+运行期只读 `sources.yaml`；`index.md` 是历史资产（含 92 个 crawler.py）。
+改名/删除信源要同时改 `config/sources.yaml` 并重跑迁移报告。
+
+### G32. `--retry-failed` 依赖 `source_state.consecutive_failures`
+如果数据库被删（`data/` 清理），该命令会选不到任何源——这是预期行为。

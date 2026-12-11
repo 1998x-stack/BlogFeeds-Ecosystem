@@ -1,0 +1,246 @@
+{
+  "environment": {
+    "python": "3.11.18",
+    "platform": "darwin",
+    "cpu_count": 10,
+    "total_scenarios_seconds": 14.248
+  },
+  "scenarios": {
+    "serial_baseline": {
+      "duration_seconds": 0.022,
+      "attempted": 40,
+      "ok": 40,
+      "empty": 0,
+      "failed": 0,
+      "cancelled": 0,
+      "peak_concurrency": 1,
+      "retries": 0,
+      "errors": 0,
+      "failure_categories": {},
+      "latency_ms": {
+        "count": 1,
+        "p50": 2,
+        "p95": 2,
+        "max": 2
+      }
+    },
+    "concurrency_4": {
+      "duration_seconds": 0.016,
+      "attempted": 40,
+      "ok": 40,
+      "empty": 0,
+      "failed": 0,
+      "cancelled": 0,
+      "peak_concurrency": 4,
+      "retries": 0,
+      "errors": 0,
+      "failure_categories": {},
+      "latency_ms": {
+        "count": 27,
+        "p50": 1,
+        "p95": 1,
+        "max": 1
+      }
+    },
+    "concurrency_8": {
+      "duration_seconds": 0.016,
+      "attempted": 40,
+      "ok": 40,
+      "empty": 0,
+      "failed": 0,
+      "cancelled": 0,
+      "peak_concurrency": 8,
+      "retries": 0,
+      "errors": 0,
+      "failure_categories": {},
+      "latency_ms": {
+        "count": 39,
+        "p50": 2,
+        "p95": 2,
+        "max": 3
+      }
+    },
+    "latency200_serial": {
+      "duration_seconds": 8.221,
+      "attempted": 40,
+      "ok": 40,
+      "empty": 0,
+      "failed": 0,
+      "cancelled": 0,
+      "peak_concurrency": 1,
+      "retries": 0,
+      "errors": 0,
+      "failure_categories": {},
+      "latency_ms": {
+        "count": 40,
+        "p50": 204.0,
+        "p95": 206,
+        "max": 206
+      }
+    },
+    "latency200_concurrency_8": {
+      "duration_seconds": 1.049,
+      "attempted": 40,
+      "ok": 40,
+      "empty": 0,
+      "failed": 0,
+      "cancelled": 0,
+      "peak_concurrency": 8,
+      "retries": 0,
+      "errors": 0,
+      "failure_categories": {},
+      "latency_ms": {
+        "count": 40,
+        "p50": 206.5,
+        "p95": 211,
+        "max": 212
+      }
+    },
+    "long_tail_10pct": {
+      "duration_seconds": 1.527,
+      "attempted": 40,
+      "ok": 40,
+      "empty": 0,
+      "failed": 0,
+      "cancelled": 0,
+      "peak_concurrency": 8,
+      "retries": 0,
+      "errors": 0,
+      "failure_categories": {},
+      "latency_ms": {
+        "count": 35,
+        "p50": 2,
+        "p95": 1504,
+        "max": 1505
+      }
+    },
+    "failure_30pct": {
+      "duration_seconds": 1.853,
+      "attempted": 40,
+      "ok": 28,
+      "empty": 0,
+      "failed": 12,
+      "cancelled": 0,
+      "peak_concurrency": 8,
+      "retries": 24,
+      "errors": 12,
+      "failure_categories": {
+        "http_500": 12
+      },
+      "latency_ms": {
+        "count": 29,
+        "p50": 3,
+        "p95": 6,
+        "max": 8
+      }
+    },
+    "failure_50pct": {
+      "duration_seconds": 0.019,
+      "attempted": 40,
+      "ok": 20,
+      "empty": 0,
+      "failed": 20,
+      "cancelled": 0,
+      "peak_concurrency": 8,
+      "retries": 0,
+      "errors": 20,
+      "failure_categories": {
+        "http_500": 20
+      },
+      "latency_ms": {
+        "count": 39,
+        "p50": 2,
+        "p95": 3,
+        "max": 6
+      }
+    },
+    "failure_100pct": {
+      "duration_seconds": 0.007,
+      "attempted": 40,
+      "ok": 0,
+      "empty": 0,
+      "failed": 40,
+      "cancelled": 0,
+      "peak_concurrency": 8,
+      "retries": 0,
+      "errors": 40,
+      "failure_categories": {
+        "http_500": 40
+      },
+      "latency_ms": {
+        "count": 17,
+        "p50": 1,
+        "p95": 2,
+        "max": 2
+      }
+    },
+    "run_interrupted": {
+      "duration_seconds": 0.503,
+      "attempted": 40,
+      "ok": 0,
+      "empty": 0,
+      "failed": 0,
+      "cancelled": 40,
+      "peak_concurrency": 8,
+      "retries": 0,
+      "errors": 0,
+      "failure_categories": {},
+      "latency_ms": {
+        "count": 0,
+        "p50": null,
+        "p95": null,
+        "max": null
+      }
+    },
+    "db_transaction_failure": {
+      "result": "rolled_back",
+      "integrity": "ok"
+    },
+    "raw_write_failure": {
+      "result": "raised_oserror"
+    }
+  },
+  "ingestion": {
+    "duration_seconds": 0.023,
+    "attempted": 20,
+    "ok": 20,
+    "empty": 0,
+    "failed": 0,
+    "cancelled": 0,
+    "peak_concurrency": 8,
+    "retries": 0,
+    "errors": 0,
+    "failure_categories": {},
+    "latency_ms": {
+      "count": 20,
+      "p50": 5.0,
+      "p95": 7,
+      "max": 8
+    },
+    "new_articles": 40,
+    "db_integrity": "ok",
+    "db_foreign_keys": 0,
+    "db_counts": {
+      "sources": 20,
+      "source_state": 20,
+      "crawl_runs": 1,
+      "fetch_attempts": 20,
+      "raw_objects": 1,
+      "articles": 40,
+      "article_identities": 80,
+      "article_versions": 40,
+      "article_observations": 40
+    }
+  },
+  "resources": {
+    "open_fds_before": 55,
+    "open_fds_after": 64,
+    "fd_growth": 9,
+    "peak_rss_mb": 43.3
+  },
+  "notes": [
+    "所有场景均在本地 127.0.0.1 fixture server 上运行，网络延迟≈0，",
+    "因此结果只反映引擎自身的并发/重试/写库开销，不代表真实外网性能。",
+    "latency 只统计实际请求耗时，不含信号量排队时间。"
+  ]
+}

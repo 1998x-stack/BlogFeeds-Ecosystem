@@ -90,7 +90,8 @@ MUTATIONS: List[Tuple[str, str, str, str, str, str]] = [
         "D7",
         "合法空 Feed 仍算失败",
         "src/blogfeeds/models.py",
-        "SUCCESS_STATUSES = frozenset({FetchStatus.OK, FetchStatus.EMPTY})",
+        "SUCCESS_STATUSES = frozenset("
+        "{FetchStatus.OK, FetchStatus.EMPTY, FetchStatus.NOT_MODIFIED})",
         "SUCCESS_STATUSES = frozenset({FetchStatus.OK})  # mutated",
         "tests/test_feed_validation.py::test_valid_empty_feed_is_success_not_failure",
     ),

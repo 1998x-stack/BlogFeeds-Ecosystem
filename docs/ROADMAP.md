@@ -17,7 +17,10 @@ Exit gate：见 `docs/phases/P0.md` §DoD 与 `docs/evidence/gate-commands.md`�
 
 ---
 
-## Phase 1 — 抓取可靠性与并发
+## Phase 1 — 抓取可靠性与并发（已完成）
+
+> 交付记录见 `docs/phases/P1.md`；规范见 `docs/ACQUISITION_SPEC.md`。
+> 实测：并发 8 下 200ms 延迟场景 7.8× 加速；真实 92 源覆盖率 76/92（DIRECT）。
 
 **动机**：Phase 0 刻意串行（92 源串行 ≈ 分钟级），且没有重试/退避。
 
@@ -29,6 +32,9 @@ Exit gate：见 `docs/phases/P0.md` §DoD 与 `docs/evidence/gate-commands.md`�
 5. 真实网络冒烟：在有代理的环境跑全量，记录成功率基线（Phase 0 未执行，见 NOT RUN 项）。
 
 Exit gate：并发模式下产物与串行模式**逐字节一致**；真实网络基线成功率被记录。
+
+**P1 实际结果**：见 `docs/evidence/{live-source-audit,benchmark-results}.json`。
+**遗留到 P2**：熔断/退避上限、raw 保留策略、正文抓取、Retry-After HTTP-date。
 
 ---
 
