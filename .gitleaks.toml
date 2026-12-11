@@ -1,0 +1,47 @@
+# gitleaks 配置 —— Phase 0 Secret Scanning
+#
+# 目标：既拦住真实凭据，又不误报测试 fixture 中显式标注的假值。
+# 运行：gitleaks detect --config .gitleaks.toml --no-banner --redact
+#       gitleaks protect --staged --config .gitleaks.toml --redact
+
+title = "BlogFeeds-Ecosystem secret scanning"
+
+[extend]
+# 继承 gitleaks 内置规则集（AWS/GCP/GitHub token 等通用规则）
+useDefault = true
+
+[[rules]]
+id = "clash-api-bearer"
+description = "ClashX / Clash external-controller bearer token"
+# 形如 Authorization: Bearer xxxxxxxx-xxxx 或 api-secret = "..."
+regex = '''(?i)(authorization\s*:\s*bearer\s+[A-Za-z0-9_\-]{8,}|api[_-]?secret\s*[:=]\s*["']?[A-Za-z0-9_\-]{8,})'''
+tags = ["secret", "credential", "phase0"]
+
+[[rules]]
+id = "hardcoded-proxy-credential"
+description = "URL 内嵌凭据（http://user:pass@host）"
+regex = '''(?i)https?://[^\s/:@]+:[^\s/@]{6,}@'''
+tags = ["secret", "credential", "phase0"]
+
+[allowlist]
+description = "Phase 0 允许清单：排除占位符与环境变量名，避免'自欺式误报'"
+# stopwords: 命中值只要包含下列片段即忽略（用于环境变量名 / 占位符）
+stopwords = [
+  "BLOG_FEEDS_",
+  "REDACTED",
+  "${ ",
+  "${",
+  "<new-",
+  "<redacted",
+  "CHANGEME",
+  "PLACEHOLDER",
+]
+regexes = [
+  '''(?i)\$\{BLOG_FEEDS_[A-Z_]+\}''',
+  '''(?i)<redacted[^>]*>''',
+  '''(?i)example\.invalid''',
+]
+paths = [
+  '''docs/SECURITY_MODEL\.md''',
+  '''docs/evidence/.*''',
+]

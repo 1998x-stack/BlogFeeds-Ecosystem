@@ -1,0 +1,34 @@
+# ── 本地环境与凭据 ──────────────────────────────────────────────
+# 真实凭据只存在于 .env（不入库）；模板见 .env.example
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# ── Python 运行时 ───────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+
+# ── 工具缓存 ────────────────────────────────────────────────────
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+coverage.xml
+junit.xml
+
+# ── 日志与临时产物 ──────────────────────────────────────────────
+*.log
+logs/
+.DS_Store
+
+# ── 注意 ────────────────────────────────────────────────────────
+# 不要忽略 92 个信源目录、Daily/summary_*.md、combined_raw_*.md、index.json、feeds.opml：
+# 它们是仓库的核心历史数据资产（Phase 0 DoD 要求完整保留）。
