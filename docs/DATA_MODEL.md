@@ -1,0 +1,181 @@
+# DATA_MODEL
+
+> 本文档定义仓库中**所有**数据契约。改动任何格式前必须同步更新本文件与对应回归测试。
+
+## 0. 数据资产总览（Phase 0 基线）
+
+| 资产 | 数量 | 是否事实来源 | 说明 |
+|------|------|--------------|------|
+| `feeds.opml` | 92 outline | 交换格式 | 与 `index.md` 应一一对应 |
+| `{folder}/index.md` | 92 | ✅ **是** | 运行期真正读取的信源元数据 |
+| `{folder}/crawler.py` | 92 | ❌ 遗留 | 历史脚本，不再调用 |
+| `{folder}/Daily/summary_*.md` | 21（全部 `2026-06-19`） | ✅ **是** | 每日摘要 |
+| `combined_raw_*.md` | 1（`2026-06-19`） | ❌ 派生 | 由 summary 合并 |
+| `index.json` | 1 | ❌ 派生 | 由 summary 统计 |
+| `index.json.bak-2026-06-19` | 1 | ❌ 历史证据 | Phase 0 归档的**不可复现**旧索引，见 §5 |
+| `Daily_Brief_*.md` | 0 | — | 历史报告中提到的 17 期**不在仓库内** |
+
+**信源清单指纹**（防止无声丢源）：
+`sha256("\n".join("{folder}\t{rss_url}"))` = `c88f7e18ae6570858c709290f1d25ad4b34d64e62c612e1f426b630f60d89e9d`
+由 `tests/test_registry_inventory.py::test_source_digest_is_unchanged` 锁定。
+
+## 1. 信源元数据：`{folder}/index.md`
+
+```markdown
+# {Title}
+
+- **RSS URL**: https://example.com/feed.xml
+- **Website**: https://example.com
+```
+
+| 规则 | 说明 |
+|------|------|
+| `folder` | 目录名，排序后即运行顺序；80 个 `*.com` 域名 + 12 个特殊形态（如 `devblogs.microsoft.com_oldnewthing`、`utcc.utoronto.ca_~cks`） |
+| `# ` 行 | 标题，缺省回退为目录名 |
+| `- **RSS URL**:` | **必需**；缺失时该目录被忽略并记 `warning source.missing_rss_url` |
+| `- **Website**:` | 可选 |
+| 编码 | UTF-8 |
+
+**不变量**
+* 每个含 `index.md` 且带 RSS URL 的目录 = 一个信源。
+* `src/`、`tests/`、`docs/`、`scripts/`、`Daily/`、`archives/`、`tools/`、`07-Future/`
+  不参与扫描（`registry.SKIP_DIRS`，**唯一定义处**）。
+
+## 2. 每日摘要：`{folder}/Daily/summary_{YYYY-MM-DD}.md`
+
+```markdown
+# {Folder Title} Daily Summary - 2026-06-19
+
+- [Entry One](https://example.com/one)
+- [Entry Two](https://example.com/two)
+```
+
+| 规则 | 说明 |
+|------|------|
+| 文件名 | `summary_{run_date}.md`，`run_date` **必须**是请求日期（不是"今天"） |
+| 条目上限 | `BLOG_FEEDS_MAX_ENTRIES_PER_SUMMARY`（默认 10） |
+| 空 Feed | 仍写文件，正文为 `*No new entries found.*`（证明"当天检查过"） |
+| 转义 | 标题中的 `[` `]` 转义为 `\[` `\]`，避免破坏 Markdown 链接 |
+| 写入 | 原子写（临时文件 + `os.replace`） |
+
+**不变量**：一个 `(folder, run_date)` 至多一份文件；重复执行结果相同（幂等）。
+
+## 3. 合并产物：`combined_raw_{YYYY-MM-DD}.md`
+
+```
+# Combined Raw Feed Summary - {date}
+
+*Aggregated from {N} source feeds on {date}*
+
+---
+
+{summary_1 全文}
+
+---
+
+{summary_2 全文}
+...
+```
+
+**不变量**
+* 只包含**同一天**的 summary，按目录名升序。
+* 当天没有任何 summary 时**不写文件**（防止用空内容覆盖历史），并记 WARNING。
+
+## 4. 索引：`index.json`
+
+```json
+{
+  "metadata": {
+    "schema_version": 1,
+    "run_date": "2026-06-19",
+    "generated_at": "2026-06-19T00:00:00+08:00",
+    "generated_at_source": "fixed",
+    "total_blogs": 92,
+    "sources_with_data_on_date": 21,
+    "total_entries_on_date": 208,
+    "description": "BlogFeeds-Ecosystem source index"
+  },
+  "blogs": {
+    "abortretry.fail": {
+      "name": "abortretry.fail",
+      "total_files": 1,
+      "latest_date": "2026-06-19",
+      "has_data_on_date": true,
+      "entries_on_date": 10
+    }
+  }
+}
+```
+
+| 字段 | 语义 | 约束 |
+|------|------|------|
+| `schema_version` | 结构版本 | 结构变更必须 +1 |
+| `run_date` | **统计口径** | 必须等于请求日期 |
+| `generated_at` | 生成时刻 | `--deterministic` 时固定为 `{run_date}T00:00:00+08:00` |
+| `generated_at_source` | `clock` / `fixed` | 与上一字段一致 |
+| `total_blogs` | 扫描到的信源目录数 | 92 |
+| `sources_with_data_on_date` | **当天**有 summary 的信源数 | ≤ `total_blogs` |
+| `total_entries_on_date` | **当天**所有 summary 的条目总数 | 与 `blogs[*].entries_on_date` 求和一致 |
+| `blogs[folder].total_files` | 该信源历史 summary 份数 | ≥ 0 |
+| `blogs[folder].latest_date` | 该信源最新 summary 日期 | 与 `run_date` 无关 |
+| `blogs[folder].has_data_on_date` | 当天是否有 summary | 布尔 |
+| `blogs[folder].entries_on_date` | 当天条目数 | 与文件内容一致 |
+
+**不变量**
+* 同输入两次生成 → **逐字节相同**（`--deterministic`）。
+* 仓库内没有任何 summary 时**不写文件**（防止清空历史索引）。
+* `blogs` 的键按目录名升序。
+
+### 4.1 与旧 schema 的差异（破坏性变更）
+| 旧字段 | 新字段 | 原因 |
+|--------|--------|------|
+| `sources_with_data` | `sources_with_data_on_date` | 旧值实际是"最新一份 summary 有数据"，与日期无关 |
+| `total_entries_today` | `total_entries_on_date` | 同上，且"today"具有误导性 |
+| （无） | `run_date` | 显式记录统计口径 |
+| （无） | `schema_version` | 结构演进 |
+| （无） | `generated_at_source` | 区分墙钟与确定性 |
+
+## 5. 历史归档：`index.json.bak-2026-06-19`
+
+Phase 0 审计发现**已提交的 `index.json` 无法由仓库数据复现**：
+
+| 项 | 已提交（旧） | 由数据实测（新） |
+|----|--------------|------------------|
+| `sources_with_data` | 90 | **21** |
+| `total_entries_today` | 883 | **208** |
+| `generated_at` | `2026-06-19T16:30:53+08:00` | 确定性固定值 |
+
+结论：旧索引是早期脚本的产物，与实际数据不符。处置方式为**归档保留 + 用新代码重建**，
+不删除任何历史数据（summary 原文未改动）。
+
+## 6. 抓取结果契约
+
+```python
+class FetchStatus(str, Enum):
+    OK = "ok"                  # 成功：2xx + 合法 Feed + ≥1 条目
+    EMPTY = "empty"            # 成功：2xx + 合法 Feed + 0 条目
+    MALFORMED = "malformed"    # 失败：解析器报文档损坏（如截断 XML）
+    NOT_A_FEED = "not_a_feed"  # 失败：内容不是 Feed（HTML/JSON/空）
+    HTTP_ERROR = "http_error"  # 失败：非 2xx
+    TIMEOUT = "timeout"        # 失败：超时
+    NETWORK_ERROR = "network_error"  # 失败：连接/DNS/其它传输错误
+    DISABLED = "disabled"      # 未尝试：fetcher 未配置
+
+SUCCESS_STATUSES = frozenset({OK, EMPTY})   # 唯一成功集合
+```
+
+`FetchResult` 额外携带 `fetcher`、`url`、`http_status`、`content`、`inspection`、`detail`。
+`SourceOutcome.detail` 形如 `malformed:bozo=SAXParseException` / `http_error:http_status=404`。
+
+## 7. 退出码契约
+
+| 码 | 语义 | 触发条件 |
+|----|------|----------|
+| 0 | 成功 | 无失败（空 Feed 也算成功） |
+| 2 | 用法错误 | 未知参数、缺值、非法日期、未知 fetcher、空链路 |
+| 3 | 配置错误 | 环境变量非法、数据目录不存在、无信源、无可用 fetcher |
+| 4 | 部分失败 | 有成功且有失败 |
+| 5 | 全部失败 | 所有信源失败 |
+| 6 | 内部错误 | 存储失败、未预期异常 |
+
+由 `errors.exit_code_for(report)` 唯一派生；`tests/test_cli_contract.py` 锁定。

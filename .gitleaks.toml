@@ -14,7 +14,8 @@ useDefault = true
 id = "clash-api-bearer"
 description = "ClashX / Clash external-controller bearer token"
 # 形如 Authorization: Bearer xxxxxxxx-xxxx 或 api-secret = "..."
-regex = '''(?i)(authorization\s*:\s*bearer\s+[A-Za-z0-9_\-]{8,}|api[_-]?secret\s*[:=]\s*["']?[A-Za-z0-9_\-]{8,})'''
+# 必须带引号：否则会命中 `clash_api_secret: Optional[Secret] = None` 这类类型注解
+regex = '''(?i)(authorization\s*:\s*bearer\s+[A-Za-z0-9_\-]{8,}|api[_-]?secret\s*[:=]\s*["'][^"']{8,}["'])'''
 tags = ["secret", "credential", "phase0"]
 
 [[rules]]
@@ -44,4 +45,8 @@ regexes = [
 paths = [
   '''docs/SECURITY_MODEL\.md''',
   '''docs/evidence/.*''',
+  # 本地产物/缓存（.gitignore 已忽略，但 gitleaks dir 会扫描磁盘文件）
+  '''.*__pycache__.*''',
+  '''.*\.pyc$''',
+  '''.*\.venv/.*''',
 ]

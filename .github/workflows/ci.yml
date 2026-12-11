@@ -1,0 +1,151 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # 测试全程使用本地可控 HTTP server，不需要任何真实外网/凭据
+  BLOG_FEEDS_LOG_LEVEL: WARNING
+
+jobs:
+  secret-scan:
+    name: secret-scan (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # 需要完整历史才能扫描提交历史
+      - name: gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITLEAKS_CONFIG: .gitleaks.toml
+          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "true"
+
+  lint:
+    name: ruff (py${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.9", "3.11"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: uv sync --frozen --extra dev
+      - name: ruff check
+        run: uv run ruff check .
+      - name: ruff format --check
+        run: uv run ruff format --check .
+
+  typecheck:
+    name: mypy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.11"
+      - run: uv sync --frozen --extra dev
+      - run: uv run mypy
+
+  test:
+    name: pytest (py${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.9", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: uv sync --frozen --extra dev
+      - name: pytest
+        run: uv run pytest --cov --cov-report=term-missing
+      - name: upload coverage
+        if: matrix.python == '3.11'
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: .coverage
+          if-no-files-found: ignore
+
+  cli-contract:
+    name: CLI 契约（退出码/帮助/无效参数）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.11"
+      - run: uv sync --frozen --extra dev
+      - name: --help 必须 0
+        run: uv run python feed.py --help > /dev/null
+      - name: --version 必须 0
+        run: uv run python feed.py --version
+      - name: 未知参数必须 2
+        run: |
+          set +e
+          uv run python feed.py --definitely-not-a-flag
+          rc=$?
+          set -e
+          test "$rc" -eq 2 || { echo "期望退出码 2，实际 $rc"; exit 1; }
+      - name: 非法日期必须 2
+        run: |
+          set +e
+          uv run python feed.py --date not-a-date
+          rc=$?
+          set -e
+          test "$rc" -eq 2 || { echo "期望退出码 2，实际 $rc"; exit 1; }
+      - name: 未知 fetcher 必须 2
+        run: |
+          set +e
+          uv run python feed.py --chain nosuch
+          rc=$?
+          set -e
+          test "$rc" -eq 2 || { echo "期望退出码 2，实际 $rc"; exit 1; }
+
+  e2e-local-feed:
+    name: 端到端（本地确定性 Feed）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.11"
+      - run: uv sync --frozen --extra dev
+      - name: P0 缺陷探针（期望全部 ABSENT）
+        run: uv run python scripts/reproduce_p0.py
+      - name: 变异验证（期望 9/9 捕获）
+        run: uv run python scripts/mutation_check.py
+      - name: 同日两次构建产物必须逐字节一致
+        run: |
+          set -euo pipefail
+          BLOG_FEEDS_DETERMINISTIC=1 uv run python feed.py --build-raw --date 2026-06-19
+          cp index.json /tmp/index.run1.json
+          cp combined_raw_2026-06-19.md /tmp/combined.run1.md
+          BLOG_FEEDS_DETERMINISTIC=1 uv run python feed.py --build-raw --date 2026-06-19
+          cmp /tmp/index.run1.json index.json
+          cmp /tmp/combined.run1.md combined_raw_2026-06-19.md
+          # 复原受版本控制的产物，保证下一步能校验"构建不产生意外改动"
+          git checkout -- index.json combined_raw_2026-06-19.md
+      - name: 历史信源清单未变
+        run: uv run pytest tests/test_registry_inventory.py -q
+      - name: 工作树保持干净（构建不应产生未跟踪改动）
+        run: |
+          set -e
+          git status --porcelain
+          test -z "$(git status --porcelain)" || { echo "构建改动了受版本控制的文件"; exit 1; }

@@ -1,0 +1,152 @@
+# ARCHITECTURE
+
+> Phase 0 定稿。本文档取代 `/ARCHITECTURE_DESIGN.md` 与 `/RSS_CRAWLER_SCHEMA.md`
+> 中关于运行期的描述（那两份保留为历史设计资料，其中的 `archives/` 与
+> `daily_brief_pipeline.py` 等规划**尚未实现**）。
+
+## 1. 总体结构
+
+```
+                   ┌───────────────────────────────┐
+CLI (feed.py) ────►│ blogfeeds.cli                 │ 参数校验 / 退出码映射
+                   └──────────────┬────────────────┘
+                                  ▼
+                   ┌───────────────────────────────┐
+                   │ blogfeeds.core                │ 编排：单 session、逐源串行
+                   └──┬────────┬─────────┬─────────┘
+                      │        │         │
+        ┌─────────────▼──┐  ┌──▼──────┐  ┌▼──────────────┐
+        │ registry       │  │ fetcher │  │ storage       │
+        │ index.md 扫描  │  │ 链路    │  │ 原子写        │
+        └────────────────┘  └──┬──────┘  └───────────────┘
+                               ▼
+                     ┌─────────────────────┐
+                     │ fetchers/*          │ direct / proxy_curl / node_rotate /
+                     │                     │ rsshub(禁用) / html_parse(禁用)
+                     └─────────┬───────────┘
+                               ▼
+                     ┌─────────────────────┐
+                     │ feedparse           │ 唯一的"是否合法 Feed"判定
+                     │ curl_transport      │ 唯一的 curl 传输实现
+                     └─────────────────────┘
+                               ▼
+                     ┌─────────────────────┐
+                     │ combined / index    │ 派生产物（原子写、可复现）
+                     └─────────────────────┘
+```
+
+## 2. 分层与依赖方向
+
+| 层 | 模块 | 允许依赖 |
+|----|------|----------|
+| 契约 | `models`, `errors` | 无（不含 I/O） |
+| 基础设施 | `config`, `log`, `storage`, `feedparse`, `curl_transport` | 契约层 |
+| 抓取 | `fetcher`, `fetchers/*` | 契约 + 基础设施 |
+| 领域 | `registry`, `core`, `combined`, `index` | 全部下层 |
+| 入口 | `cli`, `feed.py`, `__main__` | 全部 |
+
+**依赖只能向下**。`models`/`errors` 不导入任何项目内其他模块，保证契约可被任何层引用。
+
+## 3. 关键设计决策
+
+### D-1 fetcher 接口是 async
+* **问题**：旧接口 `def fetch(url) -> FetchResult` 是同步的，但实现要用 aiohttp；
+  `DirectFetcher.__init__` 还要一个 `ClientSession`，而 `ClientSession` 在 aiohttp≥3.9
+  不能脱离事件循环构造 → 链路装配必崩（P0 D1/D2）。
+* **决策**：`async def fetch()`；`core.run_async` 用 `async with ClientSession()` 创建
+  **唯一** session 并保证关闭；同步脚本经 `core.run()`（`asyncio.run`）进入。
+* **代价**：需要 async 测试辅助（本项目用 `asyncio.run` 而非 pytest-asyncio，减少依赖）。
+
+### D-2 判定集中在 `feedparse`
+* **问题**：每个 fetcher 各自用 `len(content) > 200` 猜成功 → 无法区分
+  HTML 错误页 / 截断 XML / 合法空 Feed（P0 D5/D6/D7）。
+* **决策**：`feedparse.classify()` 是唯一判定入口，返回 `FetchStatus`；
+  `fetcher.evaluate_response()` 是唯一"响应 → 结果"翻译函数，所有 fetcher 共用。
+* **保证**：`tests/test_curl_transport.py::test_direct_and_curl_agree_on_status`
+  强制两种传输层对同一内容给出**相同**状态，防止判定逻辑再次分叉。
+
+### D-3 curl 必须回报 HTTP 状态码
+* **问题**：`curl -s` 对 404 退出码为 0 → 错误页被当成功（D6）。
+* **决策**：`curl_transport` 统一使用
+  `-o - --write-out <marker>%{http_code}`，从 stdout 尾部拆出状态码。
+
+### D-4 配置是强类型且不可变
+* `Settings.from_env()` 校验一切并给出 `ConfigError`（退出码 3）；
+  凭据用 `Secret` 包装，`str/repr/format` 恒为 `***`。
+* 唯一没有默认值的是凭据类配置：缺省即"未配置"，依赖它的 fetcher 自动跳过（`is_available`）。
+
+### D-5 日期是一等公民
+* 旧实现有模块级 `TODAY = datetime.now(...)`，在**导入时**求值并被用作默认参数，
+  导致 `--date` 对 summary 完全无效（D3）。
+* 现在 `run_date` 由 CLI 解析后显式贯穿 `core → storage → combined → index`，
+  模块中不存在任何"导入时求值的时间常量"。
+
+### D-6 派生产物必须可复现
+* 原子写（临时文件 + `os.replace`）。
+* 空数据不覆盖历史（`combined`/`index` 都会跳过并 WARNING）。
+* `--deterministic` 让 `generated_at` 固定为 `{run_date}T00:00:00+08:00`，
+  使 `index.json` 可做字节级回归（D9）。
+
+### D-7 逐源串行
+* 为确定性（`RunReport.outcomes` 顺序 == 目录名顺序）刻意串行。
+* 并发是 P1 的独立议题，届时需要保证"并发下的结果顺序与重试语义"。
+
+## 4. 一次运行的完整时序
+
+```
+cli.main
+ └─ 解析参数（argparse，未知参数 → CliUsageError → exit 2）
+ └─ resolve_run_date(--date)（非法 → exit 2）
+ └─ validate_chain_names(--chain)（未知 → exit 2）   ← 均在写入之前
+ └─ Settings.from_env()（非法环境变量 → exit 3）
+ └─ configure_logging(level, format)（stderr）
+ └─ asyncio.run(core.run_async(...))
+     ├─ registry.all_sources(base_dir)                 # 排序 → 确定性
+     ├─ async with ClientSession(...) as session:      # 唯一 session
+     │   ├─ build_chain(settings, session)             # 不可用的 fetcher 被跳过
+     │   └─ for source: _process_source()
+     │        ├─ for fetcher: result = await fetcher.fetch(url)
+     │        ├─ if result.is_success: break
+     │        ├─ 失败 → SourceOutcome(FAILED, detail="<status>:<detail>")
+     │        └─ 成功 → atomic_write(summary_{run_date}.md)
+     ├─ combined.build(settings, run_date)             # 无 summary 则跳过
+     └─ index.build(settings, run_date)                # 无任何历史 summary 则跳过
+ └─ errors.exit_code_for(report) → 进程退出码
+```
+
+## 5. 扩展点
+
+### 新增 fetcher
+```python
+from blogfeeds.fetcher import BaseFetcher, evaluate_response, register_fetcher
+from blogfeeds.models import FetchResult, FetchStatus
+
+@register_fetcher("my_fetcher")
+class MyFetcher(BaseFetcher):
+    """一句话描述（会出现在 --list-fetchers）。"""
+
+    @classmethod
+    def is_available(cls, settings) -> bool:
+        return True          # False = 未配置，链路会跳过而不是算失败
+
+    async def fetch(self, url: str) -> FetchResult:
+        body, http_status = await my_transport(url)
+        # 判定一律交给 evaluate_response，不要自己写"成功/失败"逻辑
+        return evaluate_response(self.fetcher_name, url, body, http_status, self.settings)
+```
+然后在 `src/blogfeeds/fetchers/__init__.py` 导入以触发注册。
+
+### 新增信源
+1. 建目录 `{folder}/`，写 `index.md`（格式见 `docs/DATA_MODEL.md`）。
+2. 同步加入 `feeds.opml`（否则 `tests/test_registry_inventory.py` 的指纹与漂移断言会失败，
+   这是刻意的防漏机制）。
+
+## 6. 与历史代码的关系
+
+| 历史资产 | 现状 |
+|----------|------|
+| `{blog}/crawler.py` × 92 | **保留**但不再被流水线调用；不参与 lint。禁止删除（DoD 数据完整性）。 |
+| `src/{core,fetcher,registry,index,combined}.py` | 已迁移到 `src/blogfeeds/`，`p0/baseline` 提交记录删除动作。 |
+| `feed.py` | 保留为兼容入口，内部转调 `blogfeeds.cli`。 |
+| `requirements.txt` | 标记为遗留；依赖以 `pyproject.toml` + `uv.lock` 为准。 |
+| `ARCHITECTURE_DESIGN.md` / `RSS_CRAWLER_SCHEMA.md` / `开发记录_2026-06-19.md` | 保留为历史资料，运行期描述以本文档为准。 |

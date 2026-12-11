@@ -1,6 +1,6 @@
 # Combined Raw Feed Summary - 2026-06-19
 
-*Aggregated from all source feeds on 2026-06-19*
+*Aggregated from 21 source feeds on 2026-06-19*
 
 ---
 
@@ -17,7 +17,6 @@
 - [SRI & ARC](https://www.abortretry.fail/p/sri-and-arc)
 - [The QNX Operating System](https://www.abortretry.fail/p/the-qnx-operating-system)
 
-
 ---
 
 # Anildash.Com Daily Summary - 2026-06-19
@@ -32,7 +31,6 @@
 - [The Power of Possibility](https://anildash.com/2026/04/16/girls-club-gala/)
 - [Discovering Prince, Ten Years Later](https://anildash.com/2026/04/20/prince-ten-years/)
 - [(One) Good AI Is Here](https://anildash.com/2026/04/28/one-good-ai-is-here/)
-
 
 ---
 
@@ -49,7 +47,6 @@
 - [The primitive tortureboard](https://aresluna.org/the-primitive-tortureboard)
 - [The new homepage](https://aresluna.org/)
 
-
 ---
 
 # Beej.Us Daily Summary - 2026-06-19
@@ -64,7 +61,6 @@
 - [On the Importance of Hard Work](http://beej.us/blog/data/noises-in-the-distance/)
 - [Using Gamepads and Joysticks in JavaScript](http://beej.us/blog/data/javascript-gamepad/)
 - [Websockets: Writing the Server](http://beej.us/blog/data/websockets3/)
-
 
 ---
 
@@ -81,7 +77,6 @@
 - [Type-based alias analysis in the Toy Optimizer](https://bernsteinbear.com/blog/toy-tbaa/?utm_source=rss)
 - [A multi-entry CFG design conundrum](https://bernsteinbear.com/blog/multiple-entry/?utm_source=rss)
 
-
 ---
 
 # Blog.Jim-Nielsen.Com Daily Summary - 2026-06-19
@@ -97,7 +92,6 @@
 - [Collective Speed Is Not the Summation of Individual Speed](https://blog.jim-nielsen.com/2026/collective-speed-isnt-the-sum-of-individual-speed/)
 - [Hook It Up to the Machine](https://blog.jim-nielsen.com/2026/hook-it-up-to-the-machine/)
 
-
 ---
 
 # Bogdanthegeek.Github.Io Daily Summary - 2026-06-19
@@ -110,7 +104,6 @@
 - [MicroPPPID](https://bogdanthegeek.github.io/blog/projects/micropppid/)
 - [Pottery Is Great](https://bogdanthegeek.github.io/blog/thoughts/pottery-is-great/)
 - [About](https://bogdanthegeek.github.io/blog/about/)
-
 
 ---
 
@@ -127,7 +120,6 @@
 - [Making a 3D Modeler, in C, in a Week](https://danielchasehooper.com/posts/shapeup/)
 - [Good Ideas in Computer Science](https://danielchasehooper.com/posts/good-ideas-in-cs/)
 
-
 ---
 
 # Danielwirtz.Com Daily Summary - 2026-06-19
@@ -142,7 +134,6 @@
 - [Annual Review 2020](https://danielwirtz.com/blog/annual-review-2020)
 - [50 days of meditation](https://danielwirtz.com/blog/Reflections on 50 days of meditation)
 - [Favorite Books of 2019](https://danielwirtz.com/blog/favorite-books-2019)
-
 
 ---
 
@@ -159,7 +150,6 @@
 - [Rotation revisited: Shuffling more than three blocks, and other small notes](https://devblogs.microsoft.com/oldnewthing/20260608-00/?p=112407)
 - [The back cover of C++: The Programming Language also raises questions not answered by the front cover](https://devblogs.microsoft.com/oldnewthing/20260605-01/?p=112391)
 
-
 ---
 
 # Dynomight.Net Daily Summary - 2026-06-19
@@ -174,7 +164,6 @@
 - [Heritability of human life span is about 50% when heritability is redefined to be something different](https://dynomight.net/lifespan/)
 - [Why read novels?](https://dynomight.net/novels/)
 - [Good if make prior after data instead of before](https://dynomight.net/prior/)
-
 
 ---
 
@@ -191,7 +180,6 @@
 - [10Gb/s Ethernet: switching to a Broadcom SFP+ module](https://www.gilesthomas.com/2026/06/10g-ethernet-switching-to-broadcom-sfp-plus)
 - [Flax debugging: making a hash of things](https://www.gilesthomas.com/2026/06/hashing-jax-parameters)
 
-
 ---
 
 # Idiallo.Com Daily Summary - 2026-06-19
@@ -206,7 +194,6 @@
 - [How Many Tokens Did You Burn Today](https://idiallo.com/blog/how-many-tokens-did-you-burn-today)
 - [Amber Alert sends Spam URL?](https://idiallo.com/byte-size/amber-alert-with-spam-link)
 - [The commencement speech that shook the world](https://idiallo.com/blog/the-commencement-speech-that-shook-the-world)
-
 
 ---
 
@@ -223,7 +210,6 @@
 - [Someone At YouTube Needs Glasses](https://jayd.ml/2025/04/30/someone-at-youtube-needs-glasses.html)
 - [Arch Linux on Surface Book 1](https://jayd.ml/2025/04/15/arch-linux-on-surface.html)
 
-
 ---
 
 # Jeffgeerling.Com Daily Summary - 2026-06-19
@@ -238,7 +224,6 @@
 - [Bambu Lab is abusing the open source social contract](https://www.jeffgeerling.com/blog/2026/bambu-lab-abusing-open-source-social-contract/)
 - [HomePod mini feels like magic, but it's just good timing](https://www.jeffgeerling.com/blog/2026/homepod-mini-feels-like-magic--but-it-s-just-good-timing/)
 - [SBC Clusters are a terrible value, but they're fun anyway](https://www.jeffgeerling.com/blog/2026/deskpi-super4c-sbc-cluster/)
-
 
 ---
 
@@ -255,7 +240,6 @@
 - [Secret Management on NixOS with sops-nix](https://michael.stapelberg.ch/posts/2025-08-24-secret-management-with-sops-nix/)
 - [Development shells with Nix: four quick examples](https://michael.stapelberg.ch/posts/2025-07-27-dev-shells-with-nix-4-quick-examples/)
 
-
 ---
 
 # Mitchellh.Com Daily Summary - 2026-06-19
@@ -270,7 +254,6 @@
 - [Vibing a Non-Trivial Ghostty Feature](https://mitchellh.com/writing/non-trivial-vibing)
 - [Zig Builds Are Getting Faster](https://mitchellh.com/writing/zig-builds-getting-faster)
 - [Libghostty Is Coming](https://mitchellh.com/writing/libghostty-is-coming)
-
 
 ---
 
@@ -287,7 +270,6 @@
 - [Finland is a high-context society that loves defaults](https://rakhim.exotext.com/finland-is-a-high-context-society-that-loves-defaults)
 - [AI is impressive because we’ve failed at semantic web and personal computing](https://rakhim.exotext.com/ai-is-impressive-because-we-ve-failed-at-semantic-web-and-personal-computing)
 
-
 ---
 
 # Refactoringenglish.Com Daily Summary - 2026-06-19
@@ -302,7 +284,6 @@
 - [Reader Feedback about my Chapter List](https://refactoringenglish.com/blog/chapter-interest-results/)
 - [Underused Techniques for Effective Emails](https://refactoringenglish.com/excerpts/techniques-for-writing-emails/)
 - [How to Write Compelling Software Release Announcements](https://refactoringenglish.com/excerpts/release-announcements/)
-
 
 ---
 
@@ -319,7 +300,6 @@
 - [The just-say-no engineer was a ZIRP phenomenon](https://seangoedecke.com/the-just-say-no-engineer-was-a-zirp-phenomenon/)
 - [How I use LLMs as a staff engineer in 2026](https://seangoedecke.com/how-i-use-llms-in-2026/)
 
-
 ---
 
 # Tomrenner.Com Daily Summary - 2026-06-19
@@ -334,7 +314,6 @@
 - [Things that made me think: Enshittification, apathy, and discrimination](https://tomrenner.com/posts/ttmmt-1/)
 - [The sound of inevitability](https://tomrenner.com/posts/llm-inevitabilism/)
 - [Saying the quiet part out loud](https://tomrenner.com/posts/saying-the-quiet-part-out-loud/)
-
 
 ---
 

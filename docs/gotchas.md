@@ -1,0 +1,104 @@
+# gotchas — 已知问题、陷阱与"别踩"
+
+> 按"会不会让人踩坑"排序。新增条目请写清：现象 → 根因 → 如何验证 → 现状。
+
+## 1. 必须知道的三件事
+
+### G1. 92 个 `{blog}/crawler.py` 是**受保护的历史资产**
+* 现象：每个信源目录里都有一个 `crawler.py`，能独立跑，会写"本地当天"的 summary。
+* 风险：直接运行它会破坏 date 语义（写入的是机器当前日期，而不是你要回填的日期）；
+  删除它会让 `tests/test_registry_inventory.py` 失败。
+* 正确做法：用 `python feed.py --date YYYY-MM-DD`；`crawler.py` 只作为历史保留，
+  且已被排除在 lint 之外。
+
+### G2. `import blogfeeds` 不会自动注册 fetcher
+* 现象：`list_fetchers()` 在未导入 `blogfeeds.fetchers` 时返回空 dict。
+* 处理：`list_fetchers()`/`get_fetcher()` 内部会惰性调用 `ensure_fetchers_loaded()`。
+  自己写脚本时直接调用这两个函数即可，**不要**假设 `import blogfeeds` 已注册。
+
+### G3. `core.run()` 不能在已有事件循环里调用
+* 现象：`RuntimeError: asyncio.run() cannot be called from a running event loop`。
+* 原因：`run()` 是同步兼容包装，内部 `asyncio.run`。
+* 处理：在 async 上下文（pytest-asyncio、Jupyter、FastAPI）里改用 `await core.run_async(...)`。
+
+## 2. 数据与语义陷阱
+
+### G4. `--date` 只影响"写哪一天"，不会去抓历史
+`feed.py --date 2026-01-01` 抓的是**当前** Feed 内容，只是文件名与统计口径记为 `2026-01-01`。
+它不读取历史存档，也不是"回到那天"。真正的历史回填需要 P1 的 backfill 能力。
+
+### G5. 空 Feed 是成功，不是失败
+`FetchStatus.EMPTY` 属于 `SUCCESS_STATUSES`。如果看到某源"没有条目"却退出码 0，
+那是设计如此。判断"有没有抓到东西"请看 `report.entries_written` 或 summary 内容，
+不要看退出码。
+
+### G6. `strict_feed_validation=1`（默认）会把"能解析但损坏"的 Feed 判失败
+例如被 CDN 截断的 XML。若因此丢了有效源，可临时
+`BLOG_FEEDS_STRICT_FEED_VALIDATION=0`——此时状态降级为 `OK`，但
+`inspection.malformed=True` 仍会被记录。
+
+### G7. `index.json` 里 `latest_date` 与 `run_date` 是两个东西
+`run_date` 是**统计口径**（你请求的日期）；`latest_date` 是该信源**实际最新**的 summary 日期。
+不要用 `latest_date` 判断"今天有没有抓到"。
+
+### G8. 没有当天 summary 时 `combined_raw` 不会生成
+这是**保护行为**：避免用空内容覆盖历史产物。日志会有
+`WARNING combined.skipped reason=no_summaries`。
+
+### G9. 没有**任何**历史 summary 时 `index.json` 不会生成
+同一类保护。`index.json skipped: 仓库内没有历史 summary，拒绝用空数据覆盖`。
+
+### G10. `--deterministic` 会把 `generated_at` 钉死为 `{run_date}T00:00:00+08:00`
+它换来的是字节级可复现（CI 用它做 `cmp`）。想看真实生成时间就不要开它。
+
+## 3. 环境与工具
+
+### G11. `black`/`isort` 不要用
+格式化与导入排序由 `ruff format` / `ruff check --fix` 负责，两套工具会互相打架。
+
+### G12. mypy 的 `python_version` 是 3.10，但运行期下限是 3.9
+新版 mypy 已不支持 `python_version = "3.9"`。3.9 兼容性由 **pytest 在 3.9 实际运行**保证
+（`uv venv --python 3.9` 后 `pytest`），不是靠类型检查推断。
+因此：禁止使用 3.10+ 才有的**运行期**语法（`match`、`X | Y` 注解以外的运行期用法、
+`asyncio.timeout`、`tomllib`）。
+
+### G13. `requirements.txt` 是遗留文件
+依赖以 `pyproject.toml` + `uv.lock` 为准。改依赖必须 `uv lock` 并提交 `uv.lock`，
+否则 CI 的 `uv sync --frozen` 会失败。
+
+### G14. 覆盖率里 `cli.py` 是 0%
+CLI 通过**子进程**测试（真实退出码），coverage 不会跟踪子进程。这不是"没测"。
+
+### G15. `docs/` 不参与 ruff，Markdown 里的代码块也不格式化
+`extend-exclude` 里排除了 `docs` 与 `**/*.md`，避免重排历史文档正文。
+因此文档里的示例代码**不会被自动校验**，写进文档的代码请手动跑一遍。
+
+## 4. 安全
+
+### G16. 凭据只允许来自环境变量
+`BLOG_FEEDS_CLASH_API_SECRET` 等没有默认值。缺省时 `node_rotate` 会被**跳过**
+（不算失败），日志里不会出现任何凭据。`Secret` 类型的 `str/repr/format` 恒为 `***`。
+
+### G17. 公开仓库的历史里仍有旧凭据
+工作树干净，但 `git log` 历史含旧的 ClashX API secret。处置见
+`docs/SECURITY_MODEL.md` §4。**轮换比改写历史更紧急**。
+
+### G18. gitleaks 自定义规则与类型注解
+`.gitleaks.toml` 的 `api_secret` 规则**要求值带引号**，否则会命中
+`clash_api_secret: Optional[Secret]` 这类注解造成误报。改规则时请回归验证：
+基线仓库应报 3 处，当前仓库应为 0 处。
+
+## 5. 测试相关
+
+### G19. 测试不使用真实网络
+全部打到进程内 `127.0.0.1` 随机端口。`tests/conftest.py::FixtureServer` 提供
+valid / empty / truncated / atom / notafeed 五种 fixture。加新 fixture 时注意：
+**内容必须超过 200 字节**，否则会掩盖与字节长度相关的历史缺陷。
+
+### G20. `asyncio.run` 直接写在测试里，没有 pytest-asyncio
+为了减少依赖。写 async 测试时用 `asyncio.run(_coro())` 包裹。
+
+### G21. `pytest` 配置把 warning 变成 error
+`filterwarnings = ["error"]`。第三方库新增 warning 会导致测试失败——
+这是刻意的，便于及早发现资源泄漏（如 `Unclosed client session`）。
+如确需放行，请在 `pyproject.toml` 里精确忽略，不要全局关掉。
