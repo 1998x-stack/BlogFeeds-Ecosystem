@@ -144,10 +144,17 @@ class UrlPolicy:
         allow_private_networks: bool = False,
         max_url_length: int = 2048,
         resolver: Optional[Resolver] = None,
+        allowed_hosts: Iterable[str] = (),
     ) -> None:
         self.allow_private_networks = allow_private_networks
         self.max_url_length = max_url_length
         self._resolver = resolver or default_resolver
+        #: 精确放行的主机名集合（测试 fixture 用）。**只放行这些主机**，
+        #: 其余主机仍走完整生产策略——这比"整体放行私有网段"安全得多。
+        self.allowed_hosts = frozenset(h.strip().lower() for h in allowed_hosts)
+
+    def _host_is_allowed(self, host: str) -> bool:
+        return host.strip("[]").lower() in self.allowed_hosts
 
     # ── 静态检查（无 I/O）────────────────────────────────────
     def check_static(self, url: str) -> UrlTarget:
@@ -179,6 +186,7 @@ class UrlPolicy:
         literal = host.strip("[]")
         if (
             not self.allow_private_networks
+            and not self._host_is_allowed(host)
             and _looks_like_ip(literal)
             and not is_public_ip(literal)
         ):
@@ -212,7 +220,7 @@ class UrlPolicy:
         addresses = self._resolver(target.host)
         if not addresses:
             raise UrlPolicyError("unresolvable_host", target.host)
-        if self.allow_private_networks:
+        if self.allow_private_networks or self._host_is_allowed(target.host):
             return tuple(addresses)
         for address in addresses:
             if not is_public_ip(address):

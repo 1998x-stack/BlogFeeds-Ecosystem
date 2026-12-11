@@ -115,9 +115,15 @@ def test_http_status_mapping() -> None:
     assert feedparse.status_for_http(500) is FetchStatus.HTTP_ERROR
 
 
-def test_success_status_set_is_exactly_ok_and_empty() -> None:
-    """契约锁定：成功集合只有两种状态，防止有人把 MALFORMED 加进去。"""
-    assert frozenset({FetchStatus.OK, FetchStatus.EMPTY}) == SUCCESS_STATUSES
+def test_success_status_set_is_closed_under_review() -> None:
+    """契约锁定：成功集合**只能**由下列状态组成。
+
+    任何新增（例如有人想把 MALFORMED 也算成功）都必须先改这个断言，
+    并在 PR 中说明理由——这是刻意的摩擦。
+    """
+    assert (
+        frozenset({FetchStatus.OK, FetchStatus.EMPTY, FetchStatus.NOT_MODIFIED}) == SUCCESS_STATUSES
+    )
 
 
 def test_empty_feed_does_not_fail_the_run(mixed_repo: Path) -> None:

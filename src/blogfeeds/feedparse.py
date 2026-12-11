@@ -14,11 +14,12 @@
 
 from __future__ import annotations
 
-from typing import List, Optional, Tuple
+from typing import List, Mapping, Optional, Tuple
 
 import feedparser
 
 from .models import FeedEntry, FeedInspection, FetchStatus
+from .normalize import parse_datetime
 
 #: 参与状态判定的字段都来自这里，禁止在别处重复解析
 _MAX_SNIFF_BYTES = 512
@@ -52,7 +53,17 @@ def inspect(content: Optional[str], max_entries: int = 10) -> FeedInspection:
             break
         link = raw.get("link") or raw.get("id") or "#"
         title = raw.get("title") or "No Title"
-        entries.append(FeedEntry(title=str(title).strip(), link=str(link).strip()))
+        entries.append(
+            FeedEntry(
+                title=str(title).strip(),
+                link=str(link).strip(),
+                external_id=_first_str(_opt(raw, "id"), _opt(raw, "guid")),
+                author=_first_str(_opt(raw, "author"), _author_from_details(raw)),
+                published_at=parse_datetime(_opt(raw, "published"), _opt(raw, "published_parsed")),
+                updated_at=parse_datetime(_opt(raw, "updated"), _opt(raw, "updated_parsed")),
+                summary=_first_str(_opt(raw, "summary"), _opt(raw, "description")),
+            )
+        )
 
     # 判定"是不是 Feed"：解析器识别出版本号，或至少解析出了条目。
     # 仅有 HTML 错误页时两者都为空 -> NOT_A_FEED。
@@ -93,6 +104,39 @@ def classify(
     if not inspection.entries:
         return FetchStatus.EMPTY, inspection
     return FetchStatus.OK, inspection
+
+
+def _opt(raw: Mapping[str, object], key: str) -> Optional[str]:
+    """安全读取 feedparser 字段。
+
+    必须用 ``key in raw`` 判断存在性：feedparser 对 ``updated`` 缺失有一个
+    "临时映射到 published" 的兼容逻辑，会触发 ``DeprecationWarning``；
+    在 ``filterwarnings=error`` 的环境里这会直接抛异常并污染解析结果。
+    """
+    if key not in raw:
+        return None
+    value = raw[key]
+    return value if isinstance(value, str) else None
+
+
+def _first_str(*values: object) -> Optional[str]:
+    """返回第一个非空字符串（已 strip）。"""
+    for value in values:
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return None
+
+
+def _author_from_details(raw: Mapping[str, object]) -> Optional[str]:
+    """Atom 的 author 在 ``author_detail.name`` 里。"""
+    if "author_detail" not in raw:
+        return None
+    detail = raw["author_detail"]
+    if isinstance(detail, Mapping):
+        name = detail.get("name")
+        if isinstance(name, str) and name.strip():
+            return name.strip()
+    return None
 
 
 def _bozo_detail(parsed: object) -> str:

@@ -88,6 +88,8 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
+# acq_server.py 是 fixture 路由表，刻意平铺 if/elif，便于对照端点文档
+"tests/acq_server.py" = ["PLR0912", "PLR0915"]
 "tests/*" = ["PLR0915", "ARG001", "ARG002", "S101", "PLW0603"]
 # 复现探针刻意使用底层 os.path/显式 open，便于与被测代码保持"零共享实现"
 "scripts/*" = [
