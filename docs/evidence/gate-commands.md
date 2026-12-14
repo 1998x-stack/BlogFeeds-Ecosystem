@@ -5,9 +5,9 @@
 
 | 项 | 值 |
 |---|---|
-| 采集时间 (UTC) | 2026-12-11T10:02:11Z |
-| 分支 | p0.5/remove-clashx |
-| HEAD | `eaf22be9937f18480aeef16ff4fa193d51dcc69c` |
+| 采集时间 (UTC) | 2026-12-14T02:18:07Z |
+| 分支 | p2a/repository-governance |
+| HEAD | `8255a399344dcda573d675286b0035441d5ef9cc` |
 | 基线 | `811a86a5b405a0810f44086cf605667536e1c4d3` |
 | 工作树 | dirty |
 | 操作系统 | Darwin 27.3.0 arm64 |
@@ -38,7 +38,7 @@ $ ./.venv/bin/ruff format --check .
 ```
 
 ```text
-35 files already formatted
+65 files already formatted
 ```
 
 **exit code: 0**
@@ -50,7 +50,7 @@ $ ./.venv/bin/mypy
 ```
 
 ```text
-Success: no issues found in 20 source files
+Success: no issues found in 36 source files
 ```
 
 **exit code: 0**
@@ -64,9 +64,12 @@ $ ./.venv/bin/python -m pytest -q
 ```
 
 ```text
-........................................................................ [ 61%]
-..............................................                           [100%]
-118 passed in 22.55s
+........................................................................ [ 23%]
+........................................................................ [ 46%]
+........................................................................ [ 69%]
+........................................................................ [ 92%]
+......................                                                   [100%]
+310 passed in 55.32s
 ```
 
 **exit code: 0**
@@ -78,9 +81,12 @@ $ /tmp/bf39/bin/python -m pytest -q
 ```
 
 ```text
-........................................................................ [ 61%]
-..............................................                           [100%]
-118 passed in 22.59s
+........................................................................ [ 23%]
+........................................................................ [ 46%]
+........................................................................ [ 69%]
+........................................................................ [ 92%]
+......................                                                   [100%]
+310 passed in 55.92s
 ```
 
 **exit code: 0**
@@ -94,11 +100,11 @@ $ ./.venv/bin/python feed.py --help
 ```
 
 ```text
-usage: blogfeeds [-h] [--date YYYY-MM-DD] [--chain NAMES] [--build-raw]
-                 [--list-fetchers] [--list-sources] [--deterministic]
-                 [--log-level LEVEL] [--log-format FMT] [--version]
-
-BlogFeeds-Ecosystem —— 可插拔 RSS 聚合与每日摘要
+    runs             查看运行记录
+    articles         查看文章
+    stats            数据库统计
+    doctor           环境/配置/数据库自检
+    export           导出文章
 
 options:
   -h, --help         show this help message and exit
@@ -253,7 +259,7 @@ $ ./.venv/bin/python -m pytest tests/test_date_and_stats.py tests/test_idempoten
 
 ```text
 ............                                                             [100%]
-12 passed in 4.66s
+12 passed in 4.75s
 ```
 
 **exit code: 0**
@@ -266,7 +272,7 @@ $ ./.venv/bin/python -m pytest tests/test_cli_contract.py tests/test_feed_valida
 
 ```text
 ..........................................                               [100%]
-42 passed in 13.80s
+42 passed in 13.22s
 ```
 
 **exit code: 0**
@@ -278,25 +284,25 @@ $ ./.venv/bin/python scripts/mutation_check.py
 ```
 
 ```text
-      变异后: 1 error in 0.09s
-      恢复后: 1 passed in 0.60s
+      变异后: 1 error in 0.08s
+      恢复后: 1 passed in 0.58s
 D3   保存时忽略 run_date                   FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
       变异后: 1 failed in 0.57s
-      恢复后: 1 passed in 0.58s
+      恢复后: 1 passed in 0.56s
 D4   不校验 fetcher 链名称                  FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
-      变异后: 1 failed, 7 passed in 4.06s
-      恢复后: 8 passed in 4.04s
+      变异后: 1 failed, 7 passed in 4.04s
+      恢复后: 8 passed in 4.05s
 D8   统计最新一份 summary 而非请求日期            FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
-      变异后: 1 failed in 0.08s
-      恢复后: 1 passed in 0.07s
+      变异后: 1 failed in 0.07s
+      恢复后: 1 passed in 0.06s
 D9   确定性模式下仍用墙钟                       FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
-      变异后: 1 failed in 0.58s
-      恢复后: 1 passed in 0.57s
+      变异后: 1 failed in 0.57s
+      恢复后: 1 passed in 0.56s
 D5   损坏 Feed 仍算成功（忽略解析器告警）            FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
       变异后: 1 failed in 0.03s
       恢复后: 1 passed in 0.02s
 D6   HTTP 错误响应仍算成功（不看状态码）             FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
-      变异后: 1 failed in 0.58s
+      变异后: 1 failed in 0.57s
       恢复后: 1 passed in 0.57s
 D7   合法空 Feed 仍算失败                    FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
       变异后: 1 failed in 0.03s
@@ -316,8 +322,8 @@ $ gitleaks dir . --config .gitleaks.toml --redact --no-banner --exit-code 1
 ```
 
 ```text
-[90m6:03PM[0m [32mINF[0m [1mscanned ~1368226 bytes (1.37 MB) in 138ms[0m
-[90m6:03PM[0m [32mINF[0m [1mno leaks found[0m
+[90m10:20AM[0m [32mINF[0m [1mscanned ~2313646 bytes (2.31 MB) in 185ms[0m
+[90m10:20AM[0m [32mINF[0m [1mno leaks found[0m
 ```
 
 **exit code: 0**
@@ -329,8 +335,8 @@ $ ./.venv/bin/python -m pytest tests/test_secrets.py -q
 ```
 
 ```text
-.....                                                                    [100%]
-5 passed in 0.10s
+......                                                                   [100%]
+6 passed in 0.07s
 ```
 
 **exit code: 0**
@@ -347,7 +353,7 @@ $ ./.venv/bin/python -m pytest tests/test_registry_inventory.py -q
 
 ```text
 ..........                                                               [100%]
-10 passed in 0.03s
+10 passed in 0.02s
 ```
 
 **exit code: 0**
@@ -355,7 +361,18 @@ $ ./.venv/bin/python -m pytest tests/test_registry_inventory.py -q
 ### 历史数据清点
 
 ```bash
-$ bash -c echo "index.md: $(find . -maxdepth 2 -name index.md | wc -l | tr -d " ")"; echo "crawler.py: $(find . -maxdepth 2 -name crawler.py | wc -l | tr -d " ")"; echo "summary_*.md: $(find . -name "summary_*.md" | wc -l | tr -d " ")"; echo "combined_raw_*.md: $(ls combined_raw_*.md 2>/dev/null | wc -l | tr -d " ")"; echo "opml outlines: $(grep -c xmlUrl feeds.opml)"
+$ bash -c 
+  set -eu
+  # 路径不存在时 find 仍会输出 0 行（只是退出码非 0），显式挡一道避免"静默数成 0"
+  if [ ! -d legacy/sources ]; then
+    echo "legacy/sources 不存在（历史数据未归档？）"
+    exit 1
+  fi
+  echo "index.md: $(find legacy/sources -maxdepth 2 -name index.md | wc -l | tr -d " ")"
+  echo "crawler.py: $(find legacy/sources -maxdepth 2 -name crawler.py | wc -l | tr -d " ")"
+  echo "summary_*.md: $(find legacy/sources -name "summary_*.md" | wc -l | tr -d " ")"
+  echo "combined_raw_*.md: $(ls legacy/combined_raw_*.md 2>/dev/null | wc -l | tr -d " ")"
+  echo "opml outlines: $(grep -c xmlUrl legacy/feeds.opml)"
 ```
 
 ```text
@@ -383,31 +400,39 @@ $ bash -c
       exit 1
     fi
   }
-  cp index.json /tmp/p0-index-before.json
-  cp combined_raw_2026-06-19.md /tmp/p0-combined-before.md
-  BLOG_FEEDS_DETERMINISTIC=1 ./.venv/bin/python feed.py --build-raw --date 2026-06-19 >/dev/null
-  cp index.json /tmp/p0-index-1.json
-  cp combined_raw_2026-06-19.md /tmp/p0-combined-1.md
-  BLOG_FEEDS_DETERMINISTIC=1 ./.venv/bin/python feed.py --build-raw --date 2026-06-19 >/dev/null
-  assert_same /tmp/p0-index-1.json index.json "index.json 两次构建逐字节一致"
-  assert_same /tmp/p0-combined-1.md combined_raw_2026-06-19.md "combined 两次构建逐字节一致"
-  assert_same /tmp/p0-index-before.json index.json "与仓库中已提交版本一致（可复现）"
-  assert_same /tmp/p0-combined-before.md combined_raw_2026-06-19.md "combined 与已提交版本一致"
-  cp /tmp/p0-index-before.json index.json
-  cp /tmp/p0-combined-before.md combined_raw_2026-06-19.md
-  echo "已复原工作树"
+  # P2-A 起已提交的产物在 legacy/ 下，而 index/combined 生成器只扫描
+  # base_dir 下的 {folder}/Daily/summary_*.md，所以用一份临时工作区把
+  # legacy/sources/ 还原成"信源目录在根"的旧布局再构建 —— 构建目标始终是
+  # 临时目录，legacy/ 里的历史产物只读。
+  WORK=/tmp/p0-index-repro
+  rm -rf "$WORK"
+  mkdir -p "$WORK"
+  cp -a legacy/sources/. "$WORK/"
+  cp legacy/index.json /tmp/p0-index-before.json
+  cp legacy/combined_raw_2026-06-19.md /tmp/p0-combined-before.md
+  BLOG_FEEDS_DETERMINISTIC=1 BLOG_FEEDS_BASE_DIR="$WORK" ./.venv/bin/python feed.py --build-raw --date 2026-06-19 >/dev/null
+  cp "$WORK/index.json" /tmp/p0-index-1.json
+  cp "$WORK/combined_raw_2026-06-19.md" /tmp/p0-combined-1.md
+  BLOG_FEEDS_DETERMINISTIC=1 BLOG_FEEDS_BASE_DIR="$WORK" ./.venv/bin/python feed.py --build-raw --date 2026-06-19 >/dev/null
+  assert_same /tmp/p0-index-1.json "$WORK/index.json" "index.json 两次构建逐字节一致"
+  assert_same /tmp/p0-combined-1.md "$WORK/combined_raw_2026-06-19.md" "combined 两次构建逐字节一致"
+  assert_same /tmp/p0-index-before.json "$WORK/index.json" "与 legacy/ 中已提交版本一致（可复现）"
+  assert_same /tmp/p0-combined-before.md "$WORK/combined_raw_2026-06-19.md" "combined 与 legacy/ 中已提交版本一致"
+  cp /tmp/p0-index-before.json legacy/index.json
+  cp /tmp/p0-combined-before.md legacy/combined_raw_2026-06-19.md
+  echo "legacy/ 中已提交版本已复原"
 ```
 
 ```text
-2026-12-11T18:03:40+0800 INFO    combined.written date=2026-06-19 sources=21
-2026-12-11T18:03:40+0800 INFO    index.written date=2026-06-19 blogs=92 entries_on_date=208
-2026-12-11T18:03:40+0800 INFO    combined.written date=2026-06-19 sources=21
-2026-12-11T18:03:40+0800 INFO    index.written date=2026-06-19 blogs=92 entries_on_date=208
+2026-12-14T10:20:40+0800 INFO    combined.written date=2026-06-19 sources=21
+2026-12-14T10:20:40+0800 INFO    index.written date=2026-06-19 blogs=92 entries_on_date=208
+2026-12-14T10:20:40+0800 INFO    combined.written date=2026-06-19 sources=21
+2026-12-14T10:20:40+0800 INFO    index.written date=2026-06-19 blogs=92 entries_on_date=208
 OK  index.json 两次构建逐字节一致
 OK  combined 两次构建逐字节一致
-OK  与仓库中已提交版本一致（可复现）
-OK  combined 与已提交版本一致
-已复原工作树
+OK  与 legacy/ 中已提交版本一致（可复现）
+OK  combined 与 legacy/ 中已提交版本一致
+legacy/ 中已提交版本已复原
 ```
 
 **exit code: 0**
