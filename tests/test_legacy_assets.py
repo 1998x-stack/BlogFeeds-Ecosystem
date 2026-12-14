@@ -116,14 +116,15 @@ def test_legacy_crawler_code_is_not_referenced() -> None:
     只扫 ``src/`` 与 ``feed.py``：``tests/`` 里出现的 "crawler" 正是守卫本项删除的断言，
     把它们算作违规会让测试自相矛盾。
     """
-    hits = subprocess.run(
-        ["grep", "-rn", "--include=*.py", "-e", "crawler", "src/", "feed.py"],
+    proc = subprocess.run(
+        ["grep", "-rn", "-i", "--include=*.py", "-e", "crawler", "src/", "feed.py"],
         cwd=str(REPO_ROOT),
         capture_output=True,
         text=True,
-        check=False,
-    ).stdout
-    assert "crawler" not in hits.lower()
+        check=False,  # exit 1 = 无命中，不得当失败；exit 2 才是 grep 没跑起来
+    )
+    assert proc.returncode in (0, 1), f"grep 未能执行（rc={proc.returncode}）: {proc.stderr}"
+    assert "crawler" not in proc.stdout.lower()
 
 
 def _git(root: Path, *args: str) -> None:
