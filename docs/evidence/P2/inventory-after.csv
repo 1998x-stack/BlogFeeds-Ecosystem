@@ -1,0 +1,256 @@
+path,category,size_bytes,sha256,status,references,migration_target,recommended_action,reason
+.env.example,CONFIG,1878,ca926749042a828dd8cf010285c1330fd853ecc159db4adcc51c25c5ff6b671b,ACTIVE,38,,keep,被引用 38 次（import 或文本）
+.github/workflows/ci.yml,CI,6277,727de357d0b91bfb7356b4e2239531f2c8cd7838190413b2ffded35474fcef0d,ACTIVE,8,,keep,被引用 8 次（import 或文本）
+.gitignore,ROOT_FILE,1567,adf25c4daeed04f2248373f1a2c16268d6c3830d21f9ff6f75fe93d446d58d33,ACTIVE,32,,keep,被引用 32 次（import 或文本）
+.gitleaks.toml,CONFIG,2124,71cc706da96826be0c9e5d2cc82fa8902afb4fa649a31a427fbdc12fe07e607d,ACTIVE,29,,keep,被引用 29 次（import 或文本）
+README.md,DOC,7220,de0d1e85dd72e257ebdacdb35e15ecbec15ab644d55c49b65c9d5501e9adf181,ACTIVE,13,,keep,被引用 13 次（import 或文本）
+config/acquisition.yaml,CONFIG,888,8aa2711d5fb01772da0f1d31c9620094b39f84d72f3bf0e37f5581e46c7b09fa,ACTIVE,8,,keep,被引用 8 次（import 或文本）
+config/sources.yaml,CONFIG,16190,38f6acf906ae9f802b8d9b8c1412d6aa9b5ba26477d177a5d15740b77772bd58,ACTIVE,45,,keep,被引用 45 次（import 或文本）
+docs/ACQUISITION_SPEC.md,DOC,7360,800c74ebc1bbfdb6ee0fe1ccc4f2baad29f1dfa6cde550e5ea6e8ab95a3f01e1,ACTIVE,13,,keep,被引用 13 次（import 或文本）
+docs/AGENT_HANDOFF.md,DOC,9552,7d7671e872b78f5c3dd8f7092c4669e235dc386c40ca567f20420fa5d4554c19,ACTIVE,8,,keep,被引用 8 次（import 或文本）
+docs/ARCHITECTURE.md,DOC,10733,e31d8a823e7656b8541f6ddd61d3aecbaae3c99a53ccc9b28d83d5cb1e0e1da4,ACTIVE,17,,keep,被引用 17 次（import 或文本）
+docs/DATA_MODEL.md,DOC,11627,078ac0ead9a7ee112e6aae5be93eb73b01220e920f452386f48fca7c52cc2674,ACTIVE,21,,keep,被引用 21 次（import 或文本）
+docs/DEVELOPMENT.md,DOC,7253,9c2771c8cc733b9a72f820f9b08b56abe9c66162685dc748bcef752ea416386d,ACTIVE,9,,keep,被引用 9 次（import 或文本）
+docs/PRD.md,DOC,4370,58a23d243099c7a7d44532d242bf457dc5e753822c813e8798a21086472c0037,ACTIVE,4,,keep,被引用 4 次（import 或文本）
+docs/ROADMAP.md,DOC,3678,0a06f5174c3e21b5dbc3d10f858204bdbdcbf3ffafe7052cb86ee40ddeb4e4f4,ACTIVE,8,,keep,被引用 8 次（import 或文本）
+docs/SECURITY.md,DOC,8173,fba49579bde6831319efaf4c9c366ea4f04d3b350dd374e21bc9e32d16475768,ACTIVE,10,,keep,被引用 10 次（import 或文本）
+docs/adr/ADR-001-remove-clashx.md,DOC,4417,1a6ec4e0358b6fdc57104a93b5370440ee0827eff7089e03e8088c81bb1ba2d6,ACTIVE,16,,keep,被引用 16 次（import 或文本）
+docs/adr/ADR-002-async-http-client.md,DOC,3566,d75730c0e5db8f0ee0a8939acfa0207358c38bb6eb146fc545808959bcc9323b,UNKNOWN,0,,manual_review,无引用、非 legacy、非空文件，需人工判定（禁止自动删除）
+docs/adr/ADR-003-sqlite-persistence.md,DOC,3936,f63ede974a8f789f50f5ddaeb625e6b5c6740edcc1f0eb9676673c197c0d7432,UNKNOWN,0,,manual_review,无引用、非 legacy、非空文件，需人工判定（禁止自动删除）
+docs/archive/AI_ERA_TOOLCHAIN.md,DOC,6663,20afd3c97f09d7c8f06da2ff6902682dd0cc261ec6483a3b28250eebdb865c55,UNKNOWN,0,,manual_review,无引用、非 legacy、非空文件，需人工判定（禁止自动删除）
+docs/archive/ARCHITECTURE_DESIGN.md,DOC,4835,7391a7437c89492e4184d7b55109eedc223cd6b49449128e231404f5f9d06258,ACTIVE,1,,keep,被引用 1 次（import 或文本）
+docs/archive/BlogFeeds-系统分析报告.md,DOC,10778,1743f4f63743d5f3dc119f933aa48dc150a1e70caf4b0186206dae7ba6576017,UNKNOWN,0,,manual_review,无引用、非 legacy、非空文件，需人工判定（禁止自动删除）
+docs/archive/RSS_CRAWLER_SCHEMA.md,DOC,3575,4f385fce3491def766b8bde5222fe7b69110572f98b08553eea3a050d4bdcd44,ACTIVE,1,,keep,被引用 1 次（import 或文本）
+docs/archive/USER-GUIDE.md,DOC,5161,8c35482777633298e53692a2ffa0a4adf292c8fe8e99ed29ebaba6aa729020ce,ACTIVE,1,,keep,被引用 1 次（import 或文本）
+docs/archive/开发记录_2026-06-19.md,DOC,8860,e71d204fc13e5c73d22435b1c10679a34065952857a471554a600d0d3267b360,ACTIVE,1,,keep,被引用 1 次（import 或文本）
+docs/evidence/P2/crawler-removal.json,EVALUATION,17678,d80121a8422018fba62fd7b26e93db124da42e1a7596d6ff51774660909d9097,ACTIVE,12,,keep,被引用 12 次（import 或文本）
+docs/evidence/baseline-repro.md,EVALUATION,1918,2b4d5c2e4025c4c3613c1d2d2684bc6307f28b9ebeb42b9063be98f2473ab9c6,ACTIVE,2,,keep,被引用 2 次（import 或文本）
+docs/evidence/baseline.md,EVALUATION,1815,4fb8207fb9d2e89679c27b742eb3fb64657de6f0fba0bae4409b267dcbaa6c9f,UNKNOWN,0,,manual_review,无引用、非 legacy、非空文件，需人工判定（禁止自动删除）
+docs/evidence/benchmark-results.json,EVALUATION,5188,34861a708c06f14685a469d67abdc5282fa7cfaf242109d4d1a1e7dcb5596e6a,ACTIVE,6,,keep,被引用 6 次（import 或文本）
+docs/evidence/fixed-repro.md,EVALUATION,1436,967bcf9e33e98e6f21a38c23c30f7c8275f454e77c1dfb54c83c523360b7ec2f,ACTIVE,1,,keep,被引用 1 次（import 或文本）
+docs/evidence/gate-commands.md,EVALUATION,13804,235db7f686be18bb8f50ffec2175d08a0df813d83cf570032c4b3b708d91895c,ACTIVE,8,,keep,被引用 8 次（import 或文本）
+docs/evidence/live-source-audit.json,EVALUATION,30695,bb91d659ccebaa30547eb1b5a1e1013cdaf2cb78d5ee5f2bc602edebb594bf1e,ACTIVE,9,,keep,被引用 9 次（import 或文本）
+docs/evidence/live-source-audit.md,EVALUATION,1568,06c90546d542941d71ea23dc56003dc30eb2d34abba41d6b8178431b9eaef292,UNKNOWN,0,,manual_review,无引用、非 legacy、非空文件，需人工判定（禁止自动删除）
+docs/evidence/mutation-check.md,EVALUATION,2255,bcc10c9125b575a24ad05446bdae9497bff97303a4453a5aaa587004711e0df8,ACTIVE,3,,keep,被引用 3 次（import 或文本）
+docs/evidence/regression-results.md,EVALUATION,11212,34194896acbdeb1e5307c05b2ba320f0d572ba87bdd71fee5dd12d8ad852966d,ACTIVE,7,,keep,被引用 7 次（import 或文本）
+docs/evidence/security-audit.md,EVALUATION,2171,e8406201f09798362594d6ab93a95241e7516d9020e557e03978f3290f2b12a9,ACTIVE,2,,keep,被引用 2 次（import 或文本）
+docs/gotchas.md,DOC,9468,45cf226d0c2bf74d4a722bbe7a8ae730979ea30ed4d35079d963c2ec95a8a760,ACTIVE,12,,keep,被引用 12 次（import 或文本）
+docs/phases/P0.5.md,DOC,4358,acbd5bdd225b8fefe9799963943f52d64fe997d330d7a2e4cc9f3837dac7ead6,ACTIVE,5,,keep,被引用 5 次（import 或文本）
+docs/phases/P0.md,DOC,8993,f59aee6afa5909883c56bc4d438ba9e0ad27ab4bc793ba21a4ee6983b451d65d,ACTIVE,7,,keep,被引用 7 次（import 或文本）
+docs/phases/P1.md,DOC,9238,960e6680f7d63bd5f586c59cd921d5df675b3d23f4a745eff7d14198f8d85137,ACTIVE,6,,keep,被引用 6 次（import 或文本）
+docs/pr/PR-1-security.md,DOC,4405,1280c64328d2fa7b09b5ff75c6fcea92747bc6615b989798fe34d42a31e2feb7,ACTIVE,1,,keep,被引用 1 次（import 或文本）
+docs/pr/PR-2-baseline.md,DOC,6964,277855eedc99c9af12af2bc515c7ebca7971ee481cda2c7a222e27bc86be0d09,UNKNOWN,0,,manual_review,无引用、非 legacy、非空文件，需人工判定（禁止自动删除）
+docs/pr/PR-3-contracts.md,DOC,6020,011e99ff5acabbcf478a7ad92d625ed97aeb0760cf03054d9116dabdaab79fde,UNKNOWN,0,,manual_review,无引用、非 legacy、非空文件，需人工判定（禁止自动删除）
+docs/pr/PR-4-ci-docs.md,DOC,6426,f958b538cc14b177e4bea825a42dc0c4865368ae42e65ff230f52cc87945192b,UNKNOWN,0,,manual_review,无引用、非 legacy、非空文件，需人工判定（禁止自动删除）
+docs/pr/PR-A.md,DOC,3245,11e315368eeca099ad4fcc97255286fe8e4bfbc29f433b2bc61f4fd58d9e332e,ACTIVE,1,,keep,被引用 1 次（import 或文本）
+docs/pr/PR-B.md,DOC,3902,3e155b595712fc2a08dae42231b4eadd9a65b95f0138641db0afd8c5a97b1701,UNKNOWN,0,,manual_review,无引用、非 legacy、非空文件，需人工判定（禁止自动删除）
+docs/pr/PR-C.md,DOC,3277,05151751c0bf6b5d21312591055661ca641e8ca006fa5b19f43ecaec96f0f848,UNKNOWN,0,,manual_review,无引用、非 legacy、非空文件，需人工判定（禁止自动删除）
+docs/pr/PR-D.md,DOC,3856,8378f68901433e483196b25ca34eefc390670fef46ceb7c98d3f4d489cef561e,UNKNOWN,0,,manual_review,无引用、非 legacy、非空文件，需人工判定（禁止自动删除）
+docs/pr/PR-P05.md,DOC,3405,e6c883f45dccdbaac92f45089c5b070a9b236b272e156c1241cd6ab900d66daf,UNKNOWN,0,,manual_review,无引用、非 legacy、非空文件，需人工判定（禁止自动删除）
+docs/rasks-p2-p3.prompt,DOC,55524,63b3bf64fa47221ce764284ff37756138afebe3833a7c97ac0a57cf3266473ca,ACTIVE,4,,keep,被引用 4 次（import 或文本）
+docs/superpowers/plans/2026-12-11-p2a-repository-governance.md,DOC,22608,37f64f91e06d8a3b81ffee71a76e81142420f38bc7559e0290888e0f05dcc7a0,UNKNOWN,0,,manual_review,无引用、非 legacy、非空文件，需人工判定（禁止自动删除）
+docs/superpowers/plans/2026-12-11-p2b-knowledge-foundation.md,DOC,22720,9ba814c85d6db16fba5fb830fcfc79b80b53b6ac67253acc1e060cefa465ba7e,UNKNOWN,0,,manual_review,无引用、非 legacy、非空文件，需人工判定（禁止自动删除）
+docs/superpowers/plans/2026-12-11-p2c-retrieval-reliability.md,DOC,24911,bb6af92e5f415f1dad99e108b5ebc38f21d7bb6cb47a6f6efca90890c2649895,UNKNOWN,0,,manual_review,无引用、非 legacy、非空文件，需人工判定（禁止自动删除）
+docs/superpowers/plans/2026-12-11-p3a-llm-foundation.md,DOC,16456,44beb096bccc5eaa51fbdff16499da11baba514c44231c02a7ee1fb8b1b905bf,UNKNOWN,0,,manual_review,无引用、非 legacy、非空文件，需人工判定（禁止自动删除）
+docs/superpowers/plans/2026-12-11-p3b-intelligence-pipeline.md,DOC,23144,c4cb2a8610739069f867e293084e6255f645a93aff452dae10c0d2f81f4a4045,UNKNOWN,0,,manual_review,无引用、非 legacy、非空文件，需人工判定（禁止自动删除）
+docs/superpowers/plans/2026-12-11-p3c-application-api.md,DOC,16024,6720941559c56e85d7f6e75b00ff5c45f12b0769797cb9f824742510c2158110,UNKNOWN,0,,manual_review,无引用、非 legacy、非空文件，需人工判定（禁止自动删除）
+docs/superpowers/plans/2026-12-11-p3d-web-workspace.md,DOC,21480,ddb128b6337895bb3bd2db5dd207b38c0a6c6b004708db0a2353663763b460d2,UNKNOWN,0,,manual_review,无引用、非 legacy、非空文件，需人工判定（禁止自动删除）
+docs/superpowers/plans/README.md,DOC,2306,32abdbfa93c01ddc66a06aa5a8861b4a106cce92b517a1035af442184b2046a2,ACTIVE,2,,keep,被引用 2 次（import 或文本）
+docs/superpowers/specs/2026-12-11-p0-engineering-foundation-design.md,DOC,5628,3778e6138e68545de15457aea452aef436bce071cb2cb8f284caf3ffc2386b65,ACTIVE,1,,keep,被引用 1 次（import 或文本）
+docs/superpowers/specs/2026-12-11-p2-p3-design.md,DOC,21281,fc7cb1d4edd13d14677700f1473b85307e7667fafb9143d00525a9bcb113864b,ACTIVE,11,,keep,被引用 11 次（import 或文本）
+feed.py,ROOT_FILE,1067,6d828a58a41b98687b0c8937c640863f324e2f1b66e8ac266a7ebbb0c9b2ec23,ACTIVE,208,,keep,被引用 208 次（import 或文本）
+legacy/MANIFEST.json,LEGACY_DATA,22811,8066b7b0cc12e9df564fdabf420177c328cea0b87bb3f85a90fb6eba6baea9e5,LEGACY,13,legacy/sources/,archive,位于 legacy/ 归档目录，只读保留
+legacy/combined_raw_2026-06-19.md,LEGACY_DATA,22445,c067f8629875580bb5eb4d8e66ed68095797cc5f5056f71e44f5704172b9f7ec,LEGACY,4,legacy/sources/,archive,位于 legacy/ 归档目录，只读保留
+legacy/feeds.opml,LEGACY_DATA,13905,64e3b66decd3d39d876f1b944d18c5a0a8c7febf82cd0c554ba68044ea8278e1,LEGACY,3,legacy/sources/,archive,位于 legacy/ 归档目录，只读保留
+legacy/index.json,LEGACY_DATA,16790,b113c80c2464cfa811b9a1ce17c01fd2b61bac44513464bb44d11e06a421bbe3,LEGACY,5,legacy/sources/,archive,位于 legacy/ 归档目录，只读保留
+legacy/index.json.bak-2026-06-19,LEGACY_DATA,14202,08f237ba49f69d0773edc5eb3a000c0783a7e67c2126e8823069a32f55aac6a1,LEGACY,1,legacy/sources/,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/abortretry.fail/Daily/summary_2026-06-19.md,LEGACY_DATA,902,12464428592ed0f9744115973665b98b84896e5f9d4abdccccba4571caafef45,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/abortretry.fail/index.md,LEGACY_DATA,106,4a5de8cff92d305f4a3b6b228d9ed75a382601290e814ffaced173d6e8a6f4a1,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/anildash.com/Daily/summary_2026-06-19.md,LEGACY_DATA,896,0530cb13529ebec233e1382dfe7e0515922c0444bc9728e3d7da0a3e19411c21,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/anildash.com/index.md,LEGACY_DATA,97,eee40e546dfd459ad182dd34768ce5d51e9e119a8a5d653c2abff7a2f707d45e,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/antirez.com/index.md,LEGACY_DATA,88,26e57c75714d7b58da0d4e5c9b3dea9cb28515de19414597d8199aa3a7b0f592,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/aresluna.org/Daily/summary_2026-06-19.md,LEGACY_DATA,749,77f9ab65f2f69d1772ab724d41708e22693406b63e851c8cccb3043ad7025962,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/aresluna.org/index.md,LEGACY_DATA,97,2419083db6f98d7b12327d8c050a728c568745664dab9440df57f0b644a3fa0d,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/beej.us/Daily/summary_2026-06-19.md,LEGACY_DATA,785,ba42f78c95c87750b07d2c81d39acf9c9effa20eca769d16a2ca1e45284d6194,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/beej.us/index.md,LEGACY_DATA,86,27797cb8d4e6febaeca5cb696396c4613a7efb86344892945be895955fe4b442,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/bernsteinbear.com/Daily/summary_2026-06-19.md,LEGACY_DATA,997,c00712e15fbf75ddccbecf0d9c8447673d30ed67fad487e4542682a576f5d36b,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/bernsteinbear.com/index.md,LEGACY_DATA,112,5331ebd6a74c8a783f473d9dcc10a68a7c8bb31c3f9a5da8fc2c29c408316e6d,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/berthub.eu/index.md,LEGACY_DATA,101,18b30b0ae678ac8c991fa374e8532ad4998f75e2eeb4bec3e5d60cd1d899998b,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/blog.jim-nielsen.com/Daily/summary_2026-06-19.md,LEGACY_DATA,1140,50b93d7dc1ff122d7ae8b9e802e8fb2352493f9d0ff68e54f504547f2b971507,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/blog.jim-nielsen.com/index.md,LEGACY_DATA,121,84534047dfc70d9f5d08face097873e09f18b4644c9489e16bd355dde263b972,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/blog.pixelmelt.dev/index.md,LEGACY_DATA,111,92b52ec40d8a18ce2cca36ea277a5c10e710e0610d5c67b2ed3b3db40b090b67,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/bogdanthegeek.github.io/Daily/summary_2026-06-19.md,LEGACY_DATA,734,3f67a72c2beac3e50bc9ed97a2ddbbe2ef9aebbb34a139e8e4d6a64266e05df1,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/bogdanthegeek.github.io/index.md,LEGACY_DATA,136,fd4f451a367ce5b98dbb09a1dfbbe417683769b17387c3d9dcae0ebed4392598,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/borretti.me/index.md,LEGACY_DATA,94,4e626ac5674ab7fe084d228253b6e21cd062b8c579b58da33221a3ac4dd9d046,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/brutecat.com/index.md,LEGACY_DATA,96,29a79927e475f34baa252c800d2710735cd24dfc0d64d1b0d812693f8fe7ea5d,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/buttondown.com_hillelwayne/index.md,LEGACY_DATA,134,903155a33c5d51c99f65ceab4e835be055177127d8705052a948ce96154e1f49,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/chadnauseam.com/index.md,LEGACY_DATA,105,14393210d26587b58a1de6e39eee87331be6e246cea95e8b477c294ec4a802b5,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/chiark.greenend.org.uk_~sgtatham/index.md,LEGACY_DATA,171,9935f672cc59d9dffa8a6c36b9fc65acd2a1e6636f608bffac54028b582c5186,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/computer.rip/index.md,LEGACY_DATA,96,4717a11085723ed3dbb687b2538fccc341cd68af1fe2185d2ea91fe04c20c9c5,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/construction-physics.com/index.md,LEGACY_DATA,133,040ea2bd2adacf6a8f439fb7bf3ece54260c83381975a25eb1e2e05974939e03,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/danielchasehooper.com/Daily/summary_2026-06-19.md,LEGACY_DATA,1058,acdce781a555079854238082244295bd34194861654e0fa6b1096cfa4ec01d5c,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/danielchasehooper.com/index.md,LEGACY_DATA,124,1e3b1b44cb5cf35eefdc827e673d770a50c22141636307b8681c11fd1bff81ac,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/danieldelaney.net/index.md,LEGACY_DATA,108,68946351c6ab735e4195ec794cd4d2adee00f30a3ece455706e47cb1a86afe30,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/danielwirtz.com/Daily/summary_2026-06-19.md,LEGACY_DATA,988,9108ebabeaeb23f2671888f5732dc92a1f973bf8e0e66d17467f6dccdf3f53b6,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/danielwirtz.com/index.md,LEGACY_DATA,105,9ce1dab3723813df862418d593a4c37ae4feca8c4e5c361053ddccc6fec21a99,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/daringfireball.net/index.md,LEGACY_DATA,117,0c3e5cb57331fcd9901fc0cf1fb45b111e89db8eb5cf851e098f08c1215bb5f4,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/derekthompson.org/index.md,LEGACY_DATA,133,7ce0b689656f3da6c873f4d183fcccf63318f9652f8459e28ab5e273c290c3ac,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/devblogs.microsoft.com_oldnewthing/Daily/summary_2026-06-19.md,LEGACY_DATA,1503,c8375c583207daa6dc920ac2f13d0402a7110a85a4bb209d2401d1453c7389fa,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/devblogs.microsoft.com_oldnewthing/index.md,LEGACY_DATA,159,10f690a8202007e9baa5f9943f781dda202f5a9bb9f7a5680449844098e760b0,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/dfarq.homeip.net/index.md,LEGACY_DATA,106,a10f2af9b2288a3f1be9de80e7943d7e5e647591762bf5f9d70cbc6eaa85df73,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/downtowndougbrown.com/index.md,LEGACY_DATA,125,aeec0ad58d497f6f4263e75e167c89d88a298c8b55a57878c8ca15cb1b231de8,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/dwarkesh.com/index.md,LEGACY_DATA,102,efd2a8f0774a93a448b3994142ebf77ee6432d2f5fd1f4ada71ded24c1d46f64,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/dynomight.net/Daily/summary_2026-06-19.md,LEGACY_DATA,840,ea3d7c0f2bb3c9dfe326eed35254b229cc815916751884aac4edca718f2683de,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/dynomight.net/index.md,LEGACY_DATA,100,df735126d6de1c1078818a5812e6fb9258673ec7c1db75cee07e4ceb5e68df28,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/eli.thegreenplace.net/index.md,LEGACY_DATA,134,7e37e885ca74f3a4e2d65e5dd0b46c76cec1465328015d59d4e39ff01fa4ae5a,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/entropicthoughts.com/index.md,LEGACY_DATA,121,3c982b8de9448008bd4b025e929fd67b6fa672e6cb43a256e0374d3e0cd2f9a6,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/ericmigi.com/index.md,LEGACY_DATA,96,3270959f50d5ec870610879c8c65e238f1630aa64ddac2a907a8265667cd97dc,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/evanhahn.com/index.md,LEGACY_DATA,97,e5dc059873ce8ff6c6f551067591df073eef27b2d78d979ec88dd40ddc3d08b0,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/experimental-history.com/index.md,LEGACY_DATA,133,ca03ccc3de684b88a0aeb50c03f7019b36d570f150581050f1c3ec233a61cfe5,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/fabiensanglard.net/index.md,LEGACY_DATA,114,3a5b992904fd9d0c48efc06ea058a1bba683d4af27dc77dd08e1826cbdad91ba,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/filfre.net/index.md,LEGACY_DATA,92,28bd59aff7a64cdaa689bd732041e592a2e9cbb658f5573bb80656be247933a7,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/garymarcus.substack.com/index.md,LEGACY_DATA,126,e6a34a6e4802ccc65f0efa2c32fcf430301e893f8d042d4a29d03ebb8a1ac12d,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/geoffreylitt.com/index.md,LEGACY_DATA,113,1a7bd9e1ba7148f32347b9e01f9f44488872a5d0a551bfca994cc87fd0b64232,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/geohot.github.io/index.md,LEGACY_DATA,114,c81d9533fda3ee23ecec2906bb53cd5512bc7db77ee86b9438e45e3e9c56f69d,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/gilesthomas.com/Daily/summary_2026-06-19.md,LEGACY_DATA,1231,3055b7ddb74b318e0e6b14ee457d0f7ba4bb3cb35e24bab5160cc46ecb403499,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/gilesthomas.com/index.md,LEGACY_DATA,110,72c1543414723ac767ff5740a35f4dfef8651ffa507be393281e4491c32b17c6,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/grantslatton.com/index.md,LEGACY_DATA,108,a9838c445c8981eaf24ffc6831ca50aec306bc6d5f81ea383f1eab482a3c59fb,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/gwern.net/index.md,LEGACY_DATA,93,920547470c04e4e2b322d1c7e6c3a5b5a9b650e00a44bf905013172fc2704dc4,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/herman.bearblog.dev/index.md,LEGACY_DATA,115,bb52324d656f159c3d3ac55083a3a9cc94343b2785e51bc2d5f17f923e0f4466,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/hey.paris/index.md,LEGACY_DATA,89,3f2963d2d5c5b6dcde96fcdea0e7e1157a58631222e614708247d14ea5356652,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/hugotunius.se/index.md,LEGACY_DATA,100,79bcdf5f52a464a5ea5fad954e08b7872b46a3631f629810acf55d1b94ea572d,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/idiallo.com/Daily/summary_2026-06-19.md,LEGACY_DATA,1002,f64d3de2bd98447e81f66da3a25b8e1a81c908026aa8e814a1e61ab24da0a097,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/idiallo.com/index.md,LEGACY_DATA,94,3efa6fc3cbbaf462c618eb4ba2377d49feaadac401dfe7bab339a5975ec119a2,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/it-notes.dragas.net/index.md,LEGACY_DATA,115,0b130e8cf41545f8f71907fe7b49ae226276cf3caf7647e36c23e9e0b2e045e2,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/jayd.ml/Daily/summary_2026-06-19.md,LEGACY_DATA,1120,53b0939a84f6c0967e1f27a4cbb257c34b701b6e2af01cc24a2509ca4f6eff18,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/jayd.ml/index.md,LEGACY_DATA,82,ec7f931c8a221176baf2424f0ac7fadb44ba3f6e7fa5d25708c3dbdc210bd39b,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/jeffgeerling.com/Daily/summary_2026-06-19.md,LEGACY_DATA,1404,9c75364e421e95257d45151e237420ae060cc75c14888f1c2e93da35332312d1,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/jeffgeerling.com/index.md,LEGACY_DATA,113,632baca75c3969a71a37cd5f32dd1b086a90bb73c250a7f066872289ecd885b1,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/joanwestenberg.com/index.md,LEGACY_DATA,110,e1486e4b44eb1136021452b6062e2c8be7cbdad094b654e460fedd46ffd1fc11,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/johndcook.com/index.md,LEGACY_DATA,106,767a3c7351f5031a4e0b7ccaf646a39b46218a49a7ed97dd0a19b42ac24bf11d,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/jyn.dev/index.md,LEGACY_DATA,82,9a9aa66eb1b3cdc42c4a44c0df6d0402aa6e3ada8d1bb662e17bb9e85df069d4,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/keygen.sh/index.md,LEGACY_DATA,93,d790382813a0f697f1c78dacfa31d4bc5fabb4e3f79f75884772df6be3211539,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/krebsonsecurity.com/index.md,LEGACY_DATA,115,84d4fc11aaeda544595bdd16fef7200c64325dfc65e37c22132a60cb511f298a,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/lcamtuf.substack.com/index.md,LEGACY_DATA,117,198ae522cb50700aba128c06d19e3907975fb49e6ec72a9e226f9cf72710ef56,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/lucumr.pocoo.org/index.md,LEGACY_DATA,110,456942cc79ab6d36e1743562af88d38f0f15c73539af3084d7eb06db65141eaf,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/martinalderson.com/index.md,LEGACY_DATA,115,28697693fcd0b53685971b2c559d4a8c467dd7eda4e7b78a1f167aabd85df68b,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/matduggan.com/index.md,LEGACY_DATA,96,bd7bb9fce741b21c6684f86ddd599ea93fe776802966655a742bfc20ea73605f,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/matklad.github.io/index.md,LEGACY_DATA,112,ed6b0c8d8517f901d88e06dc859c42a59762bfbd0129d9f44cdeacc2c58e5564,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/maurycyz.com/index.md,LEGACY_DATA,98,b517944653fd3a97926a00d4cae0e332c7c0949dad7b2c53a965be26eed220b9,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/micahflee.com/index.md,LEGACY_DATA,97,e1763907ea875bc3c15aaf4d5769f202c58c8923252960b822b63d2cef91b0bc,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/michael.stapelberg.ch/Daily/summary_2026-06-19.md,LEGACY_DATA,1333,6e7081035ca61fe61f13b026697670932d8694b4eaa6d058e05622771fde9325,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/michael.stapelberg.ch/index.md,LEGACY_DATA,124,61e59410093b458ce62d0120c125b7a5b571c7d403bf185ab09ad25c22f620cc,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/miguelgrinberg.com/index.md,LEGACY_DATA,116,5e8bda48e882269aa8770f23218859685418af54e64566b2fccd434230180441,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/minimaxir.com/index.md,LEGACY_DATA,101,1b28d10ac37a0b20663b4fd34e6ba2191fd7ee0be75be8a9289fec67413f6832,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/mitchellh.com/Daily/summary_2026-06-19.md,LEGACY_DATA,947,d4be5532ba6e5584a4da1484ac3e1ce7a203a02a4e06394007ac1f7d39c51838,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/mitchellh.com/index.md,LEGACY_DATA,100,8ba79ac18d982298e43fa7c679990b871f034f5a2db3bc9163ca95b2e4e4f3ef,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/mjg59.dreamwidth.org/index.md,LEGACY_DATA,121,227ea6bde39773962ad83a2d33c826a4b96d2fe9a1feb21f0151e475df68360e,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/nesbitt.io/index.md,LEGACY_DATA,91,85209b052ffb32997b15010524b1b813aeed56ea4bf7c9a18918a32819c4c01d,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/oldvcr.blogspot.com/index.md,LEGACY_DATA,129,a5df87f3a97eea74ea91d59f162928b447ed001392649db1cb02596e4a1998e9,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/overreacted.io/index.md,LEGACY_DATA,102,f49154234c3823b454601649822e49dd5d7b6582ef471dd35a4a05ff863440e5,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/paulgraham.com/index.md,LEGACY_DATA,118,5c9ef38123ca4da6950594a975b428c1562bb72e19001060f483e33f3c750f66,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/philiplaine.com/index.md,LEGACY_DATA,107,2d4242bc0e0b26aa56e6f1b1abb9ae9b7a3db94bb7f71792e6ab3a1ad8d6245b,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/pluralistic.net/index.md,LEGACY_DATA,103,56eb62066491228408d8f0c1033b8b41f8ba4bf2ed51183c1f5171f0a507afeb,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/rachelbythebay.com/index.md,LEGACY_DATA,117,ad4592e24ec9e4bd5e68f9fd96c231e8550731c93afa67383464b7205f378334,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/rakhim.exotext.com/Daily/summary_2026-06-19.md,LEGACY_DATA,1280,8d1b83103cb2f415a4cb256e7ca8d4a7de186bebcf8e8d707935af940beb241e,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/rakhim.exotext.com/index.md,LEGACY_DATA,114,533c31cbaabb8667e1d1d57b97ff509dc913611e42db62fec48bd2bdc0f979b1,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/refactoringenglish.com/Daily/summary_2026-06-19.md,LEGACY_DATA,1193,3b43d3f00e57012d8629c8bfd163e62e1dae58c376c06419ba7208ee9cb53fe1,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/refactoringenglish.com/index.md,LEGACY_DATA,128,75851c970e3bca238f52ce41e8ea6d4b7ff1a094a0e11071f2d7acf66ebc494a,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/righto.com/index.md,LEGACY_DATA,106,1958945254ea72534d9a8b5b98884f5b093d11732b1fbf696e9461da54474b07,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/seangoedecke.com/Daily/summary_2026-06-19.md,LEGACY_DATA,1031,4ba492c732828d03e255c9dabb8e80de29faf5a313d6f51cef510290db223c52,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/seangoedecke.com/index.md,LEGACY_DATA,112,8a44d92393b51be5292e660aa24eb2264eb35fa60094b667dec44e6f3926edd5,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/shkspr.mobi/index.md,LEGACY_DATA,96,e060c54c1bf30b47a2249c23de590329d402f683f525b0ccbc4b75bb15baf853,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/simone.org/index.md,LEGACY_DATA,88,611b8bf24d0237c664d7c90dc4c42a13ef23ec6cb88f0f1c223f32fba0462bf1,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/simonwillison.net/index.md,LEGACY_DATA,120,894fd7cfe6e5b46862b490fb190b1e18b6b766c2f4bd4c6a3ad5119280ffa63d,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/skyfall.dev/index.md,LEGACY_DATA,93,438032d8ca1b04dd6e0f085390ca270dae8a4669f07c1595810c1a7cbeafa392,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/steveblank.com/index.md,LEGACY_DATA,100,a4b373a4d81ce23a1c9eaad4cfde88f904bacf6f4c805fe63d08ccf3c5ea6b23,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/susam.net/index.md,LEGACY_DATA,88,77417019f5dfec29ca91c2813d168b3cf53e0f03aaec4aa0a5f919ca26b96c8d,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/tedium.co/index.md,LEGACY_DATA,85,e92ca55bb7e6956ce7e87452f9e4900f7b0d80bb1887112d954486fbeb167361,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/tedunangst.com/index.md,LEGACY_DATA,107,6b1458c4f262dc27588394e357d47d821406fd22f15c67cdfa60f49038870d4d,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/terriblesoftware.org/index.md,LEGACY_DATA,118,db1e06c50367e1be056735772dd9e1d795cfbf1f688da40c9505a757adf6c222,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/timsh.org/index.md,LEGACY_DATA,84,700023f970746cafc282e0d79c8ded7885a7fbaf223a0a7b188965d0e66b2beb,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/tomrenner.com/Daily/summary_2026-06-19.md,LEGACY_DATA,1090,98f001953417a6fd466c8d1a5bbd48ddebbd0dc387fc0c94580a35699aaf4fc8,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/tomrenner.com/index.md,LEGACY_DATA,101,a0c34b7d8ad8c1d3fb00db2bb094783aca5c1c0f9fed84c22bf026c1ff504252,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/troyhunt.com/index.md,LEGACY_DATA,97,53a286bf18cdbf06a257fba11a307df157623c1d5357ba0569e7c0ebf780dac8,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/utcc.utoronto.ca_~cks/index.md,LEGACY_DATA,132,3b86291d6a5ab5e31492079d5132d915c45c066f926bfea8c5e6e99ced3bcb61,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/wheresyoured.at/index.md,LEGACY_DATA,106,9d467c43926c8ddb94c993c60eb021fbbcfb4d48fd5b8a0b3a1f121a519e9d08,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/worksonmymachine.substack.com/index.md,LEGACY_DATA,144,f590a7da5ebaa32af4b05f62a791b629194ed24fb5ed9823f7848174f573f7d5,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/xania.org/index.md,LEGACY_DATA,84,d58e87007ffe1cd10cda4ada142e419120e593057d8663eb3a646d2a869437cd,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+legacy/sources/xeiaso.net/index.md,LEGACY_DATA,91,bd4290367015f2dcb067643ae5e82dd4aa0551e5184d855660b29b11a4fe201b,LEGACY,0,,archive,位于 legacy/ 归档目录，只读保留
+pyproject.toml,CONFIG,5028,5ed44678cd49ec6480efeb0551b4fd34c106250c1ab85742f2208051205c22c7,ACTIVE,26,,keep,被引用 26 次（import 或文本）
+scripts/audit_repository.py,SCRIPT,22513,ceb46efc807d156bb0eb7e2382db1fcd9ee43f9d0e5660b33977e6fb5093c079,ACTIVE,11,,keep,被引用 11 次（import 或文本）
+scripts/benchmark.py,SCRIPT,12165,6fb717678eac9b2aefd42bd838ab3380202ff90db178ac5fb4d0be0e01dbb73a,ACTIVE,6,,keep,被引用 6 次（import 或文本）
+scripts/live_audit.py,SCRIPT,7701,db2d79375ed95833bb2d28846484b968a96c7670a03bc34d4be63cd187cc91e9,ACTIVE,6,,keep,被引用 6 次（import 或文本）
+scripts/migrate_legacy_assets.py,SCRIPT,19775,ea823f3d546660f576ec354bfc64349adf9b5e865990ff7d0f22c4fecea2701d,ACTIVE,6,,keep,被引用 6 次（import 或文本）
+scripts/migrate_sources.py,SCRIPT,4175,7d2a9a0a46b83dc0f051350d2f45bbc2dde70bd1be30aaff64342712db2f7151,ACTIVE,9,,keep,被引用 9 次（import 或文本）
+scripts/mutation_check.py,SCRIPT,5748,6560fd6014de42c5b07c6aaf305f46bfa5ec326043c4b3b0a3de7161b63f91c0,ACTIVE,21,,keep,被引用 21 次（import 或文本）
+scripts/reproduce_p0.py,SCRIPT,30947,ba112e05be55a7bf266790f69bc78342d8838aaed2fe66eedc1432ddc37b6a46,ACTIVE,25,,keep,被引用 25 次（import 或文本）
+scripts/setup.sh,SCRIPT,3130,e259a2966abe9e0c48f202aaac22461d3bbe7fb00b942559a0185be15138e139,ACTIVE,4,,keep,被引用 4 次（import 或文本）
+scripts/verify_p0.sh,SCRIPT,9613,94357436c8f022d7f2a030a7f0661cf772f12aa8f206c1b7122e805afcf882ca,ACTIVE,7,,keep,被引用 7 次（import 或文本）
+scripts/verify_p1.sh,SCRIPT,6552,39337692f8c55fe4509f488f504233abeea3836d5bd2f63cfeeb05629a57f776,ACTIVE,10,,keep,被引用 10 次（import 或文本）
+src/blogfeeds/__init__.py,SOURCE,1600,1dba9b1ddce7e9cca2ea1636e64f0b63ead1da10d63bd6af035816437bc22be9,ACTIVE,1,,keep,被引用 1 次（import 或文本）
+src/blogfeeds/__main__.py,SOURCE,160,489ffb3a14bd1a086fe565a54728d91be14905db9840389c84c77bd2bc7a1f67,UNKNOWN,0,,manual_review,无引用、非 legacy、非空文件，需人工判定（禁止自动删除）
+src/blogfeeds/acquisition/__init__.py,SOURCE,447,f3ecf43f164aaae2616f793d1f1586c467afb33c780ba49b11186f46e42be98d,ACTIVE,10,,keep,被引用 10 次（import 或文本）
+src/blogfeeds/acquisition/async_http.py,SOURCE,12458,ebdf42b6785f314f1462d189cf2b92bc6d83542a9924c139ece90bb496e2d813,ACTIVE,3,,keep,被引用 3 次（import 或文本）
+src/blogfeeds/acquisition/curl_transport.py,SOURCE,3151,8c1d9d21f1841ccf973d8f2cf37c4f40c99f050fdacdefaf08a4a683dbe26f65,ACTIVE,2,,keep,被引用 2 次（import 或文本）
+src/blogfeeds/acquisition/feedparse.py,SOURCE,5994,475f355fbd58e25692cd6f7b886f7e06972b3f65d0477dda9d75878da679a003,ACTIVE,6,,keep,被引用 6 次（import 或文本）
+src/blogfeeds/acquisition/fetcher.py,SOURCE,7145,927385a8a62371f9732cbb134c5ac6065992935daee8da6f2daed3619a73da79,ACTIVE,9,,keep,被引用 9 次（import 或文本）
+src/blogfeeds/acquisition/fetchers/__init__.py,SOURCE,464,d54115839f188493d106f1fcffb6862fccead9914c376d71554b8262de00d091,ACTIVE,2,,keep,被引用 2 次（import 或文本）
+src/blogfeeds/acquisition/fetchers/direct.py,SOURCE,2091,5fa149131364acfc67c86753bc87e5a19ea3cf5cd773ecec1958dd24721af5a3,ACTIVE,4,,keep,被引用 4 次（import 或文本）
+src/blogfeeds/acquisition/fetchers/html_parse.py,SOURCE,717,e7277230b188fcdbcf0f97fcce1174e41dcd451a9c00e67dcc652d97e3ed771d,ACTIVE,1,,keep,被引用 1 次（import 或文本）
+src/blogfeeds/acquisition/fetchers/proxy_curl.py,SOURCE,1698,17a4c92d270c00109fd77e1b7c6fd274b5e209932f14e17ce7c7add72e295c56,ACTIVE,2,,keep,被引用 2 次（import 或文本）
+src/blogfeeds/acquisition/fetchers/rsshub.py,SOURCE,838,e6bd9f2d025dc78fe04ddfbccc3c618a0a550f6f6c3b105faf5103b9ce262736,ACTIVE,1,,keep,被引用 1 次（import 或文本）
+src/blogfeeds/acquisition/normalize.py,SOURCE,6840,84e72f040d6756c6f0a6eacbe930f3997e389d74b61dca16933405b8ad145063,ACTIVE,6,,keep,被引用 6 次（import 或文本）
+src/blogfeeds/acquisition/registry.py,SOURCE,5714,3a6638e626e55e38c1e334fc150a0e6d4d2ceb3076d52f373aa24336a5a8d4b1,ACTIVE,6,,keep,被引用 6 次（import 或文本）
+src/blogfeeds/acquisition/retry.py,SOURCE,3743,ee8f4e50d87d5633b1051a0abb25b5099a6b0a26bf034a029b534d3b729d51f8,ACTIVE,3,,keep,被引用 3 次（import 或文本）
+src/blogfeeds/acquisition/service.py,SOURCE,23077,aa74165f0449024a2b61812d5e14b15ae7ad784f46b49afdf4c697478e1d55ac,ACTIVE,9,,keep,被引用 9 次（import 或文本）
+src/blogfeeds/acquisition/state.py,SOURCE,3517,f936b8b8d2adea60e45d6e054ac1bca729cece8f5ffe9816a6bb13e774af8460,ACTIVE,6,,keep,被引用 6 次（import 或文本）
+src/blogfeeds/application/__init__.py,SOURCE,130,f3458a6c8aa10ed2554883039f8aec0a6ba10534d00401583f8680fbb3ce8458,UNKNOWN,0,,manual_review,无引用、非 legacy、非空文件，需人工判定（禁止自动删除）
+src/blogfeeds/application/fetch_service.py,SOURCE,6937,21ad02db14b6934f76a60ccb586aab85e5817a7af8887a635f159bae0b79033d,ACTIVE,7,,keep,被引用 7 次（import 或文本）
+src/blogfeeds/cli.py,SOURCE,14144,170fe9846c0d1e2ff3c993fd30f9c146ea156ee25161b6fc1939571e4c654a94,ACTIVE,16,,keep,被引用 16 次（import 或文本）
+src/blogfeeds/cli_fetch.py,SOURCE,17381,cf11c98b6fad6aad5235f9a2c16c3fbca832d810d5a02129822b14e772d35d8a,ACTIVE,2,,keep,被引用 2 次（import 或文本）
+src/blogfeeds/cli_sources.py,SOURCE,8252,01bc7430e0295afe19585e80bed42aaba97c271f8cdac684748cf969f33fc222,ACTIVE,2,,keep,被引用 2 次（import 或文本）
+src/blogfeeds/domain/__init__.py,SOURCE,374,b092d45cd488fbc4994937de29761fce91eb3101d9958e2d17c15ef26accec6b,ACTIVE,4,,keep,被引用 4 次（import 或文本）
+src/blogfeeds/domain/config.py,SOURCE,12148,7132acb59546e40a7186d3c4a8a72b320bdaa4ef83c867b474b82abe4e2e12d7,ACTIVE,27,,keep,被引用 27 次（import 或文本）
+src/blogfeeds/domain/errors.py,SOURCE,2699,e30ddc70943894465f169e08d7255f9e7d92928c9491ce6fbe52d116462b6694,ACTIVE,17,,keep,被引用 17 次（import 或文本）
+src/blogfeeds/domain/models.py,SOURCE,10696,97359343d2667b53a7280c0f761e9efa292db4c06e5564dcd3e88182258f8924,ACTIVE,22,,keep,被引用 22 次（import 或文本）
+src/blogfeeds/domain/sources.py,SOURCE,19518,2a2f66a5b3cf23578027a9631e740eceaf5bca2f4b687e757f4b6fd01ffef52b,ACTIVE,16,,keep,被引用 16 次（import 或文本）
+src/blogfeeds/domain/url_policy.py,SOURCE,9025,bde512f7a619f661084ea9f186a5f753b4bcb98f4d5bfab3fca0bada8d138d56,ACTIVE,17,,keep,被引用 17 次（import 或文本）
+src/blogfeeds/legacy_pipeline/__init__.py,SOURCE,294,40db26116160ab7cd6f2184c24c2056397d4d3da72eaf52767a8452a3c49224d,ACTIVE,9,,keep,被引用 9 次（import 或文本）
+src/blogfeeds/legacy_pipeline/combined.py,SOURCE,2652,775ff03bbc636a855c1b3e51884f50a10ccd581b57b16c136b982721a1f19999,ACTIVE,2,,keep,被引用 2 次（import 或文本）
+src/blogfeeds/legacy_pipeline/core.py,SOURCE,7044,c7d1d8c1f0a5f150dc495b6df392cf22a7b827a2cf77ff870dbc9d5966a56d94,ACTIVE,7,,keep,被引用 7 次（import 或文本）
+src/blogfeeds/legacy_pipeline/index.py,SOURCE,5484,f591405ef8e5061e5b591f908fc2681d387d386147017a404f23a7532e69fcaf,ACTIVE,5,,keep,被引用 5 次（import 或文本）
+src/blogfeeds/legacy_pipeline/storage.py,SOURCE,2781,743627e6a77ff6206c68834986cc32c83c3bfa6fe57d6e7145719d25a5f8d824,ACTIVE,5,,keep,被引用 5 次（import 或文本）
+src/blogfeeds/runtime/__init__.py,SOURCE,109,b4811bcdd4feaacfcbd87d89629c22d9ed1b8d9b0ebf3cdfd70b3ee35b504133,UNKNOWN,0,,manual_review,无引用、非 legacy、非空文件，需人工判定（禁止自动删除）
+src/blogfeeds/runtime/logging.py,SOURCE,4107,fa9b52ea8e084004a4226cf645b09235b1a6a8ed5e7a11a45708586d971b8ef0,ACTIVE,18,,keep,被引用 18 次（import 或文本）
+src/blogfeeds/storage/__init__.py,SOURCE,920,00fc1c479d1f0ff244cb0cccc236494cbd191d77fc64e53cb333b5dba9c71478,ACTIVE,2,,keep,被引用 2 次（import 或文本）
+src/blogfeeds/storage/database.py,SOURCE,8010,dcac496de7c49dc7705a775337f62d9d834d266ef58acd7778f7918aa5b92943,ACTIVE,7,,keep,被引用 7 次（import 或文本）
+src/blogfeeds/storage/migrations/0001_initial.sql,SOURCE,6593,c4665dbffc29889eea604accb7ecb41e3cc35a7757d32e099d27f245cb22d7a5,ACTIVE,2,,keep,被引用 2 次（import 或文本）
+src/blogfeeds/storage/raw_store.py,SOURCE,4030,2763ef5393d230851845a07b73333be3d1a8f6c1f1f4b3d6c9aff7430532543a,ACTIVE,6,,keep,被引用 6 次（import 或文本）
+src/blogfeeds/storage/repository.py,SOURCE,19923,a9d6caa158bafb12a7567bcba9dfcd9f0c9d9c4b34fef09b782e137b70a4a0a7,ACTIVE,9,,keep,被引用 9 次（import 或文本）
+src/blogfeeds/storage/sqlite_state.py,SOURCE,2763,64da7d999d084d2b9562b22dded308777b93c0d3d03400d9c0b464272f0dbc63,ACTIVE,3,,keep,被引用 3 次（import 或文本）
+tests/acq_server.py,TEST,10128,776ed77f6d6093fb010a3d395e3dda7904d8d27d717829fb6b7699863b1e6df0,ACTIVE,3,,keep,被引用 3 次（import 或文本）
+tests/conftest.py,TEST,7842,873dfe56692dea1ec50a526be6301beefac7cc0271c307821debdc467736ca87,ACTIVE,3,,keep,被引用 3 次（import 或文本）
+tests/test_acquisition.py,TEST,15346,ed049941cb61bb53b544b9aca8ca11ef7e1952ab123bd8679ca2b91c33745b15,ACTIVE,9,,keep,被引用 9 次（import 或文本）
+tests/test_audit_repository.py,TEST,3771,7d8b0b37395dc7c052dae0ade4fe1d8cee50a8154377e70c0ea552d66a2ba437,ACTIVE,5,,keep,被引用 5 次（import 或文本）
+tests/test_clashx_removed.py,TEST,3888,b7c7dc3c3be16f852003f947dbe3beca2ae08923de12ee1b8cb90b74ca7cb7cf,ACTIVE,13,,keep,被引用 13 次（import 或文本）
+tests/test_cli_contract.py,TEST,5399,7806df98965d56493a93ed9ddc8fc5929c7b8b4afe8dc88c73e99a99abcd5c5b,ACTIVE,6,,keep,被引用 6 次（import 或文本）
+tests/test_cli_fetch.py,TEST,6807,20eb7ac53184d324984fd99edd58b898f06b390c93e983fc35d0a4890630579d,ACTIVE,1,,keep,被引用 1 次（import 或文本）
+tests/test_cli_sources.py,TEST,4664,ab1d66d24c0310a066f16a40af4395c1442daec144a0ab2fef63f97bc24c3a0d,ACTIVE,1,,keep,被引用 1 次（import 或文本）
+tests/test_config.py,TEST,4884,f891353e0c8c1f7f65433109d54d644b1fa70c070ec5e63ceba58a6e6f855281,UNKNOWN,0,,manual_review,无引用、非 legacy、非空文件，需人工判定（禁止自动删除）
+tests/test_curl_transport.py,TEST,4286,905e7b2db945d7a5f5ef980e49212d2732729fcf8e78d3fec6838dcef20b7f06,ACTIVE,5,,keep,被引用 5 次（import 或文本）
+tests/test_date_and_stats.py,TEST,5351,5c5289ee23763090547c47fe295c0c0a61a176b1864c8c80d5743e6da529f007,ACTIVE,4,,keep,被引用 4 次（import 或文本）
+tests/test_db.py,TEST,12500,ac77c33b5bb665452837287d34b40662e39349f2fbac9ee637012402a6436aad,ACTIVE,9,,keep,被引用 9 次（import 或文本）
+tests/test_docs_governance.py,TEST,4124,ad753cad5932725714d9e524e3b2ea4704c50995ff275a10c04da18aa62354c0,ACTIVE,5,,keep,被引用 5 次（import 或文本）
+tests/test_feed_validation.py,TEST,6522,f3b5c6d5272d0dae76293c4243c17569ea6baaec0a1f648b9619ee6b270fcc2c,ACTIVE,6,,keep,被引用 6 次（import 或文本）
+tests/test_fetchers.py,TEST,5177,3f2311432c1779eace9c391c6e70e1d81e34f1440ec966528ecf4953e0210b6e,ACTIVE,2,,keep,被引用 2 次（import 或文本）
+tests/test_idempotency.py,TEST,3639,d9a47cd95686b4b9585d0dea175725b569c66702be4dcb0edb600f16296878ee,ACTIVE,3,,keep,被引用 3 次（import 或文本）
+tests/test_ingestion_e2e.py,TEST,4948,15405f1bd535e3d0f7d39d1eca11fa24a9e2df92c2478b9ddb060856b2d5eb53,ACTIVE,7,,keep,被引用 7 次（import 或文本）
+tests/test_legacy_assets.py,TEST,9601,cdb524b3069a8a5b298e8f3c287e5ba280a55e53e35dbc57c4b8eed8f85553de,ACTIVE,16,,keep,被引用 16 次（import 或文本）
+tests/test_package_layout.py,TEST,6359,5d6d5a96cb10b1783feeb32989d5a614716acb86e5669d113d6a3a36bf77ee9f,ACTIVE,3,,keep,被引用 3 次（import 或文本）
+tests/test_registry_inventory.py,TEST,4767,2f177b087569acea775c94d37d4d76160d2f38a29868fea58af86dfb6039e8a3,ACTIVE,7,,keep,被引用 7 次（import 或文本）
+tests/test_retry_and_normalize.py,TEST,9399,1f868df959802f15ef0976dedd1921b48900d7d575ba65de27cf0aa445e84f0b,ACTIVE,2,,keep,被引用 2 次（import 或文本）
+tests/test_secrets.py,TEST,5272,17bf65f93efc070aa2dac95dd8ed1729def6e5095ec62e6e7038b36248a16119,ACTIVE,9,,keep,被引用 9 次（import 或文本）
+tests/test_sources.py,TEST,11528,237e8d1e2a1cf0643334e978dc88cdb759e0c860302edb4e5c26017120718343,ACTIVE,4,,keep,被引用 4 次（import 或文本）
+tests/test_storage.py,TEST,2669,e50b0062d8a974086a2da9b8a1f3c1621ee02e77a80b9f80fe7b387bddadef88,UNKNOWN,0,,manual_review,无引用、非 legacy、非空文件，需人工判定（禁止自动删除）
+uv.lock,CONFIG,809187,5a8e8e0ddbbaa998f844f1bc512972e224def65aead6bcbbbf1a9b79ce109448,ACTIVE,26,,keep,被引用 26 次（import 或文本）
