@@ -12,6 +12,8 @@ from blogfeeds.domain.config import (
     Secret,
     Settings,
     default_base_dir,
+    has_daily_summaries,
+    legacy_scan_dir,
     require_project_root,
     validate_date,
 )
@@ -153,6 +155,30 @@ def test_require_project_root_accepts_either_sentinel(tmp_path: Path) -> None:
     (by_config / "config").mkdir(parents=True)
     (by_config / "config" / "sources.yaml").write_text("version: 1\n", encoding="utf-8")
     assert require_project_root(by_config) == by_config
+
+
+def test_legacy_scan_dir_uses_exports_only_when_it_has_summaries(tmp_path: Path) -> None:
+    """``data/exports`` 只装着构建产物时必须退回 ``legacy/sources``。
+
+    按"目录是否存在"选根会让同一条 ``--build-raw`` 第二次选中一个只有
+    ``index.json``/``combined_raw_*.md`` 的空目录，两个 builder 全部跳过、退出码 3。
+    """
+    legacy_daily = tmp_path / "legacy" / "sources" / "fixture-legacy.com" / "Daily"
+    legacy_daily.mkdir(parents=True)
+    (legacy_daily / "summary_2026-06-19.md").write_text("# legacy\n", encoding="utf-8")
+
+    exports = tmp_path / "data" / "exports"
+    exports.mkdir(parents=True)
+    (exports / "index.json").write_text("{}\n", encoding="utf-8")
+    (exports / "combined_raw_2026-06-19.md").write_text("# raw\n", encoding="utf-8")
+    assert has_daily_summaries(exports) is False
+    assert legacy_scan_dir(tmp_path) == tmp_path / "legacy" / "sources"
+
+    runtime_daily = exports / "fixture-runtime.com" / "Daily"
+    runtime_daily.mkdir(parents=True)
+    (runtime_daily / "summary_2026-06-19.md").write_text("# runtime\n", encoding="utf-8")
+    assert has_daily_summaries(exports) is True
+    assert legacy_scan_dir(tmp_path) == exports, "运行时布局（真有 summary）必须优先"
 
 
 def test_settings_is_immutable(tmp_path: Path) -> None:

@@ -24,7 +24,13 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from ..acquisition.registry import SKIP_DIRS
-from ..domain.config import BEIJING_TZ, DATE_FORMAT, Settings, legacy_scan_dir
+from ..domain.config import (
+    BEIJING_TZ,
+    DATE_FORMAT,
+    Settings,
+    has_daily_summaries,
+    legacy_scan_dir,
+)
 from ..runtime.logging import get_logger
 from . import storage
 
@@ -50,10 +56,15 @@ def collect_blogs(exports_dir: Path, run_date: str) -> Dict[str, Dict[str, Any]]
     """收集全部信源的索引信息（按目录名排序，保证确定性）。
 
     ``exports_dir`` 由调用方用 :func:`blogfeeds.domain.config.legacy_scan_dir` 解析：
-    产物写在 ``data/exports``（存在则优先），干净检出里历史 summary 只在 ``legacy/sources``。
+    产物写在 ``data/exports``（里面有 summary 才优先），干净检出里历史 summary 只在
+    ``legacy/sources``。空根的判据与 combined 共用
+    :func:`blogfeeds.domain.config.has_daily_summaries`：根下一份 summary 都没有就返回
+    空表（``build`` 据此不写文件），两个 collector 不会对同一个根给出不同答案。
     """
     base = Path(exports_dir)
     blogs: Dict[str, Dict[str, Any]] = {}
+    if not has_daily_summaries(base):
+        return blogs
     try:
         entries = sorted(base.iterdir())
     except OSError:
@@ -131,10 +142,8 @@ def build(
     document = build_document(settings, run_date, now=now, scan_dir=scan_dir)
     blogs = document["blogs"]
     if not blogs:
-        logger.warning("index.skipped", extra={"reason": "no_source_dirs"})
-        print("index.json skipped: 没有任何信源目录")
-        return None
-    if not any(int(info["total_files"]) > 0 for info in blogs.values()):
+        # collect_blogs 已用 config.has_daily_summaries 挡掉"根下没有 summary"的根，因此
+        # 走到这里只剩一种原因，与旧的两条提示合并成一条（原 "没有任何信源目录" 是它的特例）。
         logger.warning("index.skipped", extra={"reason": "no_summary_files"})
         print("index.json skipped: 仓库内没有历史 summary，拒绝用空数据覆盖")
         return None

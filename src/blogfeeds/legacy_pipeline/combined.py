@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import List, Optional
 
 from ..acquisition.registry import SKIP_DIRS
-from ..domain.config import Settings, legacy_scan_dir
+from ..domain.config import Settings, has_daily_summaries, legacy_scan_dir
 from ..runtime.logging import get_logger
 from . import storage
 
@@ -25,11 +25,17 @@ def collect_summaries(exports_dir: Path, run_date: str) -> List[Path]:
     """返回 ``{exports}/{blog}/Daily/summary_{date}.md`` 的排序列表。
 
     ``exports_dir`` 由调用方用 :func:`blogfeeds.domain.config.legacy_scan_dir` 解析：
-    正常运行时是 :attr:`Settings.exports_dir`（产物落点），干净检出里退回 ``legacy/sources``。
-    扫描根必须与 summary 的落点/归档位置一致，否则写进去的 summary 永远合并不到 combined。
+    正常运行时是 :attr:`Settings.exports_dir`（产物落点，里面有 summary 才选中），
+    干净检出里退回 ``legacy/sources``。扫描根必须与 summary 的落点/归档位置一致，
+    否则写进去的 summary 永远合并不到 combined。
+
+    空根的判据与 index 共用 :func:`blogfeeds.domain.config.has_daily_summaries`：
+    根下一份 summary 都没有就直接返回空表，不把"空目录"当成"当天没数据"。
     """
     base = Path(exports_dir)
     found: List[Path] = []
+    if not has_daily_summaries(base):
+        return found
     try:
         entries = sorted(base.iterdir())
     except OSError:

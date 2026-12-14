@@ -205,9 +205,10 @@ def build_raw_only(settings: Settings, run_date: str) -> int:
     CLI 需要区分"真的产出了东西"与"什么都没做"，否则脚本/CI 会把空转当成成功，
     所以这里返回**实际写出的产物个数**（0～2），而不是 ``None``。
 
-    扫描根在此**只算一次**：干净检出里它退回 ``legacy/sources``，而 combined 的写入会
-    创建 ``{base_dir}/data/exports``；若让 index 重新解析，它会立即改扫那个刚建出的空目录，
-    结果是 combined 有产物、index.json 静默缺失。
+    扫描根在此**只算一次**，两个 builder 共用同一个值：判据现在是
+    :func:`blogfeeds.domain.config.has_daily_summaries`（内容），因此 combined 的写入刚
+    建出的空 ``data/exports`` 本身不会再被选中；保留单次解析是为了让两个 builder 在任何
+    情况下都不可能拿到不同根。
     """
     from . import index as index_mod
 

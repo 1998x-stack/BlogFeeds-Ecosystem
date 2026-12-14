@@ -166,6 +166,16 @@ def test_build_raw_falls_back_to_legacy_sources(tmp_path: Path) -> None:
     assert json.loads(index_path.read_text(encoding="utf-8"))["metadata"]["total_blogs"] == 1
 
 
+def _exports_snapshot(base: Path) -> dict:
+    """``data/exports`` 下全部文件的相对路径 → 字节（用于逐字节比对两次构建）。"""
+    root = exports_dir(base)
+    return {
+        path.relative_to(root).as_posix(): path.read_bytes()
+        for path in sorted(root.rglob("*"))
+        if path.is_file()
+    }
+
+
 def test_build_raw_prefers_exports_dir_over_legacy_sources(tmp_path: Path) -> None:
     """``data/exports`` 存在时必须以它为准（那是运行时布局，产物就写在那里）。"""
     base = tmp_path / "both-layouts"
@@ -184,6 +194,34 @@ def test_build_raw_prefers_exports_dir_over_legacy_sources(tmp_path: Path) -> No
     assert "fixture-archived.com" not in combined
     document = json.loads((exports_dir(base) / "index.json").read_text(encoding="utf-8"))
     assert list(document["blogs"]) == ["fixture-runtime.com"]
+
+
+def test_build_raw_is_repeatable_in_the_same_tree(tmp_path: Path) -> None:
+    """同一棵树里连跑两次 ``--build-raw`` 都必须成功，且产物逐字节相同。
+
+    第一次运行会**创建** ``data/exports``，但里面只有 ``index.json`` 与
+    ``combined_raw_*.md``，没有任何 ``{folder}/Daily/summary_*.md``。若扫描根按
+    "``data/exports`` 是否存在"来选，第二次就会选中这个空目录、两个 builder 全部跳过、
+    退出码 3 —— 一条文档里写着能跑的命令第二次就失败。按内容选根（见
+    :func:`blogfeeds.domain.config.has_daily_summaries`）则第二次仍退回 ``legacy/sources``，
+    结果与第一次逐字节一致。
+    """
+    base = tmp_path / "archive-only-twice"
+    _write_archived_summary(
+        base / "legacy" / "sources", "fixture-legacy.com", "- [e](https://x/1)\n"
+    )
+    args = ["--build-raw", "--date", ARCHIVED_RUN_DATE, "--deterministic"]
+
+    first = run_cli(args, base)
+    assert first.returncode == errors.EXIT_OK, first.stdout + first.stderr
+    first_snapshot = _exports_snapshot(base)
+    assert set(first_snapshot) == {"index.json", "combined_raw_%s.md" % ARCHIVED_RUN_DATE}
+    # 前提：构建不会把 summary 复制进 data/exports，因此第二次运行时 exports 里没有可建内容
+    assert not list(exports_dir(base).glob("*/Daily/summary_*.md"))
+
+    second = run_cli(args, base)
+    assert second.returncode == errors.EXIT_OK, second.stdout + second.stderr
+    assert _exports_snapshot(base) == first_snapshot
 
 
 def test_build_raw_without_any_input_exits_config_error(tmp_path: Path) -> None:

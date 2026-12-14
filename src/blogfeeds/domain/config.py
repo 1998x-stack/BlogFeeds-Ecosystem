@@ -342,12 +342,47 @@ def legacy_sources_dir(base_dir: Path) -> Path:
     return legacy_sources if legacy_sources.is_dir() else base
 
 
+def has_daily_summaries(scan_dir: Path) -> bool:
+    """回答"这个根有没有可建内容"：至少有一份 ``{folder}/Daily/summary_*.md`` 吗。
+
+    :func:`legacy_scan_dir`（决定读哪里）与 ``combined.collect_summaries`` /
+    ``index.collect_blogs``（真的去读）都调它，因此三者不可能对同一个根给出不同答案。
+
+    不能用"目录是否存在"当判据：一次成功的 ``--build-raw`` 会**创建** ``data/exports``，
+    但只写入 ``index.json`` 与 ``combined_raw_*.md``，不含任何 ``{folder}/Daily/``。
+    按存在判断的话，同一条命令第二次执行就会选中这个空目录、两个 builder 全部跳过、
+    退出码 3 —— "文档里写着能跑"的命令第二次就失败，看起来像仓库坏了。
+
+    Args:
+        scan_dir: 候选扫描根（不存在也接受）。
+
+    Returns:
+        至少有一份 ``{folder}/Daily/summary_*.md`` 时为 ``True``。
+    """
+    base = Path(scan_dir)
+    try:
+        entries = sorted(base.iterdir())
+    except OSError:
+        return False
+    for entry in entries:
+        if not entry.is_dir() or entry.name.startswith("."):
+            continue
+        try:
+            if any(path.is_file() for path in (entry / "Daily").glob("summary_*.md")):
+                return True
+        except OSError:  # pragma: no cover - 读不到的目录按"没有"处理
+            continue
+    return False
+
+
 def legacy_scan_dir(base_dir: Path) -> Path:
     """legacy Markdown 流水线的**读取**根目录（``{folder}/Daily/summary_*.md`` 所在处）。
 
-    正常运行时产物写在 :attr:`Settings.exports_dir`（``{base_dir}/data/exports``），因此它以
-    存在即优先；干净检出里 ``data/`` 还不存在，历史 summary 只在 ``legacy/sources/`` 下，
-    此时退回 :func:`legacy_sources_dir` 的结果（该函数自己还会处理迁移前布局与测试 fixture）。
+    正常运行时产物写在 :attr:`Settings.exports_dir`（``{base_dir}/data/exports``），因此只要
+    那里面**确实有** ``{folder}/Daily/summary_*.md`` 就优先（判据见
+    :func:`has_daily_summaries`）；否则退回 :func:`legacy_sources_dir` 的结果（该函数自己
+    还会处理迁移前布局与测试 fixture）。两处都没有 summary 时退回的是信源数据目录本身，
+    两个 builder 都会跳过 → ``--build-raw`` 退出码 3。
 
     Args:
         base_dir: 数据根目录（``Settings.base_dir``）。
@@ -356,7 +391,7 @@ def legacy_scan_dir(base_dir: Path) -> Path:
         combined/index 应当扫描的目录。
     """
     exports = Path(base_dir) / EXPORTS_DIR
-    if exports.is_dir():
+    if has_daily_summaries(exports):
         return exports
     return legacy_sources_dir(base_dir)
 
