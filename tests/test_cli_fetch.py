@@ -21,6 +21,8 @@ def cli(args, base: Path, extra_env=None) -> subprocess.CompletedProcess:
     env["BLOG_FEEDS_BASE_DIR"] = str(base)
     env["PYTHONPATH"] = str(SRC_DIR)
     env["BLOG_FEEDS_LOG_LEVEL"] = "WARNING"
+    # `--allow-private-networks` 是**双重开关**：显式参数 + 测试环境标记（见 docs/SECURITY.md）
+    env["BLOG_FEEDS_ENV"] = "test"
     if extra_env:
         env.update(extra_env)
     return subprocess.run(
@@ -66,6 +68,18 @@ def test_fetch_json_contract(live_repo) -> None:
     assert payload["database"]["integrity"] == "ok"
     # 部分失败 -> 退出码 4
     assert result.returncode == 4
+
+
+def test_fetch_no_raw_ingests_without_error(live_repo) -> None:
+    """C1：`fetch --no-raw` 必须真正入库（不得因外键悬空而整轮失败）。"""
+    base, _ = live_repo
+    result = cli(["fetch", "--no-raw", "--json", "--allow-private-networks"], base)
+    payload = json.loads(result.stdout)
+    assert payload["ingest"]["new_articles"] == 2
+    assert payload["database"]["counts"]["raw_objects"] == 0
+    assert payload["database"]["counts"]["articles"] == 2
+    assert payload["database"]["integrity"] == "ok"
+    assert result.returncode == 4  # fixture-b.com 是 404 -> 部分失败
 
 
 def test_fetch_all_failed_exit_code(live_repo) -> None:
@@ -186,3 +200,37 @@ def test_help_lists_new_commands() -> None:
     assert result.returncode == 0
     for command in ("fetch", "runs", "articles", "stats", "doctor", "export", "sources"):
         assert command in result.stdout
+
+
+def test_retry_failed_on_clean_database_exits_zero(live_repo) -> None:
+    """I3：健康库上 `--retry-failed` 选不到任何源，必须正常退出 0。"""
+    base, _ = live_repo
+    result = cli(["fetch", "--retry-failed", "--json", "--allow-private-networks"], base)
+    payload = json.loads(result.stdout)
+    assert payload["attempted_sources"] == 0
+    assert payload["failed_sources"] == 0
+    assert payload["ingest"]["new_articles"] == 0
+    assert result.returncode == 0
+
+
+def test_allow_private_networks_requires_test_env_marker(live_repo) -> None:
+    """I6：生产 CLI 不得凭一个参数就关掉 SSRF 防护（必须同时标记为测试环境）。"""
+    base, _ = live_repo
+    blocked = cli(
+        ["fetch", "--json", "--allow-private-networks"],
+        base,
+        extra_env={"BLOG_FEEDS_ENV": ""},
+    )
+    assert blocked.returncode != 0
+    assert blocked.stdout == ""  # 拒绝发生在抓取之前，不得输出任何"成功"JSON
+    assert "allow-private-networks" in blocked.stderr
+    assert "BLOG_FEEDS_ENV=test" in blocked.stderr
+
+
+def test_allow_private_networks_warns_loudly_when_active(live_repo) -> None:
+    """I6：真正生效时必须留下显眼的警告，便于事后发现有人用了它。"""
+    base, _ = live_repo
+    result = cli(["fetch", "--json", "--allow-private-networks"], base)
+    assert result.returncode == 4
+    assert "警告" in result.stderr
+    assert "allow-private-networks" in result.stderr

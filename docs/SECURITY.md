@@ -127,8 +127,14 @@ git push --force --all && git push --force --tags
 * 响应体上限 5 MiB（**解压后**），流式截断。
 * `trust_env=False`：不隐式读取环境代理；代理必须显式配置。
 * `DummyCookieJar`：不跨请求保存 Cookie（减少跨域信息泄漏与状态污染）。
-* 测试放行只有两个显式入口：`UrlPolicy(allowed_hosts=...)` 与 CLI
-  `--allow-private-networks`；**没有环境变量开关**，避免全局削弱生产策略。
+* 测试放行只有两个显式入口：`UrlPolicy(allowed_hosts=...)`（精确主机）与 CLI
+  `--allow-private-networks`。CLI 那个是**双重开关**：必须同时满足
+  1. 命令行显式传入 `--allow-private-networks`，**并且**
+  2. 环境变量 `BLOG_FEEDS_ENV=test`；
+  两条缺一，命令在抓取开始之前就以退出码 2 失败（`--allow-private-networks 是仅测试开关…`）。
+  真正生效时还会往 stderr 打一条"已放行私有地址"的警告，便于事后发现有人用了它。
+  这样生产环境既不会被误配置削弱 SSRF 防护，也不会被"攻击者可控的调用参数"单独打开。
+  已移除的生产开关形态：单独的 `--allow-private-networks`（P1 复审缺陷 I6）。
 
 ## 5. 运行环境安全要求
 

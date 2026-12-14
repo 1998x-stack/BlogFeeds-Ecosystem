@@ -120,11 +120,16 @@ valid / empty / truncated / atom / notafeed 五种 fixture。加新 fixture 时�
 基准脚本因此给每个 fixture 源加 `?i=N` 区分——这是**有意**的摩擦，防止配置里
 出现"看起来两个源、其实一个地址"。
 
-### G23. 私有地址在**测试**里要显式放行
+### G23. 私有地址在**测试**里要显式放行（CLI 是双重开关）
 `UrlPolicy` 默认拒绝 `127.0.0.1`。测试本地 server 必须：
 * 代码内：`UrlPolicy(allowed_hosts=["127.0.0.1"])`（**只放行这一个主机**）；
-* CLI：`--allow-private-networks`（仅测试）。
-**不要**给生产路径加环境变量开关。
+* CLI：`--allow-private-networks` **并且** `BLOG_FEEDS_ENV=test`（缺一即退出码 2，
+  生效时 stderr 有显眼的"警告"）。`tests/conftest.py::run_cli` 与
+  `tests/test_cli_fetch.py::cli` 已默认带上该标记；要验证"非测试环境被拒"，
+  传 `extra_env={"BLOG_FEEDS_ENV": ""}` 覆盖。
+
+单独一个 `--allow-private-networks` 曾经就能关掉全部 SSRF 检查（P1 复审缺陷 I6），
+它现在是测试专用能力，不构成生产开关：**不要**再给它加别的默认开启路径。
 
 ### G24. `elapsed_ms` 不含排队时间
 只统计真实请求耗时。若把信号量等待算进去，并发基准会被排队时间污染

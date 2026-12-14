@@ -334,3 +334,30 @@ def test_finish_run_persists_counts(tmp_path: Path) -> None:
     assert row is not None and row["status"] == "completed"
     assert row["attempted_sources"] == 1
     assert "timeout" in row["failure_categories"]
+
+
+def test_content_revert_reuses_existing_version(tmp_path: Path) -> None:
+    """I4：内容 A -> B -> A 时不得重插哈希 A（会撞 UNIQUE(article_id, content_hash)）。
+
+    语义：当前内容等于**历史上**某一版 -> 不建新版本，把 ``current_version_id``
+    指回那一行（回退是真实事件，但不该产生重复版本行）。
+    """
+    db = make_db(tmp_path / "bf.db")
+    repository = repo(db)
+    seed_source(repository)
+    for run_id in ("run-1", "run-2", "run-3"):
+        seed_run(repository, run_id)
+    repository.ingest_source("run-1", "s1", [candidate(summary="A")])
+    repository.ingest_source("run-2", "s1", [candidate(summary="B")])
+    summary = repository.ingest_source("run-3", "s1", [candidate(summary="A")])
+
+    versions = repository.article_versions(1)
+    assert [v["version_number"] for v in versions] == [1, 2]
+    assert [v["summary"] for v in versions] == ["A", "B"]
+    assert db.table_counts()["article_observations"] == 3
+    row = db.conn.execute("SELECT current_version_id FROM articles WHERE article_id = 1").fetchone()
+    assert int(row[0]) == int(versions[0]["version_id"])
+    # 回退改变了"当前内容"，按"有变化"计一次
+    assert summary.updated_articles == 1
+    assert summary.new_articles == 0
+    assert db.integrity_check() == "ok"

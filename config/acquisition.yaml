@@ -20,6 +20,9 @@ acquisition:
   run_timeout_seconds: 180
   # 单响应体上限（解压后字节）
   max_feed_bytes: 5242880
+  # 单个 Feed 入库时最多保留多少条条目（知识入库的容量护栏）
+  # 注意：与 BLOG_FEEDS_MAX_ENTRIES_PER_SUMMARY 不是一回事，后者只限制 Markdown 摘要列几条
+  max_entries_per_feed: 1000
   # 指数退避参数
   backoff_base_seconds: 0.5
   backoff_max_seconds: 30

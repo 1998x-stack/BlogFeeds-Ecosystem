@@ -98,7 +98,8 @@ request 带 If-None-Match(state.etag) / If-Modified-Since(state.last_modified)
 * **DNS 多地址时任一私有即拒绝**（防 DNS rebinding）。
 * IP 字面量在**静态阶段**即拒绝（导入配置时不需要 DNS）。
 * 测试放行只有两种显式途径：`UrlPolicy(allowed_hosts={"127.0.0.1"})`（精确主机）
-  或 CLI 的 `--allow-private-networks`（仅测试）。**没有**环境变量开关。
+  或 CLI 的 `--allow-private-networks` + `BLOG_FEEDS_ENV=test`（双重开关，仅测试）。
+  缺测试环境标记时该参数会被拒绝（退出码 2），详见 `docs/SECURITY.md` §4b。
 
 ## 7. 规范化规则
 

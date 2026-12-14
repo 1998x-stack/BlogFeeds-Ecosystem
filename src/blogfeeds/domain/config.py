@@ -33,6 +33,10 @@ ENV_USER_AGENT = "BLOG_FEEDS_USER_AGENT"
 ENV_MAX_ENTRIES = "BLOG_FEEDS_MAX_ENTRIES_PER_SUMMARY"
 ENV_STRICT_VALIDATION = "BLOG_FEEDS_STRICT_FEED_VALIDATION"
 ENV_DETERMINISTIC = "BLOG_FEEDS_DETERMINISTIC"
+#: 运行环境标记。**唯一用途**：为 `--allow-private-networks` 这类型"仅测试"的开关提供
+#: 第二道闸门（取值必须为 ``test``）。刻意不做成 :class:`Settings` 字段——它不是配置，
+#: 而是"这是测试环境"的声明，绝不能出现在生产部署里（见 docs/SECURITY.md §4b）。
+ENV_TEST_MODE = "BLOG_FEEDS_ENV"
 
 #: 历史数据归档目录（相对仓库根目录）。P2-A 起 92 个信源目录与根目录历史产物都在这里，
 #: 并且**受版本控制**：放进 gitignored 的 ``data/`` 会让历史数据只剩工作区副本。
@@ -57,6 +61,7 @@ ENV_VARS = (
     ENV_MAX_ENTRIES,
     ENV_STRICT_VALIDATION,
     ENV_DETERMINISTIC,
+    ENV_TEST_MODE,
 )
 
 LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL")

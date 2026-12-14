@@ -177,7 +177,8 @@ class AsyncHttpClient:
         try:
             while True:
                 try:
-                    self.policy.check(current)
+                    # 必须用异步版：同步 DNS 会阻塞事件循环，且无法被整轮预算取消
+                    await self.policy.check_async(current)
                 except UrlPolicyError as exc:
                     return self._failure(
                         url,

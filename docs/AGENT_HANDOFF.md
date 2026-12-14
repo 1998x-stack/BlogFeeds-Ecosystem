@@ -153,7 +153,8 @@ gitleaks dir . --config .gitleaks.toml --redact --exit-code 1   # 期望 exit 0
 ## 8. 安全红线
 
 * 不引入任何凭据类配置；系统当前**不需要**凭据。
-* 不要放宽 `UrlPolicy` 默认值；测试放行只能用 `allowed_hosts` / `--allow-private-networks`。
+* 不要放宽 `UrlPolicy` 默认值；测试放行只能用 `allowed_hosts`，或
+  `--allow-private-networks` + `BLOG_FEEDS_ENV=test`（缺标记即退出码 2）。
 * 不要把 `data/` 或 `*.db` 提交进仓库。
 * 提交前跑 `gitleaks protect --staged --config .gitleaks.toml`。
 

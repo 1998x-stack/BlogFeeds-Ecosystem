@@ -322,3 +322,19 @@ def test_policy_error_is_json_serializable_reason() -> None:
     with pytest.raises(UrlPolicyError) as exc:
         policy.check_static("gopher://example.invalid/x")
     assert json.loads(json.dumps({"reason": exc.value.reason}))["reason"] == "scheme_not_allowed"
+
+
+def test_policy_reports_out_of_range_port_as_url_policy_error() -> None:
+    """C2：`urlsplit(...).port` 的 ValueError 必须转成 UrlPolicyError。
+
+    否则它会穿透 `async_http.get` 的"永不抛异常"契约：一个把重定向 Location 写成
+    `https://x:99999/` 的远端 Feed 就能把整轮采集打挂。
+    """
+    policy = UrlPolicy(resolver=lambda _host: ("93.184.216.34",))
+    with pytest.raises(UrlPolicyError) as exc:
+        policy.check_static("http://example.invalid:99999/feed.xml")
+    assert exc.value.reason == "invalid_port"
+    # 解析路径（请求时真正用的那条）也必须只抛 UrlPolicyError
+    with pytest.raises(UrlPolicyError) as exc2:
+        policy.check("http://example.invalid:99999/feed.xml")
+    assert exc2.value.reason == "invalid_port"

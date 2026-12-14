@@ -72,6 +72,10 @@ class AcquisitionPolicy:
         max_redirects: 最大重定向跳数。
         run_timeout_seconds: 整轮采集时间预算。
         max_feed_bytes: 单响应体上限（解压后）。
+        max_entries_per_feed: 单个 Feed **入库**时最多保留多少条条目。
+            与 ``Settings.max_entries_per_summary`` 是两件事：后者限制 Markdown 摘要里
+            列几条，前者是知识入库的容量护栏，绝不能复用展示口径（P1 复审缺陷 I2：
+            复用 10 会让第 11 条之后的文章永远进不了库）。
         backoff_base_seconds / backoff_max_seconds / backoff_jitter_ratio: 退避参数。
         retry_seed: 抖动随机种子（确定性测试用；None 表示真随机）。
     """
@@ -84,6 +88,10 @@ class AcquisitionPolicy:
     max_redirects: int = 5
     run_timeout_seconds: float = 180.0
     max_feed_bytes: int = 5 * 1024 * 1024
+    # 入库条目上限取 1000：真实 Feed 全量条目通常在 10~50 条（全量存档站点也只到几百条），
+    # 1000 条足以覆盖任何正常 Feed 的历史全量；同时它仍是护栏——5 MiB 响应体可以塞进
+    # 十几万条微型条目，feedparser 解析后再逐条转成 FeedEntry 会成倍放大内存占用。
+    max_entries_per_feed: int = 1000
     backoff_base_seconds: float = 0.5
     backoff_max_seconds: float = 30.0
     backoff_jitter_ratio: float = 0.3
@@ -100,6 +108,8 @@ class AcquisitionPolicy:
             raise ValueError("超时必须 > 0")
         if self.max_feed_bytes < 1024:
             raise ValueError("max_feed_bytes 过小（< 1KB）")
+        if self.max_entries_per_feed < 1:
+            raise ValueError("max_entries_per_feed 必须 ≥ 1")
 
     @property
     def retry_policy(self) -> RetryPolicy:
@@ -266,7 +276,8 @@ class AcquisitionService:
         state_store: Optional[StateStore] = None,
         clock: Callable[[], datetime] = utcnow,
         rng: Optional[random.Random] = None,
-        raw_sink: Optional[Callable[[str, bytes], None]] = None,
+        raw_sink: Optional[Callable[[bytes], Optional[str]]] = None,
+        defer_state_commit: bool = False,
     ) -> None:
         self.settings = settings
         self.registry = registry
@@ -278,7 +289,13 @@ class AcquisitionService:
         self.clock = clock
         self.rng = rng or random.Random(self.policy.retry_seed)
         #: 成功解析的原始响应回调（供持久层做内容寻址存储）；用完即丢，不缓存整轮。
+        #: 接收响应 body，返回**实际存下的**内容哈希；返回 ``None`` 表示没存
+        #: （调用方此时必须写 NULL，不得引用任何哈希）。
         self._raw_sink = raw_sink
+        #: True 表示条件请求状态**不**在抓取时写入，而是等调用方确认内容已持久化后
+        #: 调 :meth:`commit_state` 才写（见 :class:`IngestionRunner`）。
+        self._defer_state_commit = defer_state_commit
+        self._pending_states: Dict[str, SourceState] = {}
 
     async def run(
         self,
@@ -311,6 +328,15 @@ class AcquisitionService:
             },
         )
 
+        if not selected:
+            # 空选集必须短路：`asyncio.wait(())` 会抛 `ValueError: Set of Tasks/Futures is empty`。
+            # 这条路径真实可达——`fetch --retry-failed` 在健康库上选不到源、
+            # `--limit 0` 也会落到这里，不该是崩溃。
+            self._summarize(report)
+            report.finished_at = self.clock()
+            logger.info("run.empty_selection", extra={"run_id": report.run_id})
+            return report
+
         gate = _ConcurrencyGate(self.policy.max_concurrency, self.policy.per_host_concurrency)
         deadline = time.monotonic() + self.policy.run_timeout_seconds
 
@@ -337,7 +363,23 @@ class AcquisitionService:
             for task, index in tasks.items():
                 source = selected[index]
                 if task in done and not task.cancelled():
-                    results.append((index, task.result()))
+                    # 采集任务自己抛出的意外异常只属于这个信源：记为失败继续，
+                    # 绝不能让它冒到 `run()` 外面（那会让其它信源的结果一起丢掉）。
+                    # `task.exception()` 同时消费掉异常，避免
+                    # “Task exception was never retrieved” 警告（本项目把 warning 当错误）。
+                    error = task.exception()
+                    if error is not None:
+                        logger.error(
+                            "run.source_crashed",
+                            extra={
+                                "source": source.source_id,
+                                "error": type(error).__name__,
+                                "error_message": str(error)[:200],
+                            },
+                        )
+                        results.append((index, _internal_error(source, error)))
+                    else:
+                        results.append((index, task.result()))
                 else:
                     results.append((index, _cancelled(source, 0, "run_budget_exhausted")))
 
@@ -479,7 +521,9 @@ class AcquisitionService:
         try:
             status, inspection = feedparse.classify(
                 text,
-                max_entries=self.settings.max_entries_per_summary,
+                # 入库要看全部条目：这里必须用采集策略自己的上限，
+                # 不能复用展示口径 max_entries_per_summary（默认 10 会静默截断）。
+                max_entries=self.policy.max_entries_per_feed,
                 strict=self.settings.strict_feed_validation,
             )
         except Exception as exc:  # 解析器自身缺陷（不是外部输入问题）
@@ -497,14 +541,16 @@ class AcquisitionService:
             )
 
         common["content_hash"] = content_hash
+        raw_object_hash: Optional[str] = None
         if status.is_success and self._raw_sink is not None:
             try:
-                self._raw_sink(source.source_id, response.body)
+                raw_object_hash = self._raw_sink(response.body)
             except Exception as exc:  # 存储失败不应让采集结果变成失败
                 logger.warning(
                     "fetch.raw_store_failed",
                     extra={"source": source.source_id, "error": type(exc).__name__},
                 )
+                raw_object_hash = None
         if status.is_success:
             return FetchResult.ok(
                 text,
@@ -512,6 +558,7 @@ class AcquisitionService:
                 status=status,
                 inspection=inspection,
                 detail=inspection.detail,
+                raw_object_hash=raw_object_hash,
                 **common,
             )
         return FetchResult.fail(
@@ -532,6 +579,9 @@ class AcquisitionService:
           * 只有**成功**（含 ``EMPTY`` / ``NOT_MODIFIED``）才推进验证器与成功时间；
           * ``NOT_MODIFIED`` 只刷新时间，不覆盖验证器；
           * 失败时只累加失败计数，**绝不**写入新的 ETag（否则会永久 304 卡死）。
+
+        ``defer_state_commit=True`` 时这里只是“记下候选状态”：ETag 必须等内容真的
+        入库之后才提交（否则中断/崩溃会让下一轮 304，那批条目永远进不了库）。
         """
         now = self.clock()
         previous = self.state_store.get(source.source_id)
@@ -542,16 +592,27 @@ class AcquisitionService:
             if success and result.status is not FetchStatus.NOT_MODIFIED
             else None
         )
-        self.state_store.put(
-            previous.with_check(
-                status=result.status.value,
-                checked_at=now,
-                etag=etag,
-                last_modified=last_modified,
-                content_hash=result.content_hash,
-                success=success,
-            )
+        state = previous.with_check(
+            status=result.status.value,
+            checked_at=now,
+            etag=etag,
+            last_modified=last_modified,
+            content_hash=result.content_hash,
+            success=success,
         )
+        if self._defer_state_commit:
+            self._pending_states[source.source_id] = state
+        else:
+            self.state_store.put(state)
+
+    def commit_state(self, source_id: str) -> None:
+        """提交该信源的待定状态（调用方在内容/尝试已持久化之后调）。
+
+        未开启 ``defer_state_commit`` 或没有待定状态时是空操作。
+        """
+        pending = self._pending_states.pop(source_id, None)
+        if pending is not None:
+            self.state_store.put(pending)
 
     def _summarize(self, report: AcquisitionReport) -> None:
         report.attempted_sources = len(report.source_results)
@@ -581,6 +642,24 @@ def _cancelled(source: FeedSource, attempt: int, code: str) -> FetchResult:
         error_code=code,
         error_message="运行预算耗尽或被取消",
         detail=code,
+    )
+
+
+def _internal_error(source: FeedSource, exc: BaseException) -> FetchResult:
+    """把采集任务抛出的意外异常收敛为“这一个信源失败”的结果。
+
+    归类为 ``NETWORK_ERROR``（带 ``error_code=internal_error``）：下次
+    ``fetch --retry-failed`` 会再试它们，而不是永久丢弃。
+    """
+    return FetchResult.fail(
+        "acquisition",
+        FetchStatus.NETWORK_ERROR,
+        source_id=source.source_id,
+        url=source.feed_url,
+        attempt_count=0,
+        error_code="internal_error",
+        error_message=("%s: %s" % (type(exc).__name__, exc))[:200],
+        detail="internal_error",
     )
 
 

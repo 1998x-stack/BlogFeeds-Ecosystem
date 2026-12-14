@@ -13,7 +13,10 @@
 2. **静态检查 + 解析检查分离**：
    * :meth:`UrlPolicy.check_static` 只看字符串（scheme/凭据/端口/长度），无 I/O，可用于导入校验；
    * :meth:`UrlPolicy.check_host` 需要 DNS 解析结果，由调用方（HTTP 层）在**连接前**调用，
-     并且**每一跳重定向都要重新调用**。
+     并且**每一跳重定向都要重新调用**；
+   * 请求路径必须用**异步版** :meth:`UrlPolicy.check_async` / :meth:`UrlPolicy.check_host_async`：
+     ``socket.getaddrinfo`` 是阻塞调用，在事件循环里跑会卡住所有并发信源、也无法被
+     整轮预算取消（P1 复审缺陷 I5）。配置/OPML 校验继续用同步版本。
 3. **测试专用放行是显式参数**，不通过环境变量暴露，避免生产环境被误配置削弱。
    本地测试服务器通过 ``allow_private_networks=True`` 显式构造策略对象访问。
 
@@ -28,6 +31,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import ipaddress
 import socket
 from dataclasses import dataclass
@@ -191,7 +195,14 @@ class UrlPolicy:
             and not is_public_ip(literal)
         ):
             raise UrlPolicyError("private_address", literal)
-        port = parts.port
+        try:
+            port = parts.port
+        except ValueError:
+            # `urlsplit(...).port` 在端口越界（如 `:99999`）或非数字时抛的是 ValueError。
+            # 它是 ValueError 而**不是** UrlPolicyError/OSError，直接让它逃出去会穿透
+            # `async_http.get` 的“永不抛异常”契约：远端只要回一个
+            # `302 Location: https://x:99999/` 就能让整轮采集崩掉（C2）。
+            raise UrlPolicyError("invalid_port", text) from None
         if port is not None and not (1 <= port <= 65535):
             raise UrlPolicyError("invalid_port", str(port))
         return UrlTarget(
@@ -205,7 +216,9 @@ class UrlPolicy:
 
     # ── 解析检查（有 I/O）────────────────────────────────────
     def check_host(self, target: UrlTarget) -> Tuple[str, ...]:
-        """解析主机并校验全部地址。
+        """解析主机并校验全部地址（**同步**：配置/OPML 校验路径用）。
+
+        发起请求时请改用 :meth:`check_host_async`，否则 DNS 会阻塞事件循环。
 
         Args:
             target: :meth:`check_static` 的返回值。
@@ -217,7 +230,23 @@ class UrlPolicy:
             UrlPolicyError: 解析失败，或任一地址属于不可访问网段。
             OSError: DNS 解析失败（交由上层归类为网络错误）。
         """
-        addresses = self._resolver(target.host)
+        return self._validate_addresses(target, self._resolver(target.host))
+
+    async def check_host_async(self, target: UrlTarget) -> Tuple[str, ...]:
+        """解析主机并校验全部地址（**异步**：HTTP 请求路径用）。
+
+        解析交给默认线程池，因此它不再阻塞事件循环，也能随任务一起被取消
+        （`run_timeout_seconds` 到点后整轮不会被一个慢解析器拖住）。
+
+        Raises:
+            同 :meth:`check_host`。
+        """
+        loop = asyncio.get_running_loop()
+        addresses = await loop.run_in_executor(None, self._resolver, target.host)
+        return self._validate_addresses(target, addresses)
+
+    def _validate_addresses(self, target: UrlTarget, addresses: Sequence[str]) -> Tuple[str, ...]:
+        """对解析结果做网段校验（同步/异步共用的唯一判定处）。"""
         if not addresses:
             raise UrlPolicyError("unresolvable_host", target.host)
         if self.allow_private_networks or self._host_is_allowed(target.host):
@@ -228,9 +257,15 @@ class UrlPolicy:
         return tuple(addresses)
 
     def check(self, url: str) -> UrlTarget:
-        """静态 + 解析一次做完（用于"即将发起连接"的场合）。"""
+        """静态 + 解析一次做完（同步；用于"即将发起连接"的校验类场合）。"""
         target = self.check_static(url)
         self.check_host(target)
+        return target
+
+    async def check_async(self, url: str) -> UrlTarget:
+        """静态 + 解析一次做完（异步；HTTP 请求路径的唯一入口）。"""
+        target = self.check_static(url)
+        await self.check_host_async(target)
         return target
 
     def check_all_static(self, urls: Iterable[str]) -> Tuple[UrlTarget, ...]:

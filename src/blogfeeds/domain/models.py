@@ -125,6 +125,9 @@ class FetchResult:
     final_url: Optional[str] = None
     content_hash: Optional[str] = None
     content_type: Optional[str] = None
+    #: 本次响应在原始响应存储里的内容哈希；未存原文（如 ``--no-raw``）时为 ``None``。
+    #: 入库只能引用这个值（或 NULL）——见 ``IngestionRunner._store_raw``。
+    raw_object_hash: Optional[str] = None
     elapsed_ms: int = 0
     attempt_count: int = 0
     error_code: Optional[str] = None
@@ -159,6 +162,7 @@ class FetchResult:
         final_url: Optional[str] = None,
         content_hash: Optional[str] = None,
         content_type: Optional[str] = None,
+        raw_object_hash: Optional[str] = None,
         elapsed_ms: int = 0,
         attempt_count: int = 0,
     ) -> FetchResult:
@@ -177,6 +181,7 @@ class FetchResult:
             final_url=final_url,
             content_hash=content_hash,
             content_type=content_type,
+            raw_object_hash=raw_object_hash,
             elapsed_ms=elapsed_ms,
             attempt_count=attempt_count,
         )

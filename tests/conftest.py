@@ -205,10 +205,16 @@ def run_cli(
     extra_env: Optional[Mapping[str, str]] = None,
     timeout: int = 180,
 ) -> subprocess.CompletedProcess:
-    """以子进程方式运行仓库根的 ``feed.py``（真实 CLI 契约测试）。"""
+    """以子进程方式运行仓库根的 ``feed.py``（真实 CLI 契约测试）。
+
+    固定把 ``BLOG_FEEDS_ENV=test`` 交给子进程：``--allow-private-networks`` 是双重开关
+    （显式参数 + 测试环境标记），fixture 测试本来就需要放行 ``127.0.0.1``。
+    要验证“非测试环境应被拒”，请用 ``extra_env={"BLOG_FEEDS_ENV": ""}`` 覆盖。
+    """
     env = {key: value for key, value in os.environ.items() if not key.startswith("BLOG_FEEDS_")}
     env["BLOG_FEEDS_BASE_DIR"] = str(base_dir)
     env["PYTHONPATH"] = str(SRC_DIR)
+    env["BLOG_FEEDS_ENV"] = "test"
     if extra_env:
         env.update(extra_env)
     return subprocess.run(

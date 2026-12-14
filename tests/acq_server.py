@@ -8,6 +8,7 @@
 | 路径 | 行为 |
 |------|------|
 | ``/ok.xml`` | 200，2 条 RSS 条目 |
+| ``/many.xml`` | 200，25 条 RSS 条目（验证入库不被展示上限截断） |
 | ``/atom.xml`` | 200，1 条 Atom 条目 |
 | ``/empty.xml`` | 200，语法合法但零条目 |
 | ``/invalid.xml`` | 200，截断 XML（bozo） |
@@ -21,6 +22,7 @@
 | ``/redirect`` | 302 -> ``/ok.xml`` |
 | ``/redirect-loop`` | 302 -> 自身（死循环） |
 | ``/redirect-private`` | 302 -> ``http://127.0.0.1:1/x``（应被策略拦截） |
+| ``/redirect-bad-port`` | 302 -> ``http://127.0.0.1:99999/x``（端口越界，应被策略拦截） |
 | ``/big`` | 2 MB 正文（验证大小上限） |
 | ``/big-gzip`` | gzip 压缩后很小、解压后 2 MB（验证解压后上限） |
 | ``/interrupt`` | 声明更大 Content-Length 后提前断开（验证连接中断） |
@@ -48,6 +50,19 @@ RSS_OK = (
     "<item><title>Entry Two</title><link>{base}/two</link>"
     '<guid isPermaLink="false">guid-2</guid></item>\n'
     "</channel></rss>\n"
+)
+
+#: 25 条 > ``max_entries_per_summary``（默认 10）：用于证明**入库**不按展示上限截断
+RSS_MANY = (
+    '<?xml version="1.0" encoding="UTF-8"?>\n'
+    '<rss version="2.0"><channel>\n'
+    "<title>Fixture Many</title><link>{base}/</link><description>many</description>\n"
+    + "".join(
+        "<item><title>Many %d</title><link>{base}/many-%d</link>"
+        '<guid isPermaLink="false">many-%d</guid></item>\n' % (i, i, i)
+        for i in range(1, 26)
+    )
+    + "</channel></rss>\n"
 )
 
 ATOM_OK = (
@@ -117,6 +132,8 @@ class _Handler(http.server.BaseHTTPRequestHandler):
 
         if path == "/ok.xml":
             self._text(200, RSS_OK.format(base=base))
+        elif path == "/many.xml":
+            self._text(200, RSS_MANY.format(base=base))
         elif path == "/atom.xml":
             self._text(200, ATOM_OK.format(base=base), content_type="application/atom+xml")
         elif path == "/empty.xml":
@@ -165,6 +182,10 @@ class _Handler(http.server.BaseHTTPRequestHandler):
             self._send(302, b"", extra={"Location": "/redirect-loop"})
         elif path == "/redirect-private":
             self._send(302, b"", extra={"Location": "http://10.0.0.1/feed.xml"})
+        elif path == "/redirect-bad-port":
+            # urlsplit(...).port 对越界端口抛 ValueError，必须由策略层拦成 invalid_port，
+            # 否则它会一路穿透 async_http.get 的"永不抛异常"契约（C2）。
+            self._send(302, b"", extra={"Location": "http://127.0.0.1:99999/ok.xml"})
         elif path == "/big":
             self._send(200, b"<rss>" + b"x" * (2 * 1024 * 1024) + b"</rss>")
         elif path == "/big-gzip":
@@ -237,6 +258,7 @@ class AcqServer:
 def iter_endpoints() -> Iterator[Tuple[str, str]]:
     """(path, 说明) 列表，供文档与基准脚本复用。"""
     yield "/ok.xml", "200 RSS"
+    yield "/many.xml", "200 RSS（25 条）"
     yield "/atom.xml", "200 Atom"
     yield "/empty.xml", "200 合法空 Feed"
     yield "/invalid.xml", "200 截断 XML"
@@ -250,6 +272,7 @@ def iter_endpoints() -> Iterator[Tuple[str, str]]:
     yield "/redirect", "302 -> ok.xml"
     yield "/redirect-loop", "302 死循环"
     yield "/redirect-private", "302 -> 私有地址"
+    yield "/redirect-bad-port", "302 -> 越界端口"
     yield "/big", "2 MB 正文"
     yield "/big-gzip", "gzip 2 MB 正文"
     yield "/interrupt", "连接中断"

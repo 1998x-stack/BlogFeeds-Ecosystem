@@ -116,6 +116,8 @@ class IngestionRunner:
             url_policy=self.url_policy,
             state_store=self.state_store,
             raw_sink=self._store_raw,
+            # 条件请求状态留到“真的入库成功”之后才提交（见下方 commit_state）
+            defer_state_commit=True,
         )
         # run_id 由 service 生成（可注入），随后立刻写运行记录，
         # 这样 article_observations 的外键在入库时一定已满足。
@@ -137,8 +139,11 @@ class IngestionRunner:
                 content_hash=result.content_hash,
             )
             if result.status not in (FetchStatus.OK, FetchStatus.EMPTY):
+                # 没有内容要入库（失败 / 304 / 取消）：这次尝试本身就是全部后果
+                service.commit_state(result.source_id)
                 continue
             if result.inspection is None:  # pragma: no cover - 成功必有解析结果
+                service.commit_state(result.source_id)
                 continue
             candidates = normalize.to_candidates(result.source_id, result.inspection, observed_at)
             total.merge(
@@ -146,10 +151,14 @@ class IngestionRunner:
                     run_id=report.run_id,
                     source_id=result.source_id,
                     candidates=candidates,
-                    raw_object_hash=result.content_hash,
+                    # 只能引用真正落盘的原文；--no-raw 时是 None（写 NULL）
+                    raw_object_hash=result.raw_object_hash,
                     observed_at=observed_at,
                 )
             )
+            # 入库事务提交后才允许推进 ETag：此刻崩溃也不会让下一轮误 304，
+            # 那批条目因此不会永久丢失（旧顺序先写状态、后入库）。
+            service.commit_state(result.source_id)
 
         report.new_articles = total.new_articles
         report.updated_articles = total.updated_articles
@@ -166,13 +175,16 @@ class IngestionRunner:
         return IngestionResult(report=report, ingest=total)
 
     # ── 内部 ─────────────────────────────────────────────────
-    def _store_raw(self, source_id: str, payload: bytes) -> None:
-        if self.raw_store is None:
-            return
-        import hashlib
+    def _store_raw(self, payload: bytes) -> Optional[str]:
+        """保存原始响应，返回**实际存下的**内容哈希；未配置 raw_store 时返回 None。
 
-        digest = hashlib.sha256(payload).hexdigest()
-        self.repository.store_raw(payload, digest)
+        哈希只由 :meth:`Repository.store_raw`（底层 ``RawObjectStore``）决定：
+        调用方直接拿这个返回值去写外键，就不会出现“引用一个不存在的哈希”
+        （``--no-raw`` 时旧代码传 body 指纹 -> 外键违约 -> 该源整事务回滚）。
+        """
+        if self.raw_store is None:
+            return None
+        return self.repository.store_raw(payload)
 
     def _start_run(self, report: AcquisitionReport) -> None:
         """运行结束后补写运行记录（保证 run_id 可用，且失败也能留痕）。"""

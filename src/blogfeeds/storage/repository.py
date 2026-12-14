@@ -11,7 +11,10 @@
 --------------------
 * 先算内容指纹 ``content_hash = sha256(title|summary|url|published|updated)``；
 * 与当前版本指纹相同 -> 不建新版本，只更新 ``last_seen_at`` + 观察记录；
-* 指纹不同 -> 新建 ``version_number + 1``，并把旧版本保留在历史里。
+* 指纹与**任一已有版本**相同（内容回退 A -> B -> A）-> 不建新版本，把
+  ``articles.current_version_id`` 指回那一行。回退是真实事件，但重复插入同一个哈希
+  会撞 ``UNIQUE(article_id, content_hash)``，所以版本历史里一版只保留一行；
+* 否则 -> 新建 ``version_number + 1``，并把旧版本保留在历史里。
 
 写库策略
 --------
@@ -199,9 +202,21 @@ class Repository:
 
     # ── 原始响应 ─────────────────────────────────────────────
     def store_raw(
-        self, payload: bytes, content_hash: str, content_type: Optional[str] = None
+        self, payload: bytes, content_hash: Optional[str] = None, content_type: Optional[str] = None
     ) -> Optional[str]:
-        """保存原始响应并登记引用；无 raw_store 时返回 None。"""
+        """保存原始响应并登记引用。
+
+        Args:
+            payload: 原始字节。
+            content_hash: 已知哈希；缺省时由 :class:`RawObjectStore` 从内容算出。
+                哈希的**唯一决定处**是存储层——调用方不要自己算一个再传进来，
+                否则 ``article_versions.raw_object_hash`` 可能指向不存在的行（外键失败）。
+            content_type: 响应 Content-Type（可选）。
+
+        Returns:
+            实际存下的内容哈希；未配置 ``raw_store`` 时返回 ``None``
+            （此时调用方必须写 NULL，不得引用任何哈希）。
+        """
         if self.raw_store is None:
             return None
         digest = self.raw_store.put(payload, content_hash)
@@ -365,23 +380,31 @@ class Repository:
         stamp: Optional[str],
         raw_object_hash: Optional[str],
     ) -> Tuple[int, bool]:
-        """按内容指纹决定是否新增版本；返回 (version_id, 是否有变化)。"""
-        row = conn.execute(
-            "SELECT version_id, content_hash FROM article_versions"
+        """按内容指纹决定当前版本；返回 ``(version_id, 是否有变化)``。
+
+        判定顺序：
+          1. 指纹等于**某个历史版本**（不限最新那个）-> 复用那一行，不新建版本。
+             内容回退（A -> B -> A）是真实事件，但重复插入哈希 A 会撞
+             ``UNIQUE(article_id, content_hash)``，旧实现因此让整轮采集失败；
+             正确行为是把 ``current_version_id`` 指回已有版本。
+          2. 指纹等于最新版本 -> 无变化。
+          3. 其余 -> 新建 ``version_number + 1``。
+        """
+        existing = conn.execute(
+            "SELECT version_id FROM article_versions WHERE article_id = ? AND content_hash = ?",
+            (article_id, fingerprint),
+        ).fetchone()
+        latest = conn.execute(
+            "SELECT version_id, content_hash, version_number FROM article_versions"
             " WHERE article_id = ? ORDER BY version_number DESC LIMIT 1",
             (article_id,),
         ).fetchone()
-        if row is not None and row[1] == fingerprint:
-            return int(row[0]), False
+        if existing is not None:
+            # 内容与某个已有版本一致：不新建行；是否"有变化"取决于它是不是当前最新版本
+            changed = latest is not None and latest[1] != fingerprint
+            return int(existing[0]), changed
 
-        next_number = 1
-        if row is not None:
-            max_row = conn.execute(
-                "SELECT COALESCE(MAX(version_number), 0) FROM article_versions"
-                " WHERE article_id = ?",
-                (article_id,),
-            ).fetchone()
-            next_number = int(max_row[0]) + 1
+        next_number = 1 if latest is None else int(latest[2]) + 1
 
         cursor = conn.execute(
             """

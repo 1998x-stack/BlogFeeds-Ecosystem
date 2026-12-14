@@ -423,3 +423,128 @@ def test_policy_defaults_match_config_file() -> None:
     repo = Path(__file__).resolve().parents[1]
     from_file = AcquisitionPolicy.load(repo / DEFAULT_POLICY_PATH)
     assert from_file == AcquisitionPolicy()
+
+
+# ───────────────────────── 单源故障不得拖垮整轮（C2）─────────────────────────
+
+
+def test_out_of_range_port_is_policy_blocked_and_run_completes(tmp_path: Path) -> None:
+    """C2：越界端口必须归类为 POLICY_BLOCKED，且不影响同轮其它信源。"""
+    with AcqServer() as server:
+        sources = [
+            FeedSource(
+                source_id="bad-port", name="bad-port", feed_url="http://127.0.0.1:99999/feed.xml"
+            ),
+            FeedSource(source_id="good", name="good", feed_url=server.url("/ok.xml")),
+        ]
+        svc = AcquisitionService(
+            settings=make_settings(tmp_path),
+            registry=SourceRegistry(sources),
+            policy=AcquisitionPolicy(max_attempts=1, request_timeout_seconds=2),
+            url_policy=UrlPolicy(allowed_hosts=["127.0.0.1"]),
+        )
+        report = run(svc.run())
+    assert [r.source_id for r in report.source_results] == ["bad-port", "good"]
+    assert report.source_results[0].status is FetchStatus.POLICY_BLOCKED
+    assert report.source_results[0].error_code == "invalid_port"
+    assert report.source_results[1].status is FetchStatus.OK
+    assert report.failed_sources == 1
+    assert report.successful_sources == 1
+
+
+def test_redirect_to_out_of_range_port_does_not_kill_run(tmp_path: Path) -> None:
+    """C2：远端 302 到 `http://host:99999/` 只让该源被拦截，整轮照常完成。"""
+    with AcqServer() as server:
+        report = run(service(tmp_path, server, ["/redirect-bad-port", "/ok.xml"]).run())
+    blocked, ok = report.source_results
+    assert blocked.status is FetchStatus.POLICY_BLOCKED
+    assert blocked.error_code == "invalid_port"
+    assert ok.status is FetchStatus.OK
+    assert report.attempted_sources == 2
+
+
+def test_unexpected_exception_in_one_source_does_not_kill_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """C2：单个信源的意外异常只把该源标记失败，不能让整轮采集抛出。"""
+    from blogfeeds.acquisition import async_http
+
+    real_get = async_http.AsyncHttpClient.get
+
+    async def boom_for_ok(self, url, **kwargs):
+        if url.endswith("/ok.xml"):
+            raise RuntimeError("transport exploded")
+        return await real_get(self, url, **kwargs)
+
+    monkeypatch.setattr(async_http.AsyncHttpClient, "get", boom_for_ok)
+    with AcqServer() as server:
+        report = run(service(tmp_path, server, ["/ok.xml", "/atom.xml"]).run())
+    assert report.attempted_sources == 2
+    assert report.failed_sources == 1
+    assert report.successful_sources == 1
+    failed = report.source_results[0]
+    assert failed.source_id == "src-0"
+    assert failed.status is FetchStatus.NETWORK_ERROR
+    assert failed.error_code == "internal_error"
+    assert "RuntimeError" in (failed.error_message or "")
+    assert report.source_results[1].status is FetchStatus.OK
+
+
+# ───────────────────────── 空选集（I3）─────────────────────────
+
+
+def test_empty_selection_returns_empty_report(tmp_path: Path) -> None:
+    """I3：没有选到任何信源时不得崩（`asyncio.wait(())` 会抛 ValueError）。"""
+    with AcqServer() as server:
+        svc = service(tmp_path, server, ["/ok.xml"])
+        report = run(svc.run(sources=[]))
+    assert report.attempted_sources == 0
+    assert report.source_results == []
+    assert report.finished_at is not None
+    assert report.duration_seconds >= 0
+
+
+# ───────────────────────── 阻塞型 DNS（I5）─────────────────────────
+
+
+def test_slow_dns_does_not_stall_other_sources(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """I5：DNS 解析必须离开事件循环——慢解析器不能卡住其它信源与整体预算。
+
+    注意测量方式：``asyncio.run`` 退出时会等默认执行器里的线程结束（那是**已放弃**的
+    解析线程，不属于本轮运行），所以这里在事件循环**内部**计时，而不是计墙钟。
+    """
+    import threading
+
+    slow_host = "slow-resolver.invalid"
+
+    def slow_resolver(host: str):
+        if host == slow_host:
+            threading.Event().wait(1.5)  # 远超声明的整轮预算 0.5s
+        return ("127.0.0.1",)
+
+    with AcqServer() as server:
+        sources = [
+            FeedSource(source_id="slow", name="slow", feed_url="http://%s/ok.xml" % slow_host),
+            FeedSource(source_id="fast", name="fast", feed_url=server.url("/ok.xml")),
+        ]
+        svc = AcquisitionService(
+            settings=make_settings(tmp_path),
+            registry=SourceRegistry(sources),
+            policy=AcquisitionPolicy(
+                max_attempts=1, request_timeout_seconds=2, run_timeout_seconds=0.5
+            ),
+            url_policy=UrlPolicy(resolver=slow_resolver, allowed_hosts=["127.0.0.1"]),
+        )
+
+        async def measure():
+            started = time.monotonic()
+            report = await svc.run()
+            return report, time.monotonic() - started
+
+        report, elapsed = run(measure())
+    assert elapsed < 1.0, "DNS 阻塞了事件循环：整轮跑了 %.2fs" % elapsed
+    statuses = {r.source_id: r.status for r in report.source_results}
+    assert statuses["fast"] is FetchStatus.OK
+    assert statuses["slow"] is FetchStatus.CANCELLED

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import os
 import sys
 import traceback
 from typing import List, Optional, Sequence
@@ -19,7 +20,14 @@ from typing import List, Optional, Sequence
 from . import __version__
 from .acquisition import registry
 from .domain import errors
-from .domain.config import ENV_LOG_FORMAT, ENV_LOG_LEVEL, Settings, today_in_beijing, validate_date
+from .domain.config import (
+    ENV_LOG_FORMAT,
+    ENV_LOG_LEVEL,
+    ENV_TEST_MODE,
+    Settings,
+    today_in_beijing,
+    validate_date,
+)
 from .domain.errors import CliUsageError, ConfigError
 from .legacy_pipeline import core
 from .runtime.logging import configure as configure_logging
@@ -28,6 +36,9 @@ from .runtime.logging import get_logger
 logger = get_logger("cli")
 
 PROGRAM = "blogfeeds"
+
+#: `--allow-private-networks` 真正生效所需的第二道闸门取值（`BLOG_FEEDS_ENV` 必须等于它）
+TEST_MODE_VALUE = "test"
 
 EPILOG = """\
 退出码:
@@ -157,12 +168,38 @@ def build_parser() -> argparse.ArgumentParser:  # noqa: PLR0915 - 参数定义�
 def _add_test_only_policy_flag(parser: argparse.ArgumentParser) -> None:
     """加入"仅测试"的 URL 策略放行开关。
 
-    刻意**不**提供环境变量版本：生产/CI 不得通过配置全局削弱 SSRF 防护。
+    这个开关会关掉私有/回环/链路本地/云元数据地址检查，因此**不能**只靠它自己生效：
+    必须同时有 ``BLOG_FEEDS_ENV=test`` 环境标记，见
+    :func:`_require_test_mode_for_private_networks`。
     """
     parser.add_argument(
         "--allow-private-networks",
         action="store_true",
-        help="[仅测试] 允许私有/回环地址（用于本地 fixture server；生产禁用）",
+        help="[仅测试] 允许私有/回环地址（需 %s=%s；用于本地 fixture server）"
+        % (ENV_TEST_MODE, TEST_MODE_VALUE),
+    )
+
+
+def _require_test_mode_for_private_networks(ns: argparse.Namespace) -> None:
+    """`--allow-private-networks` 的双重闸门（显式开关 + 测试环境标记）。
+
+    Raises:
+        CliUsageError: 传了开关但环境没有标记为测试环境（退出码 2，抓取开始前就失败）。
+    """
+    if not bool(getattr(ns, "allow_private_networks", False)):
+        return
+    marker = (os.environ.get(ENV_TEST_MODE) or "").strip().lower()
+    if marker != TEST_MODE_VALUE:
+        raise CliUsageError(
+            "--allow-private-networks 是仅测试开关，必须同时设置 %s=%s 才生效"
+            "（它会关闭私有/回环/链路本地/云元数据地址检查，生产环境不得放宽 SSRF 防护）"
+            % (ENV_TEST_MODE, TEST_MODE_VALUE)
+        )
+    print(
+        "%s: 警告: --allow-private-networks 已生效 —— 私有/回环/链路本地/云元数据地址"
+        "一律放行，仅限本地 fixture server（%s=%s），绝不可用于生产。"
+        % (PROGRAM, ENV_TEST_MODE, marker),
+        file=sys.stderr,
     )
 
 
@@ -261,6 +298,9 @@ def _dispatch(ns: argparse.Namespace) -> int:
 def _dispatch_command(ns: argparse.Namespace, settings: Settings) -> int:
     """分发子命令（每个子命令只实现真正可用的能力）。"""
     from . import cli_fetch, cli_sources
+
+    # 所有带 `--allow-private-networks` 的子命令都必须先过这道闸门（唯一的拦截点）
+    _require_test_mode_for_private_networks(ns)
 
     if ns.command == "sources":
         action = getattr(ns, "sources_action", None)
