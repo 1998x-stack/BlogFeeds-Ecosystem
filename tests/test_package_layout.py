@@ -55,10 +55,21 @@ def test_new_package_layout_importable() -> None:
     import blogfeeds.storage.repository  # noqa: F401
 
 
-#: 扫描范围（相对仓库根）。``scripts`` 必须在内：gate 脚本里的 shell heredoc 会内嵌
-#: ``python -c`` 片段，旧路径写在那里同样会 ImportError，但 pytest 从不执行那些行，
-#: 所以只有静态扫描能发现（``verify_p1.sh`` 的三处旧 import 就是这样漏掉的）。
-SCAN_ROOTS = ("src", "tests", "scripts")
+#: 扫描范围（相对仓库根）。
+#: ``scripts`` 必须在内：gate 脚本里的 shell heredoc 会内嵌 ``python -c`` 片段，旧路径写在那里
+#: 同样会 ImportError，但 pytest 从不执行那些行，所以只有静态扫描能发现
+#: （``verify_p1.sh`` 的三处旧 import 就是这样漏掉的）。
+#: ``.github/workflows`` 同理且更危险：workflow 的 ``run:`` 里内嵌 ``python - <<'PY'`` 片段只在
+#: CI 的 ubuntu-latest 上执行，本地全绿也挡不住
+#: （``ci.yml`` 的「SQLite 完整性与外键」步骤就是这样漏掉的）。
+#:
+#: 刻意**不**扫 ``docs/`` 与 ``legacy/``：历史文档与归档数据描述的是当时的树，Task 5 明确冻结它们，
+#: 把它们改成新路径等于伪造历史。这条不是遗漏，是裁定——别来"顺手修"。
+SCAN_ROOTS = ("src", "tests", "scripts", ".github/workflows")
+
+#: 各扫描根下参与扫描的文件类型。统一列出（而不是按根分支）是因为缺一类才是 bug：
+#: ``.github/workflows`` 里只有 ``*.yml``，其余根里只有 ``*.py`` / ``*.sh``，彼此命中不到无妨。
+SCAN_SUFFIXES = ("*.py", "*.sh", "*.yml")
 
 
 def _violations_in(path: Path) -> List[str]:
@@ -78,7 +89,7 @@ def test_no_legacy_import_paths_remain() -> None:
     for root in SCAN_ROOTS:
         base = REPO_ROOT / root
         assert base.is_dir(), f"锚定的扫描根不存在: {base}"
-        paths.extend([*base.rglob("*.py"), *base.rglob("*.sh")])
+        paths.extend(f for suffix in SCAN_SUFFIXES for f in base.rglob(suffix))
     violations = []
     for path in paths:
         violations.extend(f"{path.relative_to(REPO_ROOT)}: {name}" for name in _violations_in(path))

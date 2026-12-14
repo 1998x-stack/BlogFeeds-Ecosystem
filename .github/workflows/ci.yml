@@ -136,9 +136,8 @@ jobs:
       - name: SQLite 完整性与外键
         run: |
           uv run python - <<'PY'
-          from blogfeeds.config import Settings
-          from blogfeeds.db import Database
-          from blogfeeds.db.database import DEFAULT_DB_RELPATH
+          from blogfeeds.domain.config import Settings
+          from blogfeeds.storage.database import DEFAULT_DB_RELPATH, Database
           db = Database(Settings.from_env().base_dir / DEFAULT_DB_RELPATH)
           db.migrate()
           assert db.integrity_check() == "ok", db.integrity_check()
