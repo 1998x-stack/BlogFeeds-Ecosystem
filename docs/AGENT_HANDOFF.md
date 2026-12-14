@@ -145,6 +145,9 @@ gitleaks dir . --config .gitleaks.toml --redact --exit-code 1   # 期望 exit 0
 | 只存 Feed 摘要，不抓正文 | 无法做全文检索 | `2026-12-11-p2b-knowledge-foundation.md` **Task 5 / Task 7** |
 | `connect_timeout_seconds` 未单独生效 | 由总超时覆盖 | `2026-12-11-p2c-retrieval-reliability.md` **Task 9** |
 | Retry-After 的 HTTP-date 形式未解析 | 按退避处理 | `2026-12-11-p2c-retrieval-reliability.md` **Task 9** |
+| 只有标题、既无 GUID 也无链接的条目每轮重复入库（见 gotchas [G35](gotchas.md)） | 这些源的 `articles` 计数只增不减，去重率/新增数不可信 | `2026-12-11-p2b-knowledge-foundation.md` **Task 2**（`IncompleteIdentityError` 跳过并计数） |
+| DNS 校验与实际连接之间存在 TOCTOU，敌意权威 DNS 可把连接指到私有地址（见 gotchas [G36](gotchas.md)） | 仅限攻击者掌控权威 DNS；重定向路径逐跳重新校验，不受影响 | `2026-12-11-p2c-retrieval-reliability.md` **任务号待定**（Task 1–9 未覆盖：把解析地址钉进连接器） |
+| >5 MiB 的合法 Feed 被报成 `POLICY_BLOCKED` 且永不重试（见 gotchas [G39](gotchas.md)） | 大源静默永久失败，还会被统计成“策略拒绝”，带偏排障 | `2026-12-11-p2c-retrieval-reliability.md` **任务号待定**（Task 1–9 未覆盖：独立状态 + 每源上限） |
 | CI 未在 GitHub Actions 实跑 | YAML 未经 Actions 解析（本地等价全绿） | 推送后确认 |
 | 历史仍含旧凭据值 | 集成已下线；轮换待所有者确认 | 人工 |
 
