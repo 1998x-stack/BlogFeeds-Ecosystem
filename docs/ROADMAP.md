@@ -35,15 +35,23 @@
 | 子阶段 | 范围 | 状态 |
 |--------|------|------|
 | P2-A | 仓库治理 + 历史资产安全迁移（`legacy/` 受版本控制、子包化、文档收敛） | **进行中** |
+| **P2-B.0** | **关键加固（Gate G2-B0）**：迁移原子性 + checksum、DNS 解析与连接绑定、文章身份冲突、入库失败恢复 | 未开始 |
 | P2-B | 身份/版本完善、正文提取（Trafilatura + 降级链）、legacy Markdown 导入、冻结评测集 | 未开始 |
 | P2-C | Job Queue、FTS5 检索、备份/恢复、基准、采集可靠性四项（熔断 / 连接超时 / `Retry-After` HTTP-date / raw 保留） | 未开始 |
 
-Exit gate **G2**：治理前后对照、历史数据零丢失、迁移幂等、身份/版本正确、中英文 FTS 通过、
+**P2-B.0 是一个门控阶段，有自己的计划文件**（[计划](superpowers/plans/2026-12-11-p2b0-critical-hardening.md)，5 个任务），
+承接四个已核实缺陷：BF-DB-001（迁移不是原子的、无 checksum）、G36（DNS 校验与实际连接 TOCTOU）、
+BF-ID-001（身份多键指向不同文章时静默取第一个）、BF-RUN-001（`crawl_runs` 行在抓取之后才写、中断后永久 `running`）。
+Exit gate **G2-B0**：四个回归套件通过 + P0 探针 10/10 ABSENT + 变异验证 9/9 + SQLite 完整性与外键 +
+必需 CI 通过 + “本阶段未新增迁移编号”自证。**G2-B0 未 PASS，P2-B 不得启用 HTML 正文提取**。
+
+Exit gate **G2**（整个 Phase 2）：治理前后对照、历史数据零丢失、迁移幂等、身份/版本正确、中英文 FTS 通过、
 Job 恢复、备份恢复、完整性。证据写入 `docs/evidence/P2/`。
 
 证据（P2-A 已产出部分）：`docs/evidence/P2/repository-governance.md`（治理前后对照）、
 `docs/evidence/P2/inventory-before.json`、`docs/evidence/P2/crawler-removal.json`。
-计划：`docs/superpowers/plans/`。
+P2-B.0 的证据文件将是 `docs/evidence/P2/critical-hardening.md`（尚未产出：**未开始**）。
+计划：`docs/superpowers/plans/`（强制顺序见其 `README.md`）。
 
 ## Phase 3 — LLM 情报流水线（未开始）
 
@@ -67,7 +75,7 @@ Exit gate **G3**：真实 iagent/standard 调用、证据可追溯、中文 Brie
 | Web UI | 不存在（无 `web/` 目录） | P3-D |
 | 全文检索（FTS5） | 不存在（只有 SQLite 结构化查询） | P2-C |
 | Job Queue / 后台 worker | 不存在（`fetch` 是前台一次性进程） | P2-C |
-| 正文提取（Trafilatura） | 不存在（只存 Feed 摘要） | P2-B |
+| 正文提取（Trafilatura） | 不存在（只存 Feed 摘要） | P2-B（前置：G2-B0） |
 | `rsshub` fetcher | 占位实现：`is_available()` 返回 `False`，链路里被跳过 | **无计划归属**（只保留占位，不承诺实现） |
 | `html_parse` fetcher | 占位实现：同上 | **无计划归属**（只保留占位，不承诺实现） |
 | 多用户 / 鉴权 / 移动端 | 明确不做 | — |

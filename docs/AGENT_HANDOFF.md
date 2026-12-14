@@ -131,6 +131,9 @@ gitleaks dir . --config .gitleaks.toml --redact --exit-code 1   # 期望 exit 0
 
 **没有实际运行就不能声称通过**；未运行的项写 **NOT RUN**。
 
+> P2-B.0 的门是 `bash scripts/verify_g2b0.sh`（四个回归套件 + 上列全部检查 + “本阶段未新增迁移编号”自证），
+> 证据写入 `docs/evidence/P2/critical-hardening.md`。**G2-B0 未 PASS，P2-B 不得启用 HTML 正文提取**。
+
 ---
 
 ## 7. 当前已知限制
@@ -146,8 +149,12 @@ gitleaks dir . --config .gitleaks.toml --redact --exit-code 1   # 期望 exit 0
 | `connect_timeout_seconds` 未单独生效 | 由总超时覆盖 | `2026-12-11-p2c-retrieval-reliability.md` **Task 9** |
 | Retry-After 的 HTTP-date 形式未解析 | 按退避处理 | `2026-12-11-p2c-retrieval-reliability.md` **Task 9** |
 | 只有标题、既无 GUID 也无链接的条目每轮重复入库（见 gotchas [G35](gotchas.md)） | 这些源的 `articles` 计数只增不减，去重率/新增数不可信 | `2026-12-11-p2b-knowledge-foundation.md` **Task 2**（`IncompleteIdentityError` 跳过并计数） |
-| DNS 校验与实际连接之间存在 TOCTOU，敌意权威 DNS 可把连接指到私有地址（见 gotchas [G36](gotchas.md)） | 仅限攻击者掌控权威 DNS；重定向路径逐跳重新校验，不受影响 | `2026-12-11-p2c-retrieval-reliability.md` **任务号待定**（Task 1–9 未覆盖：把解析地址钉进连接器） |
-| >5 MiB 的合法 Feed 被报成 `POLICY_BLOCKED` 且永不重试（见 gotchas [G39](gotchas.md)） | 大源静默永久失败，还会被统计成“策略拒绝”，带偏排障 | `2026-12-11-p2c-retrieval-reliability.md` **任务号待定**（Task 1–9 未覆盖：独立状态 + 每源上限） |
+| DNS 校验与实际连接之间存在 TOCTOU，敌意权威 DNS 可把连接指到私有地址（见 gotchas [G36](gotchas.md)） | 仅限攻击者掌控权威 DNS；重定向路径逐跳重新校验，不受影响 | `2026-12-11-p2b0-critical-hardening.md` **Task 2**（解析结果钉进连接器 + 逐跳重解析；原计划在 P2-C，现已在 P2-B.0） |
+| `Settings.http_proxy` 对入库路径完全无效（见 gotchas [G38](gotchas.md)） | 受限网络里“配了代理还是抽不到”且无告警 | `2026-12-11-p2b0-critical-hardening.md` **Task 2**（决策：入库路径 DIRECT only，`http_proxy` 非空即显式报错；**不**转发给 aiohttp） |
+| `per_host_concurrency` 只认配置里的主机（见 gotchas [G37](gotchas.md)） | 跳过 CDN 后该主机并发峰值可超配 | **尚无任务承接**：`2026-12-11-p2c-retrieval-reliability.md` Task 1–9 都不含它，要开工必须先修订该计划 |
+| >5 MiB 的合法 Feed 被报成 `POLICY_BLOCKED` 且永不重试（见 gotchas [G39](gotchas.md)） | 大源静默永久失败，还会被统计成“策略拒绝”，带偏排障 | **尚无任务承接**：同上（Task 9 的四项不含“独立超限状态 + 每源上限”） |
+| 整轮被预算取消时退出码是 4（见 gotchas [G40](gotchas.md)） | 调度脚本会把主动放弃当成源故障 | **尚无任务承接**：它要求“新增退出码或改写退出码契约”，属独立决定，不在 P2-C Task 9 |
+| 没有任何东西报告“孤儿 raw 对象”（见 gotchas [G41](gotchas.md)） | 崩溃留下的文件占空间且无报告 | `2026-12-11-p2c-retrieval-reliability.md` **Task 6**（`db check` 加 `raw_orphans`） |
 | CI 的 4 个 action 仍走 Node 20 弃用路径（`actions/checkout@v4`、`astral-sh/setup-uv@v5`、`gitleaks/gitleaks-action@v2`、`actions/upload-artifact@v4`） | 目前只有 `warning` 级注解，不影响结论；GitHub 停止强制升级后这些 job 会直接变红 | 无计划归属（维护动作：升级 action 版本，见 [`evidence/ci-run.md`](evidence/ci-run.md) §4） |
 | 历史仍含旧凭据值 | 集成已下线；轮换待所有者确认 | 人工 |
 
@@ -194,9 +201,14 @@ HEAD `dda104f`，10/10 job `success`）——逐 job 结论、可复验命令与
 | 文件 | 作用 |
 |------|------|
 | `docs/superpowers/specs/2026-12-11-p2-p3-design.md` | P2+P3 设计规格（11 条关键决策 D-01..D-11） |
-| `docs/superpowers/plans/README.md` | 7 份实施计划索引 + 强制顺序 |
+| `docs/superpowers/plans/README.md` | 8 份实施计划索引 + 强制顺序 |
 | `docs/superpowers/plans/2026-12-11-p2a-*.md` | 仓库治理与 legacy 安全迁移 |
+| `docs/superpowers/plans/2026-12-11-p2b0-*.md` | **P2-B.0 关键加固**（门控阶段，Gate **G2-B0**）：迁移原子性+checksum、DNS 钉住、身份冲突、run 恢复 |
+| `docs/superpowers/plans/2026-12-11-p2b-*.md` | 知识基础（身份/版本/正文提取/legacy 导入）——Task 4/5/7 受 G2-B0 门控 |
 | `docs/rasks-p2-p3.prompt` | 需求原文（**未跟踪**，不要提交） |
+
+**顺序是硬的**：`P2-A → P2-B.0 → P2-B → P2-C → G2`。P2-B.0 是一个**有自己计划文件的门控阶段**，
+而不是“P2 里的一项工作”：G2-B0 未 PASS 前，P2-B 的 HTML 正文提取（Task 4/5/7）不开工。
 
 **开始 P2 前必读**：spec §4（决策）与 §11（待确认问题 Q1–Q5）。
 
