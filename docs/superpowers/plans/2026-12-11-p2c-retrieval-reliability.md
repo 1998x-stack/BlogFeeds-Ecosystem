@@ -687,6 +687,18 @@ def test_raw_gc_never_deletes_referenced_objects(tmp_path: Path) -> None:
 - [ ] **Step 4: 运行确认为绿** → `pytest tests/test_retry_and_normalize.py tests/test_acquisition.py tests/test_raw_retention.py -q`
 - [ ] **Step 5: 实测证据** → `bash scripts/verify_p1.sh` 的 `[OK]/[FAIL]` 尾行 +
   `live_audit.py --limit 20` 的前后对比，写进 `docs/evidence/P2/` 并在 `docs/gotchas.md` 追加条目
-- [ ] **Step 6: 更新 `docs/AGENT_HANDOFF.md` §7 的“归属”列**（改成指向本任务）。
+- [ ] **Step 6: 修复后重跑 92 源审计，更新 `live-source-audit.json` 与本文引用到的文章数**
+  现有证据是**截断口径**：`docs/evidence/live-source-audit.md` 顶部警示记明，那次运行早于 P1 缺陷 I2
+  的修复（`max_entries_per_feed` 之前复用展示用的 `max_entries_per_summary=10`），76 个成功源里
+  70 个恰好 10 条，`new_articles = 741` **只是下限**。重跑：
+  `python3 scripts/live_audit.py --json-out docs/evidence/live-source-audit.json`（**需公网**；
+  会覆盖现有 JSON — 先确认失败分布变化已如实记下来，这是有意覆盖，不是抹证据）。
+  然后同步新的 `new_articles` 到 `docs/evidence/live-source-audit.md` 的汇总表与顶部警示
+  （把警示改写为“已按修复后口径重跑于 <时间>/<commit>”，**不要直接删掉**）、
+  `docs/adr/ADR-003-sqlite-persistence.md` 的验证段。
+  口径变化就如实写：文章数会变大；失败分布可能变好也可能不变，**不承诺变好**（`live_audit.py`
+  仍受本机 DIRECT 网络限制）。`docs/pr/`、`docs/phases/` 是冻结历史，**不追改**：
+  `docs/pr/PR-D.md`、`docs/phases/P1.md` 里的 741 保持原样，以证据文件为准。
+- [ ] **Step 7: 更新 `docs/AGENT_HANDOFF.md` §7 的“归属”列**（改成指向本任务）。
   `docs/phases/P1.md` §7 是**冻结历史**，不追改：它的 R4/R5/R7/R8 写的是“归属 P2”，由本任务承接。
-- [ ] **Step 7: 提交** → `git commit -m "feat(p2c): 采集可靠性四项（熔断/连接超时/Retry-After HTTP-date/raw 保留）"`
+- [ ] **Step 8: 提交** → `git commit -m "feat(p2c): 采集可靠性四项（熔断/连接超时/Retry-After HTTP-date/raw 保留）"`

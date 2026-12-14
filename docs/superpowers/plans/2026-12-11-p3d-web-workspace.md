@@ -171,6 +171,10 @@ it("maps backend error envelope to ApiError", async () => {
 - Consumes：`GET /api/v1/dashboard`、`POST /api/v1/jobs`
 - Produces：`useCreateJob()` → `{create, isPending, jobId}`；按钮"立即采集 / 分析待处理 / 生成日报 / 运行全流程"各自入队对应 `job_type`，**入队后跳转 Jobs 页显示真实进度**。
 
+> 口径提醒：下面 mock 里的 `new_articles_today: 741` 抄自 P1 审计，那个数是**截断下限**
+> （每源只入库前 10 条，见 `docs/evidence/live-source-audit.md` 顶部警示）；它只是前端测试的假数据，
+> 不代表真实文章量，P2-C Task 9 Step 6 重跑后也无需回来改这里的 mock。
+
 - [ ] **Step 1: 写失败测试**
 
 ```tsx

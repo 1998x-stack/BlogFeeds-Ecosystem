@@ -329,3 +329,37 @@ valid / empty / truncated / atom / notafeed 五种 fixture。加新 fixture 时�
 * 残余风险：P2-C 落地前，崩溃留下的孤儿文件一直没人报。注意 P2-C Task 9 的 `raw gc`
   （按 `raw_referenced_hashes` 判定可删）会顺手删掉它们，但那是**删除**不是**报告**，
   仍然看不到“到底崩溃过几次”。
+
+---
+
+## 9. 已修复缺陷的**类型**（修过，但同一类会在别处再犯）
+
+### G42. 展示口径的上限被当成入库上限：流水线数字被格式化需求静默封顶
+* 现象：`feed.py fetch` 每个源最多只入库 10 条条目，而且**没有任何日志、报告字段或退出码提到它**。
+  `new_articles` 看起来是“这轮抓到多少”，实际是“每源前 10 条之和”。真实 92 源审计里
+  76 个成功源有 **70 个的 `entries_per_source` 恰好是 10**（`docs/evidence/live-source-audit.json`，
+  合计 741；失败源为 0，其余为 5/6/8/9 条）——单看数字像“这些站点都只发 10 篇”。
+* 根因：`acquisition/service.py` 的入库调用把**展示用**的 `Settings.max_entries_per_summary`
+  （`domain/config.py:180`，默认 10）传给了 `feedparse.classify`。这个设置的本意是
+  “Markdown 摘要里列几条”，采集器复用它，就等于让一个排版参数决定数据库里存多少行。
+  更隐蔽的是它**不报错**：截断后的结果是一个合法的 `Inspection`，数字变小、`integrity` 依旧 `ok`。
+* 已处置：`fac84f6` 给 `AcquisitionPolicy` 增加独立设置 `max_entries_per_feed`
+  （默认 1000，`service.py:94`；为什么不是无限大——5 MiB 响应体可以塞十几万条微型条目，
+  这个上限同时是内存护栏——写在原地注释里），入库改用它（`service.py:526`）；
+  `max_entries_per_summary` 仍是 10，只服务于摘要。
+  回归测试：`tests/test_ingestion_e2e.py::test_all_entries_are_ingested_beyond_display_limit`
+  （`:211`，断言 25 条目的 Feed 产生 25 篇文章）+ fixture `tests/acq_server.py:55`（25 条 > 10）。
+* 一般规则（这是判据，不止这一个实例）：
+  1. **入库上限与展示上限必须是两个设置。** 合并成一个，就会有一方的需求悄悄改写另一方的行为；
+     名字里带 `per_summary` / `per_page` / `display` 的参数**默认**不该出现在写库路径上。
+  2. **任何会改变“测量值”的上限，必须写在引用该测量的证据文件里。** 本次代价是
+     `docs/evidence/live-source-audit.md` 自 2026-12-11 那次运行起就把 741 当真实文章数引用，
+     而文档守门测试只校验内链与根目录，不校验口径。以后证据里的数字受某个上限约束，就在该数字旁写明上限。
+  3. 排查手法：拿到一个“每源计数”，先看**分布形状**。真实计数不会整齐堆在同一个值上
+     （70/76 撞在 10）；撞在某个上限 = 上限生效。
+* 现状：代码已修；**证据里的 741 仍是截断口径**（见 `docs/evidence/live-source-audit.md` 顶部警示），
+  按修复后口径重跑归 P2-C Task 9 Step 6。
+* 残余风险：`acquisition/fetcher.py::evaluate_response`（`:102` / `:108`）仍在用
+  `settings.max_entries_per_summary` 产出 `inspection`。那是 `legacy_pipeline` 的 fetcher 链，
+  不走入库路径，所以现在无害；但谁把 fetcher 链接回入库链路，这个缺陷就会原地复活——
+  那时要给它加一个入库口径的参数，而不是改 `Settings`。

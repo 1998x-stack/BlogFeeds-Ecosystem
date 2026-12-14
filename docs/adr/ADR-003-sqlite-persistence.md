@@ -80,5 +80,7 @@ DB 只存 `content_hash` 引用与字节数。
 
 * `tests/test_db.py`（20 例）：空库迁移/幂等/PRAGMA/回滚/外键/100 次重复导入/版本/孤儿检测
 * `tests/test_ingestion_e2e.py`（7 例）：真实 HTTP → 入库 → 查询，`integrity_check=ok`
-* 真实审计（`docs/evidence/live-source-audit.json`）：92 源 → 741 篇文章，
+* 真实审计（`docs/evidence/live-source-audit.json`）：92 源 → 741 篇文章
+  （**截断下限**：该次运行早于 P1 缺陷 I2 的修复，每源只入库前 10 条，见
+  `docs/evidence/live-source-audit.md` 顶部警示；本文只引用其**完整性**结论），
   `integrity: ok`，`foreign_keys: []`
