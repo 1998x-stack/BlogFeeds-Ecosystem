@@ -48,7 +48,8 @@ def test_no_clash_reference_in_runtime_code() -> None:
 
 
 def test_node_rotate_module_is_deleted() -> None:
-    assert not (SRC / "fetchers" / "node_rotate.py").exists()
+    """任何层级都不得再有 node_rotate 模块——用 rglob，包再搬也不会让断言真空成立。"""
+    assert sorted(SRC.rglob("node_rotate.py")) == []
 
 
 def test_node_rotate_is_not_registered() -> None:

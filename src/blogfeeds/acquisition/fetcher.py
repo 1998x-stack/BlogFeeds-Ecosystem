@@ -45,7 +45,7 @@ _STATE = {"loaded": False}
 
 
 def ensure_fetchers_loaded() -> None:
-    """导入 :mod:`blogfeeds.fetchers` 以触发 ``@register_fetcher`` 注册。
+    """导入 :mod:`blogfeeds.acquisition.fetchers` 以触发 ``@register_fetcher`` 注册。
 
     采用惰性导入而非在包 ``__init__`` 中导入，避免 ``fetcher`` <-> ``fetchers``
     的循环依赖，同时让 ``import blogfeeds`` 不必拉起 aiohttp。

@@ -9,7 +9,7 @@
   * 语法完全合法但零条目的 Feed -> 误判失败（D7）
 
 现在所有 fetcher 共用本模块，判据基于**解析器结论**而不是字节长度，
-并且结论以 :class:`~blogfeeds.models.FetchStatus` 显式表达。
+并且结论以 :class:`~blogfeeds.domain.models.FetchStatus` 显式表达。
 """
 
 from __future__ import annotations

@@ -9,7 +9,7 @@ from .database import Database, format_ts, parse_ts
 
 
 class SqliteStateStore:
-    """把 :class:`blogfeeds.state.SourceState` 持久化到 ``source_state`` 表。"""
+    """把 :class:`blogfeeds.acquisition.state.SourceState` 持久化到 ``source_state`` 表。"""
 
     def __init__(self, database: Database) -> None:
         self.db = database

@@ -159,7 +159,7 @@ def to_candidates(
 
     Args:
         source_id: 信源 ID。
-        inspection: :func:`blogfeeds.feedparse.inspect` 的结果。
+        inspection: :func:`blogfeeds.acquisition.feedparse.inspect` 的结果。
         discovered_at: 本次发现时间（aware）。
 
     Returns:

@@ -136,7 +136,7 @@ class UrlPolicy:
         >>> policy.check_static("file:///etc/passwd")
         Traceback (most recent call last):
         ...
-        blogfeeds.url_policy.UrlPolicyError: scheme_not_allowed: file
+        blogfeeds.domain.url_policy.UrlPolicyError: scheme_not_allowed: file
     """
 
     def __init__(
