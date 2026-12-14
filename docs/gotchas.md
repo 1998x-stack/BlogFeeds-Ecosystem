@@ -363,3 +363,29 @@ valid / empty / truncated / atom / notafeed 五种 fixture。加新 fixture 时�
   `settings.max_entries_per_summary` 产出 `inspection`。那是 `legacy_pipeline` 的 fetcher 链，
   不走入库路径，所以现在无害；但谁把 fetcher 链接回入库链路，这个缺陷就会原地复活——
   那时要给它加一个入库口径的参数，而不是改 `Settings`。
+
+### G43. 本地等价全绿 ≠ CI 绿：workflow 是"没有任何本地命令会跑"的那份代码
+* 现象：`.github/workflows/ci.yml` 自 `6114623`（新增）到 `dda104f`（首次推送并实跑）之间跨越
+  **49 个提交**（`git rev-list --count 6114623..dda104f`），这期间它**从未被 Actions 解析过**；
+  与此同时本地那套"等价命令"一直是全绿的，于是每一份文档都只能写"本地等价验证通过，GitHub
+  Actions 尚未实际运行"。本地全绿与 CI 绿是两个独立事实，不能互相推导。
+* 实证（两次，本地门禁都抓不到）：
+  1. `c43dfdb` 把 legacy 产物落点从仓库根改到 `data/exports/`，同一次提交更新了
+     `scripts/verify_p0.sh` 与 `scripts/reproduce_p0.py`（所以本地验收继续全绿），**但没动 ci.yml**：
+     `端到端（本地确定性 Feed）` job 仍在 `cp`/`cmp` 仓库根产物、在干净检出里必红
+     （`b0d3c1a` 的提交说明把这条记为 C1）。修 CI 那一份是 `b0d3c1a`，比破坏它的 `c43dfdb`
+     晚了近三小时（同为 2026-12-14，10:26 → 13:15 +0800）——这期间如果有人看 CI，看到的是一个必红的 job。
+  2. `d3377ca` 修的是 ci.yml 里三处旧 import（`blogfeeds.config` / `blogfeeds.db` →
+     `blogfeeds.domain.config` / `blogfeeds.storage.database`）。这三行**只存在于 YAML 里**，
+     没有任何本地测试执行过它们，靠人工审阅才发现。
+* 一般规则（这是判据，不止这两次）：
+  1. **改产物路径、模块路径或命令名时，先 `grep -rn '<旧名>' .github/workflows/`。** 同一断言在
+     `scripts/` 与 `ci.yml` 各有一份的，必须一起改；能让 ci.yml 直接 `bash scripts/verify_p0.sh`
+     就不要复制步骤——复制的那一刻起就有两份会漂移的真相。
+  2. **"本地等价全绿"只能写成"本地等价全绿"。** 想写"CI 绿"，旁边必须贴出一个 Run ID；
+     贴不出就写 NOT RUN。当前事实与复验命令见 `docs/evidence/ci-run.md`。
+  3. 排查手法：拿一句 CI 结论问"它背后的 `gh run view <id>` 是什么"。答不出来 = 未验证，
+     而不是"应该能过"。
+* 现状：CI 已实跑通过（run `49240886926`，10/10 job `success`，HEAD `dda104f`），`端到端（本地
+  确定性 Feed）` 与 `P1 契约` 两个 job 均绿；但本条规则与上面两条实证继续有效——它们正是
+  "为什么必须有 Run ID"的理由。

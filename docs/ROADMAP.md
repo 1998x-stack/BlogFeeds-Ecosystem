@@ -11,6 +11,9 @@
 
 证据：`docs/phases/P0.md`、`docs/evidence/gate-commands.md`、`scripts/reproduce_p0.py`。
 
+**CI 状态：已验证**——2026-12-14 在 GitHub Actions 实跑并通过（run `49240886926`，
+10/10 job `success`）。逐 job 结论与可复验命令见 [`docs/evidence/ci-run.md`](evidence/ci-run.md)。
+
 ## Phase 0.5 — 移除 ClashX（已完成）
 
 节点轮换能力连同凭据读取路径整体下线，默认网络模式为 DIRECT。

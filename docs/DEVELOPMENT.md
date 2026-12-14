@@ -84,6 +84,18 @@ bash scripts/verify_p1.sh                        # 全套验收 → docs/evidenc
 * `filterwarnings = ["error"]`：第三方 warning 会让测试失败，这是刻意的。
 * CLI 通过子进程测试真实退出码，因此 `cli.py` 的覆盖率显示 0% 属正常。
 
+### CI（GitHub Actions）
+
+CI 与上面那套本地命令是**两份独立的东西**：本地全绿不保证 CI 绿（理由与实例见
+[`gotchas.md`](gotchas.md) G43）。
+
+* 配置：`.github/workflows/ci.yml`（10 个 job：secret-scan / ruff ×2 / mypy / pytest ×3 /
+  CLI 契约 / 本地端到端 / P1 契约）。
+* 状态：**已验证**——2026-12-14 在 GitHub Actions 实跑并通过（run `49240886926`，HEAD `dda104f`，
+  10/10 job `success`）。逐 job 结论、注解与可复验命令见 [`evidence/ci-run.md`](evidence/ci-run.md)。
+* 刻意**不进** CI 的：`scripts/live_audit.py`（真实网络）与 `scripts/benchmark.py`（性能），
+  两者仍需人工跑并写入 `docs/evidence/`。
+
 ## 4. 数据目录
 
 | 路径 | 内容 | 是否入库 |

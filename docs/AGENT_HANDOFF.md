@@ -148,8 +148,12 @@ gitleaks dir . --config .gitleaks.toml --redact --exit-code 1   # 期望 exit 0
 | 只有标题、既无 GUID 也无链接的条目每轮重复入库（见 gotchas [G35](gotchas.md)） | 这些源的 `articles` 计数只增不减，去重率/新增数不可信 | `2026-12-11-p2b-knowledge-foundation.md` **Task 2**（`IncompleteIdentityError` 跳过并计数） |
 | DNS 校验与实际连接之间存在 TOCTOU，敌意权威 DNS 可把连接指到私有地址（见 gotchas [G36](gotchas.md)） | 仅限攻击者掌控权威 DNS；重定向路径逐跳重新校验，不受影响 | `2026-12-11-p2c-retrieval-reliability.md` **任务号待定**（Task 1–9 未覆盖：把解析地址钉进连接器） |
 | >5 MiB 的合法 Feed 被报成 `POLICY_BLOCKED` 且永不重试（见 gotchas [G39](gotchas.md)） | 大源静默永久失败，还会被统计成“策略拒绝”，带偏排障 | `2026-12-11-p2c-retrieval-reliability.md` **任务号待定**（Task 1–9 未覆盖：独立状态 + 每源上限） |
-| CI 未在 GitHub Actions 实跑 | YAML 未经 Actions 解析（本地等价全绿） | 推送后确认 |
+| CI 的 4 个 action 仍走 Node 20 弃用路径（`actions/checkout@v4`、`astral-sh/setup-uv@v5`、`gitleaks/gitleaks-action@v2`、`actions/upload-artifact@v4`） | 目前只有 `warning` 级注解，不影响结论；GitHub 停止强制升级后这些 job 会直接变红 | 无计划归属（维护动作：升级 action 版本，见 [`evidence/ci-run.md`](evidence/ci-run.md) §4） |
 | 历史仍含旧凭据值 | 集成已下线；轮换待所有者确认 | 人工 |
+
+**CI 已在 GitHub Actions 实跑并通过**（2026-12-14，run `49240886926`，分支 `p2a/repository-governance`，
+HEAD `dda104f`，10/10 job `success`）——逐 job 结论、可复验命令与"这次运行证明了什么/没证明什么"
+见 [`evidence/ci-run.md`](evidence/ci-run.md)。
 
 完整清单见 `docs/gotchas.md`（条目以文件内 G 编号为准）与 `docs/phases/P1.md` §7。
 

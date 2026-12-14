@@ -84,6 +84,10 @@ bash scripts/verify_p1.sh    → gate result: PASS（26/26 OK）
 * 真实网络审计不进入 CI。
 * `elapsed_ms` 口径变更后，历史 JSON 与当前指标不可直接比较（已在 spec 中说明）。
 
+> 2026-12-14 补记：第一条已不成立——CI 已在 GitHub Actions 实跑并通过（run 49240886926，
+> 10/10 job success，含本 PR 新增的 `P1 契约` job），见 docs/evidence/ci-run.md。
+> 其余两条（含“真实网络审计不进入 CI”）仍然成立。原文保留，以此补记为准。
+
 ## Rollback Plan
 
 ```bash

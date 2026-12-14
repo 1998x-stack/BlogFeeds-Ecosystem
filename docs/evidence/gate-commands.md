@@ -2,6 +2,8 @@
 
 > 本文件由 `scripts/verify_p0.sh` 生成，记录**真实执行**的命令、输出摘要与退出码。
 > 未执行的项一律标注 NOT RUN，不做任何推断。
+> 本文件只记录**本地**执行；CI 在 GitHub Actions 上的实跑结果另见 [ci-run.md](ci-run.md)
+> （run 49240886926，10/10 job success）。
 
 | 项 | 值 |
 |---|---|

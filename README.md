@@ -118,6 +118,8 @@ bash scripts/verify_p1.sh --clean           # 完整验收 → docs/evidence/reg
 ```
 
 CI：`.github/workflows/ci.yml`（secret-scan / lint / mypy / pytest 3.9+3.11+3.12 / CLI 契约 / 本地端到端）。
+已于 2026-12-14 在 GitHub Actions 实跑并通过（run `49240886926`，10/10 job `success`），
+逐 job 结论与复验命令见 [`docs/evidence/ci-run.md`](docs/evidence/ci-run.md)。
 
 ## 依赖
 

@@ -121,6 +121,10 @@ exit=1, leaks=3
 * `cli.py` 覆盖率显示 0%（CLI 走子进程测试，coverage 不跟踪子进程）。
 * `node_rotate` 覆盖率 42%（需真实 ClashX）。
 
+> 2026-12-14 补记：第一条已不成立——CI 已在 GitHub Actions 实跑并通过（run 49240886926，
+> 10/10 job success；YAML 已被 Actions 解析，`gitleaks-action` 无需 `GITLEAKS_LICENSE`），
+> 见 docs/evidence/ci-run.md。其余限制（含真实网络 NOT RUN）仍然成立。原文保留，以此补记为准。
+
 ## 回滚策略
 
 ```bash
