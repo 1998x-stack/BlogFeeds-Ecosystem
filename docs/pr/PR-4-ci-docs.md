@@ -86,9 +86,13 @@ exit=1, leaks=3
 
 `docs/evidence/gate-commands.md`（由 `bash scripts/verify_p0.sh --clean` 生成）：
 
+> 本表下方的“全新环境安装 / 全新环境 pytest”两行**当时没有执行**（最初生成时未传 `--clean`，
+> 文件 §1 写的是 `NOT RUN`）。2026-12-14 已在 P2-A HEAD 上补跑 `bash scripts/verify_p0.sh --clean`，
+> 结论未变：两行均为 exit 0。证据以该文件 §1 的**命令与输出**为准，不以本表为准。
+
 | 项 | 结果 |
 |---|---|
-| 全新虚拟环境安装（`uv sync --frozen`） | exit 0 |
+| 全新虚拟环境安装（`uv sync --frozen`） | exit 0（2026-12-14 补跑确认） |
 | 全新环境 pytest | exit 0 |
 | ruff check / format --check | exit 0 |
 | mypy (strict) | exit 0 |

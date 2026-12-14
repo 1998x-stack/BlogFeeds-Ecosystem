@@ -4,9 +4,9 @@
 
 | 项 | 值 |
 |---|---|
-| 采集时间 (UTC) | 2026-12-14T06:56:32Z |
+| 采集时间 (UTC) | 2026-12-14T07:20:48Z |
 | 分支 | p2a/repository-governance |
-| HEAD | `2bb7a9653272130ebfc608fcf47ad214fbf652d0` |
+| HEAD | `414a153549bb29fd5a0d8279caacb6bd54865079` |
 | P1 基线 | `eaf22be9937f18480aeef16ff4fa193d51dcc69c` |
 | 工作树 | dirty |
 | OS | Darwin 27.3.0 arm64 |
@@ -14,7 +14,48 @@
 
 ## 1. 干净环境安装
 
-> NOT RUN（未传 --clean）
+### 创建全新虚拟环境
+
+```bash
+$ uv venv --python 3.11 /tmp/p1-clean-venv
+```
+
+```text
+Using CPython 3.11.18 interpreter at: /opt/homebrew/opt/python@3.11/bin/python3.11
+Creating virtual environment at: /tmp/p1-clean-venv
+Activate with: source /tmp/p1-clean-venv/bin/activate
+```
+
+**exit code: 0**
+
+### uv sync --locked（锁定依赖）
+
+```bash
+$ bash -c cd '/Users/x/Desktop/codes/BlogFeeds-Ecosystem' && UV_PROJECT_ENVIRONMENT=/tmp/p1-clean-venv uv sync --locked --extra dev --quiet && /tmp/p1-clean-venv/bin/python -c 'import blogfeeds; print(blogfeeds.__version__)'
+```
+
+```text
+0.3.0
+```
+
+**exit code: 0**
+
+### 干净环境 pytest
+
+```bash
+$ /tmp/p1-clean-venv/bin/python -m pytest -q
+```
+
+```text
+........................................................................ [ 20%]
+........................................................................ [ 41%]
+........................................................................ [ 61%]
+........................................................................ [ 82%]
+..............................................................           [100%]
+350 passed in 69.31s (0:01:09)
+```
+
+**exit code: 0**
 
 ## 2. 静态检查
 
@@ -68,7 +109,7 @@ $ ./.venv/bin/python -m pytest -q
 ........................................................................ [ 61%]
 ........................................................................ [ 82%]
 ..............................................................           [100%]
-350 passed in 69.10s (0:01:09)
+350 passed in 68.06s (0:01:08)
 ```
 
 **exit code: 0**
@@ -85,7 +126,7 @@ $ /tmp/bf39/bin/python -m pytest -q
 ........................................................................ [ 61%]
 ........................................................................ [ 82%]
 ..............................................................           [100%]
-350 passed in 68.51s (0:01:08)
+350 passed in 67.84s (0:01:07)
 ```
 
 **exit code: 0**
@@ -128,12 +169,12 @@ $ ./.venv/bin/python scripts/mutation_check.py
 ```text
 D4   不校验 fetcher 链名称                  FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
       变异后: 1 failed, 7 passed in 4.06s
-      恢复后: 8 passed in 4.05s
+      恢复后: 8 passed in 4.06s
 D8   统计最新一份 summary 而非请求日期            FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
-      变异后: 1 failed in 0.10s
-      恢复后: 1 passed in 0.09s
+      变异后: 1 failed in 0.07s
+      恢复后: 1 passed in 0.06s
 D9   确定性模式下仍用墙钟                       FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
-      变异后: 1 failed in 0.58s
+      变异后: 1 failed in 0.57s
       恢复后: 1 passed in 0.57s
 D5   损坏 Feed 仍算成功（忽略解析器告警）            FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
       变异后: 1 failed in 0.03s
@@ -142,8 +183,8 @@ D6   HTTP 错误响应仍算成功（不看状态码）             FAIL -> PASS
       变异后: 1 failed in 0.58s
       恢复后: 1 passed in 0.58s
 D7   合法空 Feed 仍算失败                    FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
-      变异后: 1 failed in 0.03s
-      恢复后: 1 passed in 0.02s
+      变异后: 1 failed in 0.04s
+      恢复后: 1 passed in 0.03s
 
 变异验证通过：9 项缺陷全部能被对应回归测试捕获
 ```
@@ -158,7 +199,7 @@ $ ./.venv/bin/python -m pytest tests/test_clashx_removed.py -q
 
 ```text
 ........                                                                 [100%]
-8 passed in 0.07s
+8 passed in 0.10s
 ```
 
 **exit code: 0**
@@ -171,7 +212,7 @@ $ ./.venv/bin/python -m pytest tests/test_acquisition.py tests/test_ingestion_e2
 
 ```text
 ......................................................                   [100%]
-54 passed in 25.92s
+54 passed in 26.51s
 ```
 
 **exit code: 0**
@@ -184,7 +225,7 @@ $ ./.venv/bin/python -m pytest tests/test_db.py -q
 
 ```text
 .....................                                                    [100%]
-21 passed in 0.16s
+21 passed in 0.17s
 ```
 
 **exit code: 0**
@@ -279,7 +320,7 @@ $ ./.venv/bin/python feed.py doctor --json
       "detail": "/Users/x/Desktop/codes/BlogFeeds-Ecosystem/data/raw"
     }
   ],
-  "generated_at": "2026-12-14T06:59:41.131969+00:00"
+  "generated_at": "2026-12-14T07:25:06.188477+00:00"
 }
 ```
 
@@ -415,8 +456,8 @@ $ gitleaks dir . --config .gitleaks.toml --redact --no-banner --exit-code 1
 ```
 
 ```text
-[90m2:59PM[0m [32mINF[0m [1mscanned ~1982434 bytes (1.98 MB) in 181ms[0m
-[90m2:59PM[0m [32mINF[0m [1mno leaks found[0m
+[90m3:25PM[0m [32mINF[0m [1mscanned ~2015083 bytes (2.02 MB) in 238ms[0m
+[90m3:25PM[0m [32mINF[0m [1mno leaks found[0m
 ```
 
 **exit code: 0**
@@ -429,7 +470,7 @@ $ ./.venv/bin/python -m pytest tests/test_secrets.py tests/test_clashx_removed.p
 
 ```text
 ...............................................................          [100%]
-63 passed in 0.26s
+63 passed in 0.28s
 ```
 
 **exit code: 0**

@@ -1,7 +1,9 @@
 # 真实信源审计（P1，92 源）
 
 > 原始 JSON：`docs/evidence/live-source-audit.json`（由 `scripts/live_audit.py` 生成）
-> 执行环境：本机 macOS（无代理软件），DIRECT 直连，并发 8、单请求超时 15s、预算 600s。
+> 执行环境：本机 macOS（无代理软件），DIRECT 直连，并发 8、单请求超时 15s、轮次预算 300s
+> （`scripts/live_audit.py` 的 `--run-timeout` 默认值；下面的命令未传该参数，所以生效的是 300s。
+> 实测总耗时 77.0s，预算未实际生效）。
 
 ## 命令
 

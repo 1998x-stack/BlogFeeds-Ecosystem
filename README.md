@@ -109,7 +109,7 @@ feed.py → blogfeeds.cli ─┬─ fetch  → application.fetch_service.Ingesti
 ```bash
 .venv/bin/ruff check . && .venv/bin/ruff format --check .
 .venv/bin/mypy
-.venv/bin/python -m pytest -q               # 322 个用例，全离线（本地 HTTP server）
+.venv/bin/python -m pytest -q               # 全量 pytest（当前 350 个用例，取自 docs/evidence/gate-commands.md）
 .venv/bin/python scripts/reproduce_p0.py    # P0 缺陷探针（期望 10/10 ABSENT）
 .venv/bin/python scripts/mutation_check.py  # 变异验证（期望 9/9）
 bash scripts/verify_p1.sh --clean           # 完整验收 → docs/evidence/regression-results.md
@@ -146,7 +146,7 @@ CI：`.github/workflows/ci.yml`（secret-scan / lint / mypy / pytest 3.9+3.11+3.
 | [docs/phases/P0.md](docs/phases/P0.md) | P0 交付报告 |
 | [docs/phases/P0.5.md](docs/phases/P0.5.md) | ClashX 移除交付报告 |
 | [docs/phases/P1.md](docs/phases/P1.md) | P1 交付报告 + Gate G1 核对 |
-| [docs/gotchas.md](docs/gotchas.md) | 34 条已知陷阱 |
+| [docs/gotchas.md](docs/gotchas.md) | 已知陷阱清单（条目以文件内的 G 编号为准，不在此处计数） |
 | [docs/AGENT_HANDOFF.md](docs/AGENT_HANDOFF.md) | 交接说明（新 Agent 从这里开始） |
 | [docs/evidence/](docs/evidence/) | 真实命令与退出码证据 |
 

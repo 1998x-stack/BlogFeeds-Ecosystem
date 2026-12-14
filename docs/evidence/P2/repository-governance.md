@@ -17,7 +17,8 @@
 
 - **历史资产零丢失**：迁移前 209 个历史资产（`by_category.LEGACY_DATA=205` + `by_category.RUNTIME=4`）
   逐个按 `sha256` 核对 —— **117 个原样进入 `legacy/`**，**92 个 `crawler.py` 是有意删除**（另立删除证据），
-  内容被改写的 0 个、下落不明的 0 个（见 §3）。
+  内容被改写的 0 个、下落不明的 0 个（见 §3）。`legacy/` 下受跟踪的文件数是 **118**，比这 117 多 1 个：
+  多出的是 `legacy/MANIFEST.json` **清单自身**（它是迁移产物，不在自己的清单里）。
 - 仓库根目录从 **117** 个条目降到 **14** 个（干净检出）；92 个信源目录与 4 个运行期产物全部移出。
 - 重复 `crawler.py` **92 → 0**；`src/blogfeeds` 顶层从 **25 个扁平模块 + 2 个子包** 收敛为
   **5 个模块 + 6 个子包**。
@@ -163,7 +164,7 @@ EOF
 | 4 | Python files | **155** | **72** | §1.4 | `records[].path` 以 `.py` 结尾 |
 | 5 | Markdown docs | **162** | **163** | §1.4 | `records[].path` 以 `.md` 结尾（92 个 `index.md` 仍在，只是换了父目录） |
 | 6 | Legacy crawler.py | **92** | **0** | §1.4 | `records[].path` 以 `/crawler.py` 结尾；**有意删除**，见 §4 |
-| 7 | Legacy data files under `legacy/` | **0** | **118** | §1.4 | `records[].path` 以 `legacy/` 开头（= `by_category.LEGACY_DATA` = 118） |
+| 7 | Legacy data files under `legacy/` | **0** | **118** | §1.4 | `records[].path` 以 `legacy/` 开头（= `by_category.LEGACY_DATA` = 118）。**这 118 ≠ §3 的 117**：117 个是迁移进来的历史文件，第 118 个是 `legacy/MANIFEST.json` 自身（清单不列自己） |
 | 8 | Duplicate files | **0** | **0** | §1.4 | `totals.duplicate_files`（组数 `totals.duplicate_groups` 亦为 0/0；不含 0 字节文件，见 1.2 第 3 条） |
 | 9 | Empty files | **0** | **0** | §1.4 | `totals.empty_files` |
 | 10 | Tracked runtime artifacts | **4** | **0** | §1.4 | `by_category.RUNTIME`：`index.json`、`index.json.bak-2026-06-19`、`combined_raw_2026-06-19.md`、`feeds.opml`（现位于 `legacy/`，判为 `LEGACY_DATA`） |

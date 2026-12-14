@@ -20,7 +20,7 @@
 cd BlogFeeds-Ecosystem
 uv sync --locked --extra dev        # 锁定依赖，含开发工具
 .venv/bin/python feed.py doctor --json     # 自检（配置/DB/可写性）
-.venv/bin/python -m pytest -q              # 322 passed，全离线
+.venv/bin/python -m pytest -q              # 全量 pytest（当前 350 passed，取自 docs/evidence/gate-commands.md），全离线
 .venv/bin/python feed.py sources validate --json   # 92 源，ok
 .venv/bin/python feed.py fetch --limit 3           # 真实抓 3 个源（需要网络）
 .venv/bin/python feed.py stats --json              # 数据库统计
@@ -146,7 +146,7 @@ gitleaks dir . --config .gitleaks.toml --redact --exit-code 1   # 期望 exit 0
 | CI 未在 GitHub Actions 实跑 | YAML 未经 Actions 解析（本地等价全绿） | 推送后确认 |
 | 历史仍含旧凭据值 | 集成已下线；轮换待所有者确认 | 人工 |
 
-完整清单见 `docs/gotchas.md`（34 条）与 `docs/phases/P1.md` §7。
+完整清单见 `docs/gotchas.md`（条目以文件内 G 编号为准）与 `docs/phases/P1.md` §7。
 
 ---
 
@@ -200,7 +200,7 @@ gitleaks dir . --config .gitleaks.toml --redact --exit-code 1   # 期望 exit 0
 | `docs/DATA_MODEL.md` | 文件 + SQLite 的全部数据契约 |
 | `docs/ARCHITECTURE.md` | 包结构、依赖方向、设计决策 |
 | `docs/SECURITY.md` | 资产、信任边界、威胁模型、凭据处置 |
-| `docs/gotchas.md` | 34 条陷阱 |
+| `docs/gotchas.md` | 陷阱清单（条目以文件内 G 编号为准，不在此处计数） |
 | `docs/archive/` | 被取代的历史文档（带 banner，只作记录，不追改） |
 | `docs/phases/P1.md` | P1 交付报告（Gate G1 逐条核对） |
 | `docs/adr/ADR-001..003` | ClashX 移除 / HTTP 客户端 / SQLite 决策 |

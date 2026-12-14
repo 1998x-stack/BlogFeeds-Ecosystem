@@ -29,9 +29,11 @@ import json
 import os
 import resource
 import statistics
+import subprocess
 import sys
 import tempfile
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List
 
@@ -48,6 +50,27 @@ from blogfeeds.domain.sources import FeedSource, SourceRegistry  # noqa: E402
 from blogfeeds.domain.url_policy import UrlPolicy  # noqa: E402
 from blogfeeds.storage.database import Database  # noqa: E402
 from blogfeeds.storage.raw_store import RawObjectStore  # noqa: E402
+
+
+def git_head(root: Path) -> str:
+    """返回 ``root`` 所在仓库的 HEAD sha；不可用（非 git 仓库、无子进程）时返回 ``unknown``。
+
+    Args:
+        root: 仓库根目录。
+
+    Returns:
+        40 位提交 sha，或 ``"unknown"``。
+    """
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(root), "rev-parse", "HEAD"],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return "unknown"
+    return result.stdout.strip() or "unknown"
 
 
 def settings_for(tmp: Path) -> Settings:
@@ -265,6 +288,9 @@ def main(argv: list[str] | None = None) -> int:
     fd_after = open_fds()
 
     payload = {
+        # 产物溯源：读者要能分辨这份数字量的是哪棵树、什么时候量的
+        "head": git_head(REPO_ROOT),
+        "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "environment": {
             "python": sys.version.split()[0],
             "platform": sys.platform,
