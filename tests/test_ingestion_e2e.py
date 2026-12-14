@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 from pathlib import Path
 
 import pytest
@@ -164,13 +165,14 @@ def test_run_records_are_queryable(tmp_path: Path) -> None:
     assert runs[0]["finished_at"] is not None
 
 
-def test_etag_is_not_committed_when_ingest_crashes(
+def test_etag_is_not_committed_when_ingest_fails(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """I1：抓取成功但入库没走完（崩溃/中断）时，新的 ETag 绝不能落盘。
+    """I1：抓取成功但入库没走完（失败/中断）时，新的 ETag 绝不能落盘。
 
-    旧顺序是"抓完就写 ETag"：一旦入库前中断，下次带 ``If-None-Match`` 拿到 304，
-    那批条目就永远进不了库。
+    旧顺序是"抓完就写 ETag"：一旦入库中断，下次带 ``If-None-Match`` 拿到 304，
+    那批条目就永远进不了库。BF-RUN-001 之后单个源的入库异常**不再冒出** ``run()``
+    （隔离 + 继续下一个源），但"不推进 ETag"这条保证不变，且失败必须记账、run 仍收尾。
     """
     with AcqServer() as server:
         runner = build(tmp_path, server, ["/conditional.xml"])
@@ -180,9 +182,12 @@ def test_etag_is_not_committed_when_ingest_crashes(
             raise RuntimeError("进程在入库前中断")
 
         monkeypatch.setattr(runner.repository, "ingest_source", crash)
-        with pytest.raises(RuntimeError):
-            asyncio.run(runner.run())
+        failed = asyncio.run(runner.run())
         assert runner.state_store.get("src-0").etag is None, "入库未完成前不得提交 ETag"
+        row = runner.repository.get_run(failed.report.run_id)
+        assert row is not None and row["finished_at"] is not None
+        assert json.loads(str(row["failure_categories"]))["ingest_failed_runtimeerror"] == 1
+        assert runner.db.table_counts()["articles"] == 0
 
         monkeypatch.setattr(runner.repository, "ingest_source", original)
         second = asyncio.run(runner.run())

@@ -32,7 +32,7 @@ import hashlib
 import json
 import sqlite3
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from enum import Enum
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
@@ -163,21 +163,63 @@ class Repository:
         return count
 
     # ── 运行与尝试 ───────────────────────────────────────────
-    def start_run(self, run_id: str, started_at: datetime, report_like: Any) -> None:
-        with self.db.transaction() as conn:
+    def start_run(
+        self,
+        run_id: str,
+        started_at: datetime,
+        *,
+        configured_sources: int,
+        enabled_sources: int,
+    ) -> bool:
+        """创建 ``crawl_runs`` 行（``status='running'``），**必须在抓取之前调用**。
+
+        重复的 ``run_id`` 走**续跑**语义：复用已有那一行，把它重新置为 ``running``，
+        不新建、不删行、不清空计数（``finish_run`` 收尾时才写终态与汇总）。
+
+        为什么是续跑而不是报错：``run_id`` 由调用方显式给出时，那个值就是"这一轮的身份"；
+        进程被 ``kill -9`` 之后运维用同一个 ``run_id`` 重跑是最自然的补救路径，而报错会让
+        "已经死在半路的这一轮"永远无法收尾。文章身份解析本身幂等（见模块 docstring 的身份
+        规则），所以续跑不会重复插文章——``article_observations`` 还有
+        ``UNIQUE(article_id, run_id)`` 兜着。
+
+        Args:
+            run_id: 运行标识（调用方生成或显式接受）。
+            started_at: 本轮开始时间。
+            configured_sources: 注册表里的信源总数。
+            enabled_sources: 其中启用的数量。
+
+        Returns:
+            ``True`` = 本次新建；``False`` = 该 ``run_id`` 已存在（续跑）。
+        """
+        with self.db.transaction(immediate=True) as conn:
+            existing = conn.execute(
+                "SELECT 1 FROM crawl_runs WHERE run_id = ?", (run_id,)
+            ).fetchone()
+            if existing is not None:
+                conn.execute("UPDATE crawl_runs SET status = 'running' WHERE run_id = ?", (run_id,))
+                return False
             conn.execute(
                 """
                 INSERT INTO crawl_runs(
                     run_id, started_at, status, configured_sources, enabled_sources)
                 VALUES (?, ?, 'running', ?, ?)
-                ON CONFLICT(run_id) DO NOTHING
                 """,
-                (
-                    run_id,
-                    format_ts(started_at),
-                    int(getattr(report_like, "configured_sources", 0)),
-                    int(getattr(report_like, "enabled_sources", 0)),
-                ),
+                (run_id, format_ts(started_at), int(configured_sources), int(enabled_sources)),
+            )
+            return True
+
+    def note_run_progress(self, run_id: str, *, attempted: int, failed: int) -> None:
+        """把抓取阶段的进度刷进 ``crawl_runs``（每源收尾即调用）。
+
+        目的不是汇总，而是**可见性**：抓取进行中（真实规模下约 77 秒）库里就能查到
+        "已试了几个源、失败几个"，而不是等 ``finish_run`` 一次性写回。只更新仍是
+        ``running`` 的行——已收尾的 run 不再被进度回调改写。
+        """
+        with self.db.transaction() as conn:
+            conn.execute(
+                "UPDATE crawl_runs SET attempted_sources = ?, failed_sources = ?"
+                " WHERE run_id = ? AND status = 'running'",
+                (int(attempted), int(failed), run_id),
             )
 
     def record_attempt(  # noqa: PLR0917 - 逐字段记录，全部关键字调用
@@ -216,7 +258,16 @@ class Repository:
             )
 
     def finish_run(self, report: Any, status: str = "completed") -> None:
-        """把运行汇总写回 ``crawl_runs``。"""
+        """把运行汇总写回 ``crawl_runs``（收尾的唯一出口）。
+
+        Args:
+            report: 采集报告（只读它的计数字段与 ``failure_categories``）。
+            status: 终态，取 ``completed`` / ``cancelled`` / ``failed``。
+
+        注意 ``failure_categories`` 里**不全是整数**：``recover_stale_runs`` 会写对象值
+        （``abandoned``），``_record_identity_conflict`` 写整数计数。这里原样 ``json.dumps``，
+        不做数值归一化——读它的代码不得假设 ``int``。
+        """
         with self.db.transaction() as conn:
             conn.execute(
                 """
@@ -245,6 +296,92 @@ class Repository:
                     report.run_id,
                 ),
             )
+
+    def recover_stale_runs(
+        self, *, now: datetime, stale_after_seconds: float
+    ) -> List[Dict[str, object]]:
+        """把"停在 ``running`` 太久"的运行收尾为 ``failed``（进程被 kill -9 后的唯一补救）。
+
+        判定：``status='running'`` **且** ``started_at < now - stale_after_seconds``。
+        ``stale_after_seconds`` 默认远大于 ``run_timeout_seconds``（见
+        :class:`blogfeeds.application.fetch_service.IngestionRunner`），避免把并发中的长跑
+        误判；测试注入 ``0``。
+
+        动作（只碰 ``running`` 行，``completed`` / ``cancelled`` / ``failed`` 一律不动，
+        "绝不静默改写历史"；``UPDATE`` 再带一次 ``status='running'`` 条件，防并发覆盖）：
+
+        * ``status = 'failed'``——这是**既有**合法状态，不新增状态值（两个外键指向
+          ``crawl_runs``，CHECK 只允许 ``running``/``completed``/``cancelled``/``failed``）；
+        * ``finished_at = <detected_at>``，``duration_ms`` 按 ``started_at`` 到 ``detected_at`` 计；
+        * ``failure_categories["abandoned"] = {detected_at, started_at,
+          reason: "stale_running_on_startup", last_attempt_at, attempts}``——结构化证据，
+          其中 ``last_attempt_at`` = 该 run 的 ``MAX(fetch_attempts.created_at)``，
+          ``attempts`` = 该 run 的尝试行数（"抓到了哪一步"可核对）。
+
+        幂等：被收尾的行下一轮不再满足 ``status='running'``，返回空列表且一个字节都不改。
+
+        Args:
+            now: 判定"现在"的时刻（可注入）。
+            stale_after_seconds: 陈旧阈值（秒）。
+
+        Returns:
+            本次真正被收尾的 run 证据字典列表（``run_id`` / ``started_at`` /
+            ``last_attempt_at`` / ``attempts`` / ``detected_at``），按 ``started_at`` 升序。
+        """
+        cutoff = format_ts(now - timedelta(seconds=stale_after_seconds))
+        detected_at = format_ts(now)
+        assert cutoff is not None and detected_at is not None, "format_ts 不会返回 None"
+        recovered: List[Dict[str, object]] = []
+        with self.db.transaction(immediate=True) as conn:
+            rows = conn.execute(
+                """
+                SELECT r.run_id, r.started_at, r.failure_categories,
+                       (SELECT MAX(a.created_at) FROM fetch_attempts a
+                         WHERE a.run_id = r.run_id) AS last_attempt_at,
+                       (SELECT COUNT(*) FROM fetch_attempts a
+                         WHERE a.run_id = r.run_id) AS attempts
+                  FROM crawl_runs r
+                 WHERE r.status = 'running' AND r.started_at < ?
+                 ORDER BY r.started_at, r.run_id
+                """,
+                (cutoff,),
+            ).fetchall()
+            for row in rows:
+                attempts = int(row["attempts"] or 0)
+                raw_last = row["last_attempt_at"]
+                last_attempt_at = None if raw_last is None else str(raw_last)
+                categories = _as_category_dict(row["failure_categories"])
+                categories["abandoned"] = {
+                    "detected_at": detected_at,
+                    "started_at": str(row["started_at"]),
+                    "reason": "stale_running_on_startup",
+                    "last_attempt_at": last_attempt_at,
+                    "attempts": attempts,
+                }
+                conn.execute(
+                    """
+                    UPDATE crawl_runs SET
+                        status = 'failed', finished_at = ?, duration_ms = ?,
+                        failure_categories = ?
+                    WHERE run_id = ? AND status = 'running'
+                    """,
+                    (
+                        detected_at,
+                        _elapsed_ms(str(row["started_at"]), now),
+                        json.dumps(categories, ensure_ascii=False, sort_keys=True),
+                        str(row["run_id"]),
+                    ),
+                )
+                recovered.append(
+                    {
+                        "run_id": str(row["run_id"]),
+                        "started_at": str(row["started_at"]),
+                        "last_attempt_at": last_attempt_at,
+                        "attempts": attempts,
+                        "detected_at": detected_at,
+                    }
+                )
+        return recovered
 
     # ── 原始响应 ─────────────────────────────────────────────
     def store_raw(
@@ -712,6 +849,29 @@ class Repository:
     def raw_referenced_hashes(self) -> Set[str]:
         rows = self.db.conn.execute("SELECT content_hash FROM raw_objects").fetchall()
         return {str(row[0]) for row in rows}
+
+
+def _as_category_dict(raw: object) -> Dict[str, Any]:
+    """把 ``crawl_runs.failure_categories`` 的原始文本读成字典（坏值/空值 -> 空字典）。
+
+    刻意**不**校验值类型：整数计数与 ``abandoned`` 这类对象证据混在同一列里，
+    任何"只允许 ``int``"的假设都会在第一次恢复之后崩掉。
+    """
+    if raw is None or raw == "":
+        return {}
+    try:
+        loaded = json.loads(str(raw))
+    except json.JSONDecodeError:
+        return {}
+    return loaded if isinstance(loaded, dict) else {}
+
+
+def _elapsed_ms(started_at: Optional[str], finished_at: datetime) -> int:
+    """``started_at``（库内时间字符串）到 ``finished_at`` 的毫秒数（解析不了时为 0）。"""
+    started = parse_ts(started_at)
+    if started is None:
+        return 0
+    return max(0, int((finished_at - started).total_seconds() * 1000))
 
 
 def _iso(value: Optional[str]) -> Optional[str]:

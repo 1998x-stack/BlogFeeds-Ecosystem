@@ -418,3 +418,28 @@ valid / empty / truncated / atom / notafeed 五种 fixture。加新 fixture 时�
 * 现状：CI 已实跑通过（run `49240886926`，10/10 job `success`，HEAD `dda104f`），`端到端（本地
   确定性 Feed）` 与 `P1 契约` 两个 job 均绿；但本条规则与上面两条实证继续有效——它们正是
   "为什么必须有 Run ID"的理由。
+
+### G44. `crawl_runs` 是"一次执行"，不是"一个预约单元"：Run 与 Job 的界线
+* 现状（BF-RUN-001 之后）：`crawl_runs` 一行 = **一次进程内执行**。它在抓取**之前**创建
+  （`status='running'`），抓取期间每次尝试落 `fetch_attempts`、每个源收尾刷 `attempted/failed`，
+  最后 `finish_run()` 写终态。进程被 `kill -9` 之后没有任何内存里的东西可以补写，所以补救只能靠
+  "下一次启动看见一个陈旧的 `running` 行"：
+  `Repository.recover_stale_runs(now=..., stale_after_seconds=3600)` 把它标成既有的 `failed`，
+  并把结构化证据写进 `failure_categories["abandoned"]`
+  （`{detected_at, started_at, reason: "stale_running_on_startup", last_attempt_at, attempts}`）。
+  只碰 `status='running'` 且 `started_at` 早于阈值的行，幂等，`completed`/`cancelled` 永不改写。
+* 界线（P2-C 之前不要合并）：**Run** 可能被中断、靠恢复机制收尾；**Job** 是持久预约单元
+  （租约/重试/幂等键），worker 领到 job 之后**再创建** run。两者不合并成一张表；要关联就由 P2-C
+  按迁移规则新增列（本阶段刻意不新增迁移编号，`crawl_runs.status` 的 CHECK 也只有
+  `running`/`completed`/`cancelled`/`failed` 四个值，两张表有外键指向它）。
+* 一般规则：
+  1. **"这一轮存在过"必须能在开始的那一刻被查到。** 先把行写进库、再干可能耗时/可能被杀的事；
+     反过来（干完再写）在 `kill -9`、OOM、断电下都等于"从未发生"，而且**无法事后补救**——没有行就
+     没有可恢复的锚点。真实代价：抓取 92 个源要 77 秒，这 77 秒里旧代码的库里什么都没有。
+  2. **"永远 `running`"等于没有状态。** 任何 `running`/`pending` 这类中间态都需要一条"谁来收尾
+     陈旧行"的代码路径，并且收尾要留证据（谁在什么时候、依据什么判定它死了）。
+  3. **单个子步骤的失败不得冒到循环外。** 一源一事务 + 调用点 `except Exception`，失败记在该源名下；
+     否则第一个坏源会让后面所有源"看起来没被尝试过"（本任务的复现里，旧代码就是这么把异常丢给
+     调用方、`finish_run` 永不执行的）。
+  4. `failure_categories` 的值**不全是整数**（`abandoned` 是对象、`identity_conflict_*` 是计数），
+     读它的地方一律不许假设 `int`。

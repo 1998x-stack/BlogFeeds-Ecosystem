@@ -454,3 +454,307 @@ $ .venv/bin/python scripts/mutation_check.py
 - **`failure_categories` 的值不再全是整数**（本轮新增 `identity_conflict_*`，Task 4 还会加
   `abandoned` 对象）。目前没有读侧假设 `int`；将来新增读侧时不得假设（已写进
   `_record_identity_conflict` 的 docstring）。
+
+## BF-RUN-001（Task 4）：run 行在抓取之后才写；中断后永久 `running`；一个源入库失败带走整轮
+
+### 缺陷：三件事共用一个根因——"运行记账"没有跟着执行走
+
+| | 修复前（`HEAD` = `977c053`） | 修复后（本任务） |
+|---|---|---|
+| run 行的创建时机 | `await service.run()` **返回之后** 才 `_start_run(report)`（`fetch_service.py:124-128`）。92 个源全部抓完（实测 77 s）之前，库里**没有**这一轮的任何行 | 抓取**之前** `start_run(..., status='running')`；抓取期间库里查得到 |
+| 抓取期崩溃 | 这轮从未存在过：无行、无尝试、无证据，"到底跑没跑过"无法回答 | run 行在；尝试行逐次落库；下一次启动标 `failed` + `abandoned` 证据 |
+| 入库期崩溃 / `kill -9` | `crawl_runs.status='running'` 永远留着，**没有任何代码路径**会收尾它 | `recover_stale_runs()` 在每次 `run()` 启动时收尾（幂等、只碰 `running`） |
+| 一个源入库抛错 | 异常冒出循环（`fetch_service.py:129-171` 无隔离），后面的源一个都不入库，`finish_run` 不执行 | 该源记 `ingest_failed` 尝试行 + `failure_categories["ingest_failed_<class>"]`，不推进 ETag，循环继续，run 照常收尾 |
+| 入库后崩溃的可见性 | 同上：`running` 永久残留在库里，`db check` 只能说"有这个 run"，不能说它死了 | `failure_categories["abandoned"]` 带 `detected_at` / `started_at` / `reason` / `last_attempt_at` / `attempts` |
+
+### 复现：抓取期间 `crawl_runs` 里到底有没有这一轮
+
+探针放在 `Repository.store_raw`——它在**每个成功响应解析后、入库之前**被调用，也就是"抓取阶段正在
+进行"的真实时刻。同一份脚本在两个代码树上各跑一次（`/tmp/probe_run_visibility.py`，两个源
+`/ok.xml` + `/atom.xml`）：
+
+```text
+$ git worktree add -f /tmp/bf-run001-before HEAD          # 977c053，未修
+$ .venv/bin/python /tmp/probe_run_visibility.py /tmp/bf-run001-before
+抓取期（每个成功响应解析后）crawl_runs 快照：
+    []
+    []
+收尾后： ('20261214T105815Z-89825d70', 'completed', '2026-12-14T10:58:15.064267Z') new_articles = 3
+
+$ .venv/bin/python /tmp/probe_run_visibility.py .          # 修复后
+抓取期（每个成功响应解析后）crawl_runs 快照：
+    [('20261214T105815Z-cb578f5b', 'running', None)]
+    [('20261214T105815Z-cb578f5b', 'running', None)]
+收尾后： ('20261214T105815Z-cb578f5b', 'completed', '2026-12-14T10:58:15.714970Z') new_articles = 3
+```
+
+同一件事的单元级断言在 `tests/test_run_recovery.py::test_run_row_exists_while_fetching`：探针在
+抓取期间读到 `status='running'` 且 `finished_at IS NULL`，并顺带验证 `note_run_progress()` 把
+`attempted_sources` 刷成 `1 -> 2`（"抓取期就能看到进度"）。
+
+### 生命周期：改前 / 改后
+
+改前（`git show 977c053:src/blogfeeds/application/fetch_service.py:118-171`）：
+
+```text
+run()
+ ├─ ensure_schema(); sync_sources()
+ ├─ await service.run()                    ← 92 源全抓完（77 s），库里没有本轮任何行
+ ├─ _start_run(report)                     ← 此刻之前崩溃 = 这轮从未存在过
+ ├─ for result in report.source_results:
+ │    ├─ record_attempt()                  ← 全部抓完之后才逐源补写
+ │    ├─ ingest_source()                   ← 一个源抛错 -> 冒到 run() 外，后面的源全丢
+ │    └─ commit_state()                    ← 入库后才推进 ETag（这条是对的，保留）
+ └─ finish_run(report, status='completed') ← 不走完就永久 'running'，无人收尾
+```
+
+改后：
+
+```text
+run(run_id=None)
+ ├─ ensure_schema()
+ ├─ repository.recover_stale_runs(now=clock(), stale_after_seconds=3600)   ← 收上一轮的尸体
+ ├─ repository.sync_sources()
+ ├─ repository.start_run(run_id, started_at, status='running')             ← 抓取之前
+ ├─ await service.run(run_id=run_id):
+ │    ├─ attempt_sink  -> record_attempt()     每次尝试（含将重试的失败）各一行，独立事务
+ │    ├─ raw_sink      -> raw_objects          内容寻址落盘（不变）
+ │    └─ result_sink   -> note_run_progress()  该源结束即刷新 attempted/failed（不等到全轮结束）
+ ├─ for result in report.source_results:
+ │    ├─ skip: 失败/304/取消 -> commit_state() 这次尝试就是全部后果
+ │    ├─ try: ingest_source()（一源一事务）
+ │    │    except Exception: record_attempt(status='ingest_failed') + failure_categories + 不推进 ETag + continue
+ │    └─ commit_state()                        ← 只有入库提交后才推进 ETag
+ ├─ 合并 identity_conflicts（BF-ID-001）+ ingest_failed_* 到 report.failure_categories
+ └─ finish_run(status = cancelled | failed | completed)
+```
+
+`asyncio.CancelledError` 单独处理：先 `finish_run(status='cancelled')` 再 `raise`（取消不是失败，
+G40 的退出码问题不归本任务）。
+
+### `abandoned`：为什么是 `failed` + 对象证据，而不是新状态值
+
+`crawl_runs.status` 的 CHECK 只允许 `running` / `completed` / `cancelled` / `failed`，且
+`fetch_attempts`、`article_observations` 两张表有外键指向 `crawl_runs(run_id)`——本阶段不新增迁移
+编号（见计划"为什么不新增迁移编号"），所以"被 kill -9 的 run"用**既有**的 `failed` 表达，
+证据放进 `failure_categories`：
+
+```json
+{"abandoned": {"detected_at": "...Z", "started_at": "...Z",
+                "reason": "stale_running_on_startup",
+                "last_attempt_at": "...Z" | null, "attempts": 3}}
+```
+
+下面是**真 `kill -9`** 之后捕获的真实行（`/tmp/probe_kill9.py`：父进程起 fixture server，子进程
+跑一轮 `/ok.xml` + `/slow?ms=5000`，父进程 `SIGKILL` 子进程后再触发恢复）：
+
+```text
+kill -9 前的行： {'run_id': 'killed-run', 'status': 'running', 'finished_at': None}
+子进程 PID： 24334 抓取进行中（/slow 睡 5s）
+kill -9 之后： {'run_id': 'killed-run', 'status': 'running', 'finished_at': None}
+恢复返回： [{"run_id": "killed-run", "started_at": "2026-12-14T10:58:27.007937Z",
+  "last_attempt_at": "2026-12-14T10:58:27.016538Z", "attempts": 1,
+  "detected_at": "2026-12-14T10:58:27.235651Z"}]
+恢复后的 crawl_runs 行：
+    run_id             killed-run
+    status             failed
+    started_at         2026-12-14T10:58:27.007937Z
+    finished_at        2026-12-14T10:58:27.235651Z
+    duration_ms        227
+    failure_categories {"abandoned": {"attempts": 1,
+        "detected_at": "2026-12-14T10:58:27.235651Z",
+        "last_attempt_at": "2026-12-14T10:58:27.016538Z",
+        "reason": "stale_running_on_startup",
+        "started_at": "2026-12-14T10:58:27.007937Z"}}
+```
+
+同一次实验的单源版本（`/slow?ms=5000` 一个源，还没完成任何一次尝试就被杀）给出
+`"attempts": 0, "last_attempt_at": null`：`attempts` 与 `last_attempt_at` 如实反映"抓到哪一步"，
+不是填出来的。
+
+判定阈值与边界：
+
+* 触发条件 `status='running' AND started_at < now - stale_after_seconds`，默认
+  `stale_after_seconds = 3600`（远大于 `run_timeout_seconds` 默认 180s：判据是"上一轮已经死透"，
+  不是"这轮跑得久了"，并发长跑不能被误收）。测试注入 `0` / `3600`。
+* `UPDATE ... WHERE run_id = ? AND status = 'running'`——即使判定与更新之间有人收尾了这一行，也不会
+  被覆盖；`completed` / `cancelled` / `failed` 一律不动（"绝不静默改写历史"）。
+* 幂等：第二次调用返回 `[]`，`tests/test_run_recovery.py::test_stale_running_run_is_recovered_as_failed_with_abandoned_evidence`
+  直接断言整行 dict **逐字段相同**。
+* 触发点挂在 `run()` 启动路径（`test_startup_recovers_stale_runs_before_fetching`），并打
+  `logger.warning("ingest.runs_recovered", extra={count, run_ids, reason})`。
+
+### 隔离：一个源的入库失败凭什么只影响它自己
+
+三层，缺一不可：
+
+1. **事务边界本来就是"一源一事务"**：`Repository.ingest_source()` 内部一个 `Database.transaction()`，
+   异常由 `transaction()` 自己 `rollback()`（`database.py`）——该源的条目一行都不留，别的源还没开始。
+2. **异常在调用点就地收敛**：`IngestionRunner._ingest_report()` 对每个源 `try/except Exception`，
+   记三处（尝试行 / `failure_categories` / `logger.error("ingest.source_failed")`）后 `continue`。
+   `except Exception` 不覆盖 `BaseException`：`KeyboardInterrupt` / `SystemExit` / `CancelledError`
+   仍然向上走（真的被杀掉时，恢复机制接手，见上一节）。
+3. **ETag 不推进**：`commit_state()` 只在 `try` 成功后才调用，所以"入库失败"的源下一轮还会重新抓，
+   条目不会因为一次持久化失败而永久停在 304。
+
+分类键映射写死在 `fetch_service.classify_ingest_error()`（顺序不能倒：`IntegrityError` 是
+`DatabaseError` 的子类）：
+
+| 异常 | 键 |
+|---|---|
+| `sqlite3.IntegrityError`（外键/唯一约束） | `ingest_failed_integrity` |
+| `sqlite3.OperationalError`（含 `database is locked`、`disk is full`） | `ingest_failed_operational` |
+| 其它 `sqlite3.DatabaseError` | `ingest_failed_database` |
+| `StorageError` | `ingest_failed_storage` |
+| `OSError`（raw store 写盘失败） | `ingest_failed_oserror` |
+| 其它 | `ingest_failed_<exc.__class__.__name__.lower()>`（如 `ingest_failed_runtimeerror`） |
+
+计数同时把该源从原来的成功桶挪到 `failed_sources`（否则同一源既算成功又算失败，报告自相矛盾）；
+`status` 仍按"有取消->cancelled；尝试源全失败->failed；否则 completed"映射，所以
+"一个源入库失败"的 run 仍然是 `completed` + `failed_sources=1`（`tests/…::test_one_source_ingest_failure_does_not_poison_the_run`
+断言 `failed_sources == 1 and successful_sources == 1`）。
+
+两条硬证据：
+
+* `test_database_locked_is_a_classified_failure` **不是**注入一个写着 locked 的异常：第二个连接
+  `BEGIN EXCLUSIVE` 真实持锁，`busy_timeout=50ms` 到期后 `sqlite3` 自己抛 `database is locked`；
+  断言该源 `ingest_failed_operational`、ETag 未推进、下一个源 1 篇照常入库、`integrity_check() == "ok"`、
+  `foreign_key_check() == []`。
+* `test_one_source_ingest_failure_does_not_poison_the_run` 注入外键违约（`IntegrityError`），
+  额外断言 `fetch_attempts` 里那一行的 `status='ingest_failed'` / `error_code='ingest_failed'` /
+  `error_message` 带异常类名（排障不必猜）。
+
+### 重复 `run_id`：选"续跑"，不选"报错"
+
+`Repository.start_run()` 返回 `bool`（`True` = 新建，`False` = 该 `run_id` 已存在）。已存在时把该行
+重新置为 `running`、**不**新建、**不**清空计数、**不**删文章；`run()` 打
+`logger.warning("ingest.run_resumed")`。
+
+选续跑的理由（写在 `start_run()` 的 docstring 里）：`run_id` 由调用方显式给出时，那个值就是"这一轮
+的身份"；进程被 `kill -9` 之后用同一个 `run_id` 重跑是最自然的补救路径，报错会让"死在半路的这一轮"
+永远无法收尾。安全性来自文章身份解析本身幂等（BF-ID-001 的判定表），外加
+`article_observations` 的 `UNIQUE(article_id, run_id)`。断言：
+`test_repeated_run_id_is_resumed_without_duplicates` → `crawl_runs` 1 行、`articles` 2 行、
+`article_observations` 2 行、第二次 `new_articles == 0`、终态 `completed`。
+
+### Run vs Job（这是界线，不是实现）
+
+* **Run** = 一次进程内的采集执行（`crawl_runs` 一行）。它会中断，中断后由 `recover_stale_runs()`
+  标成 `failed` + `abandoned` 证据。
+* **Job** = P2-C 的持久预约单元（租约/重试/幂等键）。worker 领到 job 之后**再创建** run。
+* 两者**不合并**成一张表，本阶段不新增列；将来要关联由 P2-C 按迁移规则新增列并修订 spec §5 编号表。
+  同一条界线也写进 `docs/gotchas.md` G44。
+
+### 连带修改：`tests/test_ingestion_e2e.py::test_etag_is_not_committed_when_ingest_crashes`
+
+该用例原本 `with pytest.raises(RuntimeError)` 断言"入库崩溃会把异常丢给调用方"。BF-RUN-001 的隔离
+**按设计**不再让单个源的入库异常冒出 `run()`，所以这条**期望**必须改——但它的**保证**没有放宽，
+改成断言更严的三件事（`test_etag_is_not_committed_when_ingest_fails`）：
+
+```python
+failed = asyncio.run(runner.run())                      # 不再 raise
+assert runner.state_store.get("src-0").etag is None     # ETag 仍不推进
+assert row["finished_at"] is not None                   # run 仍然收尾
+assert json.loads(row["failure_categories"])["ingest_failed_runtimeerror"] == 1   # 失败有账
+assert runner.db.table_counts()["articles"] == 0
+# 下一轮：不是 304、补入 2 篇、ETag 才推进
+```
+
+`test_run_records_are_queryable`（`runs[0]["new_articles"] == 2`、`finished_at` 非空）**未改动**即通过。
+
+### RED（新测试 vs 旧代码）
+
+先按"缺失的接口"看 RED（新测试在未改代码上一条都跑不起来）：
+
+```text
+$ git worktree add /tmp/bf-run001-red HEAD && cp tests/test_run_recovery.py /tmp/bf-run001-red/tests/
+$ .venv/bin/python -m pytest tests/test_run_recovery.py -q
+E   TypeError: IngestionRunner.__init__() got an unexpected keyword argument 'stale_after_seconds'
+14 failed in 7.34s
+```
+
+接口缺失不是行为缺陷的证据，所以再把**接口补上、行为仍是旧的**（worktree 里给
+`start_run` 加关键字计数、`note_run_progress` / `recover_stale_runs` 做成空实现、
+`stale_after_seconds` 收下不用，顺序仍是"抓完才写"），行为层 RED：
+
+```text
+$ .venv/bin/python -m pytest tests/test_run_recovery.py -q      # 接口 shim + 旧的执行顺序
+FAILED test_run_row_exists_while_fetching - AssertionError: 抓取期间 run 行必须已经存在
+FAILED test_crash_during_fetch_keeps_recoverable_trace - AssertionError: 崩溃前 run 行必须已经落库
+FAILED test_crash_inside_ingest_loop_keeps_persisted_articles - assert 'running' == 'failed'
+FAILED test_one_source_ingest_failure_does_not_poison_the_run
+        - sqlite3.IntegrityError: FOREIGN KEY constraint failed   ← 异常冒出 run()
+FAILED test_database_locked_is_a_classified_failure
+        - sqlite3.OperationalError: database is locked            ← 同上
+FAILED test_stale_running_run_is_recovered_as_failed_with_abandoned_evidence
+FAILED test_recovery_ignores_runs_younger_than_the_threshold
+FAILED test_recovery_never_touches_finished_runs
+FAILED test_startup_recovers_stale_runs_before_fetching
+FAILED test_identity_conflicts_still_land_in_failure_categories
+FAILED test_cancellation_finishes_the_run_as_cancelled
+FAILED test_clock_is_used_for_the_run_row                           # 行时间用的是 service 的时钟
+12 failed, 2 passed in 7.62s
+```
+
+通过的 2 条是**护栏**，不是缺陷复现：`test_repeated_run_id_is_resumed_without_duplicates` 与
+`test_rerun_does_not_duplicate_articles`——旧代码的 `ON CONFLICT(run_id) DO NOTHING` 恰好也已经
+"复用那一行"，且文章身份解析本来就幂等。它们在 RED 阶段就该绿（修完别把这两件事改坏）。
+
+### GREEN
+
+```text
+$ .venv/bin/python -m pytest tests/test_run_recovery.py -v
+14 passed in 7.54s
+  test_run_row_exists_while_fetching
+  test_crash_during_fetch_keeps_recoverable_trace
+  test_crash_inside_ingest_loop_keeps_persisted_articles
+  test_stale_running_run_is_recovered_as_failed_with_abandoned_evidence
+  test_recovery_ignores_runs_younger_than_the_threshold
+  test_recovery_never_touches_finished_runs
+  test_startup_recovers_stale_runs_before_fetching
+  test_one_source_ingest_failure_does_not_poison_the_run
+  test_database_locked_is_a_classified_failure
+  test_repeated_run_id_is_resumed_without_duplicates
+  test_rerun_does_not_duplicate_articles
+  test_identity_conflicts_still_land_in_failure_categories
+  test_cancellation_finishes_the_run_as_cancelled
+  test_clock_is_used_for_the_run_row
+
+$ .venv/bin/python -m pytest -q
+421 passed in 85.37s            # 基线 407 + 14
+
+$ .venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/mypy
+All checks passed! / 78 files already formatted / Success: no issues found in 43 source files
+
+$ .venv/bin/python scripts/reproduce_p0.py
+合计 10 项：PRESENT=0  ABSENT=10  BLOCKED=0 / 结论: 全部 P0 缺陷 ABSENT
+
+$ .venv/bin/python scripts/mutation_check.py
+变异验证通过：9 项缺陷全部能被对应回归测试捕获
+
+$ bash scripts/verify_p1.sh 2>&1 | tail -3
+[OK] gitleaks（工作树）                                  exit=0
+[OK] 安全相关 pytest                                      exit=0
+gate result: PASS
+```
+
+### 剩余风险
+
+- **`kill -9` 落在"最后一个源入库提交"与 `finish_run()` 之间**：文章已在库（事务已提交），但
+  `crawl_runs` 仍是 `running` 且计数为 0。下一次启动会把它标成 `failed` + `abandoned`，于是
+  "这一轮到底收了几篇"这件事在 run 行上看着像 0。可核对的口径是
+  `SELECT source_id, COUNT(*) FROM article_observations WHERE run_id=?`（`crawl_runs` 的计数是
+  派生数据，不是真相）；`abandoned.attempts` 说明抓取走到了哪一步。要根治需要每篇文章提交后再刷一次
+  run 计数（每源一次额外写），本阶段没做——留 P2-C 的 job/run 模型一起处理更合适。
+- **`note_run_progress()` 只刷 `attempted/failed`**：`successful/empty/not_modified/cancelled` 仍在
+  `finish_run()` 一次性写回。被中断的 run 里这几个数会是 0，而不是"死前的中间值"。
+- **恢复阈值是"进程外的判断"**：`stale_after_seconds` 默认 3600 是策略而非事实。两个进程同时跑
+  （今天的 CLI 行为没有互斥锁）时，慢的那一轮可能被快的下一轮判死；反过来一个跑超过一小时的正常
+  长跑，也会被下一次启动误收。当前不并发跑 fetch，故风险停留在"将来有人并发跑"。
+- **`abandoned` 计数不可累加**：同一 `run_id` 被续跑并再次被杀，`failure_categories["abandoned"]`
+  会被后一次覆盖（对象不是计数器）。历史痕迹仍在 `fetch_attempts` 与日志里。
+- **`ingest_failed_*` 只在 `finish_run()` 落库**：本轮入库失败若紧接着进程被杀，那几条分类不会出现在
+  库里（该源的 `fetch_attempts.status='ingest_failed'` 行仍然在，是它自己的持久证据）。
+- **`attempt_number` 在入库失败行上 +1**：`fetch_attempts` 没有 `(run_id, source_id, attempt_number)`
+  唯一约束，这一行是"抓取那次成功尝试之后的入库阶段失败"，`status='ingest_failed'` 是它的类型标记。
+  想按"HTTP 尝试次数"统计的人必须过滤掉 `status='ingest_failed'`。

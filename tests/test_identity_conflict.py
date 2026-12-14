@@ -45,15 +45,9 @@ STAMP = format_ts(CLOCK)
 SNAPSHOT_TABLES = ("articles", "article_identities", "article_versions")
 
 
-class _RunFields:
-    """`Repository.start_run` 只读这两个字段；刻意不带 ``run_id`` 以免与参数冲突。"""
-
-    configured_sources = 1
-    enabled_sources = 1
-
-
 def seed_run(repository: Repository, run_id: str) -> None:
-    repository.start_run(run_id, CLOCK, _RunFields())
+    """预置一条运行记录（状态 running）。"""
+    repository.start_run(run_id, CLOCK, configured_sources=1, enabled_sources=1)
 
 
 def cand(source_id: str = "s1", **kwargs: Any) -> ArticleCandidate:
