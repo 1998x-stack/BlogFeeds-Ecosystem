@@ -46,6 +46,10 @@
 
 另：P2-B.0 的 Task 4 给 `crawl_runs` 加了“陈旧 `running` → `failed` + `failure_categories.abandoned` 证据” 的恢复机制，且**不新增状态值**。因此 Task 6 的 `db check` 若读 `crawl_runs.failure_categories`，**不得**假设每个值都是整数（`abandoned` 是对象）。
 
+另：**P2-B Task 8（冻结评测集）改派到本计划**。P2-B 收口时库里的文章全部来自 legacy Markdown 导入
+（无正文、无结构块、无语言标注），而 Task 8 要求真实数据，所以在 P2-B 延后；承接动作是本计划
+**Task 9 Step 6b**（先 92 源审计 + `extract --pending` 产出真实正文，再选样标注）。
+
 ---
 
 ## File Structure
@@ -717,6 +721,16 @@ def test_raw_gc_never_deletes_referenced_objects(tmp_path: Path) -> None:
   口径变化就如实写：文章数会变大；失败分布可能变好也可能不变，**不承诺变好**（`live_audit.py`
   仍受本机 DIRECT 网络限制）。`docs/pr/`、`docs/phases/` 是冻结历史，**不追改**：
   `docs/pr/PR-D.md`、`docs/phases/P1.md` 里的 741 保持原样，以证据文件为准。
+- [ ] **Step 6b: 采集完成后按 P2-B Task 8 构建冻结评测集**（这是 P2-B Task 8 的**承接步骤**，不是新增功能）
+  Step 6 的重跑产出真实文章后，继续：（1）`python3 feed.py extract --pending --json`（**需公网**，
+  按 `--limit` 分批）把真实正文与结构块写进库；（2）按 P2-B Task 8 实现
+  `scripts/build_extraction_eval_set.py --from-db --limit 40`，从**真实**库里选 20–50 篇并人工标注
+  `expected_quality` / `has_code` / `has_math` / `has_table`，输出 `evaluation/extraction_set.jsonl`；
+  （3）跑 `tests/test_eval_set.py` 确认中英覆盖与四值齐全。
+  **禁止**用 legacy 导入行（`extraction_method=legacy_markdown`、`content_quality=L1_FEED_SUMMARY`）
+  或任何手写样本充数：P2-B 把它延后的全部原因就是“评测数据不许伪造”，到这里就必须是真数据。
+  顺带在 `docs/evidence/P2/knowledge-evaluation.md` §「P2-B 验收 4. 未完成」把它改判为已完成，
+  并同步 `docs/ROADMAP.md` / `docs/AGENT_HANDOFF.md` 的“Task 8 未完成”行。
 - [ ] **Step 7: 更新 `docs/AGENT_HANDOFF.md` §7 的“归属”列**（改成指向本任务）。
   `docs/phases/P1.md` §7 是**冻结历史**，不追改：它的 R4/R5/R7/R8 写的是“归属 P2”，由本任务承接。
 - [ ] **Step 8: 提交** → `git commit -m "feat(p2c): 采集可靠性四项（熔断/连接超时/Retry-After HTTP-date/raw 保留）"`

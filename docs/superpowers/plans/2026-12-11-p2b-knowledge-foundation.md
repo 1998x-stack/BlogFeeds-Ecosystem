@@ -543,6 +543,22 @@ Expected: `{"by_status": {...}, "by_quality": {...}}`；stderr 有进度日志
 
 ### Task 8: 冻结评测集（20–50 篇，P3 复用）
 
+> **实施记录（2026-12-14）：本任务延后，不在 P2-B 本轮交付。** 延后原因是**素材还不存在**，
+> 不是排期：本任务要求 `evaluation/extraction_set.jsonl` 的每一行都来自**真实文章**，且
+> `expected_quality` / `has_code` / `has_math` / `has_table` 必须对照真实正文标注；
+> 而截至 P2-B 收口，本地库里的 207 篇文章**全部**是 Task 6 的 legacy Markdown 导入结果
+> （`extraction_method=legacy_markdown`、`content_quality` 全为 `L1_FEED_SUMMARY`、
+> `extraction_status` 全为 `not_attempted`、`content_text` 非空行数为 0、`language` 全为 `NULL`），
+> 没有一条来自真实抓取 + 真实提取。用它们拼出来的“评测集”只能靠猜，而本计划明确禁止伪造评测数据。
+>
+> **改派**：本任务移入 **P2-C 真实源审计之后**。承接动作写进
+> [`2026-12-11-p2c-retrieval-reliability.md`](2026-12-11-p2c-retrieval-reliability.md) **Task 9 Step 6b**
+> （“采集完成后按 P2-B Task 8 构建冻结评测集”）：P2-C Task 9 Step 6 重跑 92 源审计产出真实文章，
+> 再用 `feed.py extract --pending` 把真实正文与结构块写进库，Task 8 的选样与标注才有输入。
+> 状态与证据同步在 `docs/evidence/P2/knowledge-evaluation.md` §「P2-B 验收 4. 未完成」、
+> `docs/ROADMAP.md`、`docs/AGENT_HANDOFF.md`。本轮**没有**创建 `evaluation/extraction_set.jsonl`
+> 与 `scripts/build_extraction_eval_set.py`（无数据源可跑的脚本就是占位代码）。
+
 **Files:**
 - Create: `scripts/build_extraction_eval_set.py`、`evaluation/extraction_set.jsonl`
 - Test: `tests/test_eval_set.py`
@@ -551,6 +567,11 @@ Expected: `{"by_status": {...}, "by_quality": {...}}`；stderr 有进度日志
 - Produces: `evaluation/extraction_set.jsonl`，每行
   `{"article_id","version_id","url","language","expected_quality","has_code","has_math","has_table","notes"}`；
   `scripts/build_extraction_eval_set.py --from-db --limit 40` 生成（**真实**文章，不造数据）。
+
+- [ ] **Step 0（延后后才做）**：确认库里已有真实提取结果
+  （`SELECT COUNT(*) FROM article_versions WHERE extraction_status IN ('succeeded','partial')` 远大于
+  50，且 `content_quality` 四值按真实分布出现）。这一条不满足就不开始 Step 1——否则生成的评测集
+  必然来自 legacy L1 行。
 
 - [ ] **Step 1: 写失败测试**
 

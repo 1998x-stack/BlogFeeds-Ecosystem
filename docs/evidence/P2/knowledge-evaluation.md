@@ -640,3 +640,119 @@ $ .venv/bin/python feed.py extract --json
    `extraction_attempts`。
 7. **真实网页上的抽取质量仍未测量**（沿用 Task 4-5 的剩余风险 1）。本小节的数字全部来自本进程
    fixture server。
+
+---
+
+## P2-B 验收
+
+> 分支 `p2b/knowledge-foundation`，采集时 HEAD `d54d815`（本节的唯一代码改动就是它：给 P1 的
+> 100 次重复导入测试补上主键稳定性断言，见 §2）。
+> 本节是**计划各验收项的实跑记录**，每一行都能用表里的命令原样重跑；没跑过的项写 NOT RUN，
+> 不写"应当通过"。测试全部离线（fixture server / tmp_path），不依赖公网。
+
+### 1. 验收项逐条实跑
+
+| 项 | 命令 | 实际输出 | 结论 |
+|---|---|---|---|
+| 原子迁移（BF-DB-001） | `.venv/bin/python -m pytest -q tests/test_migration_atomicity.py` | `14 passed in 0.12s` | 通过：失败语句/失败 ALTER/业务值/标记写入失败四类回滚都在，外加"两个并发迁移者各版本只应用一次"、"被改过的迁移文件被拒"、"锁库不留半截 schema" |
+| 稳定身份（GUID 不变、URL 变 / 无 GUID 只靠 URL） | `.venv/bin/python -m pytest -q tests/test_db.py -k "identity_by_external_id_survives_url_change or identity_by_url_when_no_external_id"` | `2 passed, 19 deselected in 0.03s` | 通过：换 URL 复用同一 `article_id` 并累积 URL 别名；无 GUID 时按规范化 URL 命中 |
+| 身份冲突处理（BF-ID-001） | `.venv/bin/python -m pytest -q tests/test_identity_conflict.py` | `13 passed in 0.66s` | 通过：多键指向不同文章 → 不覆盖/不合并/不删除，只留证据（当轮汇总 + `article_identity_conflicts` 持久行），且不影响同批其余条目与另一个源 |
+| 缺失身份处理（G35） | `.venv/bin/python -m pytest -q tests/test_missing_identity.py` | `13 passed in 0.92s` | 通过：连跑三轮只标题的条目 `articles` 计数不变，跳过计入 `skipped_no_identity`，且不按标题判重 |
+| 版本不可变 | `.venv/bin/python -m pytest -q tests/test_db.py::test_content_change_creates_new_version` | `1 passed in 0.04s` | 通过：v1→v2 后版本表是 `[1, 2]`，`versions[0].summary` 仍是 `v1`（旧行未被改写） |
+| 内容回退 A→B→A | `.venv/bin/python -m pytest -q tests/test_db.py::test_content_revert_reuses_existing_version` | `1 passed in 0.04s` | 通过：版本仍是 `[A, B]` 两行，`current_version_id` 指回第 1 行，观察记录 3 条，`integrity_check()==ok` |
+| 正文提取 + 质量分级 + 技术结构保留（code / table / LaTeX / 中文） | `.venv/bin/python -m pytest -q tests/test_extraction.py tests/test_html_blocks.py tests/test_quality.py` | `44 passed in 7.39s` | 通过：`test_extracted_page_keeps_code_table_and_latex`、`test_technical_structure_survives_end_to_end`、`test_chinese_content_survives_without_mojibake` 全绿；结构块层面 17 条（含脚本/事件属性被丢弃、代码缩进逐字保留、`max_chars` 是硬预算） |
+| 提取时的安全 URL 抓取（被策略拦截 → `skipped` 且**一个请求都不发**） | `.venv/bin/python -m pytest -q tests/test_extraction.py -k "policy_blocked or private_url"` | `2 passed, 15 deselected in 1.10s` | 通过：`test_policy_blocked_fixture_url_issues_no_request` 断言 `acq.hits() == 0`（请求计数为 0，不是"发了但被拒"）；`169.254.169.254` → `skipped` + `cloud_metadata_host` |
+| 同上，流水线层 | `.venv/bin/python -m pytest -q tests/test_extraction_pipeline.py -k per_item_failure` | `1 passed, 12 deselected in 0.63s` | 通过：一条被拦截只隔离那一条，其余照常回填 |
+| legacy 迁移幂等 + `legacy/` 清单完整性 | `.venv/bin/python -m pytest -q tests/test_legacy_import.py tests/test_legacy_assets.py` | `26 passed in 1.75s` | 通过：真实 `legacy/` 树二次导入 0 新增、`combined` 重复条目只计数不插入、`legacy/` 树导入前后逐字节一致、`MANIFEST.json` 的 sha256 比对通过 |
+| legacy 幂等（真实库复跑，只读） | `.venv/bin/python feed.py migrate legacy --dry-run --json` | `"records_discovered": 416, "records_accepted": 207, "records_imported": 0, "versions_inserted": 0, "records_deduplicated": 208, "records_skipped": 1` | 通过：真库已导入 207 条后再跑，**新增 0 篇 / 0 版本** |
+| 存量身份只读审计 | `.venv/bin/python feed.py articles audit-identity --json` | `"total_articles": 207, "unstable_articles": 0, "read_only": true` | 通过：无身份不稳定存量（G35 修复后入库的 207 条都可解析） |
+| `legacy/` 未被本次工作改动 | `git status --short legacy/` | （无输出） | 通过 |
+| **100× 同 Feed 导入** | `.venv/bin/python -m pytest tests/test_db.py::test_duplicate_import_100_times_is_stable -v` | `tests/test_db.py::test_duplicate_import_100_times_is_stable PASSED` / `1 passed in 0.03s` | 通过：1 篇文章 / 1 个版本 / 1 条观察 / 2 条身份，且 `article_id`、`version_id`、`content_hash` 与第 1 次导入逐字相同（见 §2） |
+
+### 2. 100× 同 Feed 导入：这一步补了一条断言
+
+P1 的 `tests/test_db.py::test_duplicate_import_100_times_is_stable` 原先**只断言行数**
+（`articles==1`、`article_versions==1`、`article_observations==1`、`article_identities==2`）。
+"行数不变"不等于"还是同一行"：只要旧行被删掉重建，行数照样是 1，但外部引用（导出、书签、
+`current_version_id`、`extraction_attempts`）全部指向已经消失的 id。本任务因此**补了一条主键稳定性断言**
+（本次唯一的代码改动就是这一处测试断言，`src/` 一个字未动）：
+
+```python
+def _identity_snapshot(db: Database) -> tuple:
+    """取文章/版本的主键与内容指纹，用来断言"重复导入不改写既有行"。"""
+    rows = db.conn.execute(
+        "SELECT a.article_id, v.version_id, v.content_hash"
+        " FROM articles a JOIN article_versions v ON v.article_id = a.article_id"
+        " ORDER BY a.article_id, v.version_id"
+    ).fetchall()
+    return tuple(tuple(row) for row in rows)
+
+    ...
+    repository.ingest_source("run-1", "s1", [candidate()])
+    # 首次导入之后的主键就是"既有实体"：后续 99 次必须复用它们，不得重建。
+    after_first = _identity_snapshot(db)
+    for _ in range(99):
+        repository.ingest_source("run-1", "s1", [candidate()])
+    ...
+    # 100 次导入后 article_id / version_id / content_hash 与第 1 次完全一致
+    assert _identity_snapshot(db) == after_first
+```
+
+真实取值（同一逻辑，独立脚本跑出来，非断言信息）：
+
+```text
+after 1st import : ((1, 1, '289b77ed6c0c2ae764f049e3d96091f008e7cca8cd4e4e43f5529866a4b1787c'),)
+after 100 imports: ((1, 1, '289b77ed6c0c2ae764f049e3d96091f008e7cca8cd4e4e43f5529866a4b1787c'),)
+counts           : {'articles': 1, 'article_identities': 2, 'article_versions': 1, 'article_observations': 1}
+identical        : True
+```
+
+断言不是恒真（对照实验，同一脚本）：插入一篇**真正不同**的文章
+（`external_id="guid-2"`, `url=.../b`）后 `_identity_snapshot` 变化为
+`((1,1,...), (1,3,...), (2,2,...))`，即 `changed snapshot: True`——它能区分"复用旧行"与"重建新行"。
+
+### 3. 门禁（本树实跑）
+
+```text
+$ .venv/bin/python -m pytest -q
+530 passed in 104.90s (0:01:44)
+
+$ .venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/mypy
+All checks passed!
+93 files already formatted
+Success: no issues found in 50 source files
+
+$ .venv/bin/python scripts/reproduce_p0.py
+合计 10 项：PRESENT=0  ABSENT=10  BLOCKED=0
+结论: 全部 P0 缺陷 ABSENT
+
+$ .venv/bin/python scripts/mutation_check.py
+变异验证通过：9 项缺陷全部能被对应回归测试捕获
+
+$ bash scripts/verify_p2b0.sh 2>&1 | tail -4
+[OK] 全新库 integrity_check()==ok 且 foreign_key_check()==[] exit=0
+[OK] gitleaks（工作树）                                  exit=0
+[NOT-RUN] CI（gh run view，未提供 GH_RUN_ID）                exit=-
+gate result: PASS
+```
+
+`verify_p2b0.sh` 会重写 `docs/evidence/P2/critical-hardening-gate.md`（头部写死分支/HEAD）。
+跑完已 `git checkout --` 还原，不把 P2-B 的 HEAD 写进 P2-B.0 的证据里；G2-B0 的校验口径未改动。
+CI 项仍是 **NOT RUN**（未提供 `GH_RUN_ID`，gotchas G43）——`gate result: PASS` 不含 CI。
+
+### 4. 未完成：Task 8 冻结评测集（延后到 P2-C 真实源审计之后）
+
+**结论：Task 8 未做，且不在 P2-B 本轮补做。** 原因不是"没时间"，是**素材还不存在**：
+
+* 本地库实测（`feed.py stats --json`）：`articles = 207`、`article_versions = 207`、
+  `article_observations = 414`，**全部来自 Task 6 的 legacy Markdown 导入**
+  （`extraction_method = legacy_markdown` × 207、`content_quality = L1_FEED_SUMMARY` × 207、
+  `extraction_status = not_attempted` × 207、`content_text` 非空行数 = 0、`language` 全为 `NULL`）。
+* Task 8 要的行是 `{"article_id","version_id","url","language","expected_quality","has_code","has_math","has_table","notes"}`，
+  其中 `has_code / has_math / has_table` 只能来自**真实抓取 + 真实提取**的结构块，
+  `expected_quality` 必须人工核对真实正文。legacy 导入的 L1 行没有正文、没有结构信息、
+  没有语言标注，用它生成的"评测集"只能靠猜——那正是要求禁止的伪造评测数据。
+* 因此 Task 8 移到 **P2-C 真实源审计（`2026-12-11-p2c-retrieval-reliability.md` Task 9 Step 6/6b）
+  之后**：先让真实 92 源采集 + `extract --pending` 跑出真实正文，再从真实库里选 20–50 篇标注。
+* 本轮**没有**创建 `evaluation/extraction_set.jsonl`，也没有创建 `scripts/build_extraction_eval_set.py`
+  （一个没有数据源可跑的脚本只会变成占位代码）。计划文件里已写下这条"实施记录"。

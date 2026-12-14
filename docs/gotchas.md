@@ -206,7 +206,7 @@ valid / empty / truncated / atom / notafeed 五种 fixture。加新 fixture 时�
 
 | 编号 | 归属 |
 |------|------|
-| G35 | `2026-12-11-p2b-knowledge-foundation.md` **Task 2** |
+| G35 | `2026-12-11-p2b-knowledge-foundation.md` **Task 2**——**FIXED_VERIFIED**（`tests/test_missing_identity.py`，commit `bc52106`） |
 | G36 | `2026-12-11-p2b0-critical-hardening.md` **Task 2**（2026-12-15 从 P2-C 改派：P2-C Task 1–9 从未覆盖它）——**FIXED_VERIFIED**（`tests/test_dns_binding.py`，Gate G2-B0） |
 | G37 | **尚无任务承接**——`2026-12-11-p2c-retrieval-reliability.md` Task 1–9 均不含；要开工须先修订该计划 |
 | G38 | `2026-12-11-p2b0-critical-hardening.md` **Task 2**（代理决策在那里做出：入库路径 DIRECT only）——**FIXED_VERIFIED**（`tests/test_dns_binding.py::test_http_proxy_on_ingest_path_is_an_explicit_error`，Gate G2-B0） |
@@ -235,8 +235,22 @@ valid / empty / truncated / atom / notafeed 五种 fixture。加新 fixture 时�
   跨文章误合并，`acquisition/normalize.py` 的文档明确写了“标题从不参与身份判定”。
 * 回归测试：P2-B Task 2 的 `pytest.raises(IncompleteIdentityError)` 断言，加一条“同一份只有标题的
   Feed 连抓两轮，`articles` 计数不变且跳过的条目计入报告”的端到端测试。
-* 现状：未修。`IncompleteIdentityError` 目前在 `src/` 里**尚不存在**，只存在于计划中。
-* 残余风险：P2-B Task 2 落地前，这类源会持续污染文章数、新增数与去重率指标，对这些源的统计不可信。
+* 现状：**FIXED_VERIFIED**（P2-B Task 2，commit `bc52106`）。`IncompleteIdentityError` 已存在，
+  `Repository._resolve_article` 在三个身份键全缺时抛出，`ingest_source` 逐条捕获后计
+  `skipped_no_identity` 并继续同源其余条目；**标题仍然从不参与身份判定**。回归测试
+  `tests/test_missing_identity.py`（**13 passed**），核心是
+  `test_missing_identity.py::test_three_runs_of_a_title_only_entry_create_no_articles`
+  （三轮同一份只标题 Feed → `articles` 计数不变）与
+  `test_missing_identity.py::test_run_report_shows_skipped_no_identity_and_articles_stay_stable`
+  （端到端：报告里看得到跳过数，已有文章 id 不被扰动）。证据：
+  `docs/evidence/P2/knowledge-evaluation.md` §「P2-B Task 1-2」§3。
+  存量审计（只读）由 `feed.py articles audit-identity` 提供，当前库实测
+  `total_articles=207, unstable_articles=0`。
+* 残余风险（修复之后仍然开着）：①**旧存量不会被自动清理**，也不该被自动清理——单看库无法区分
+  “同一篇写了 N 次”与“恰好同名的不同文章”，要不要删是人的决定；②跳过的条目会**永远**跳过，
+  运维看到 `skipped_no_identity` 长期 > 0 应联系信源或把该源移出注册表，**不要**放宽身份规则；
+  ③审计只覆盖“完全没有身份”的行，有 URL 但 URL 错、GUID 被上游复用的属 BF-ID-001 的多键冲突，
+  走另一条证据链（`article_identity_conflicts`）。
 
 ### G36. DNS 校验与真正连接之间是 TOCTOU（DNS rebinding）
 * 现象：`UrlPolicy` 判过“公网”，实际连接却打到了内网地址。只在攻击者掌控权威 DNS 时出现；
@@ -264,6 +278,9 @@ valid / empty / truncated / atom / notafeed 五种 fixture。加新 fixture 时�
   ①注入的外部 session 若其 connector 不是用同一个 `PinnedResolver` 构造的，钉住不生效
   （生产 legacy 链路已由 `core.run_async` 建钉住 session，测试注入裸 session 只验证策略与重定向）；
   ②`proxy_curl` 走代理时解析发生在代理侧，无法钉住。
+  P2-B 之后多了一个同口径的第一方调用方：正文提取器**从不自己发 HTTP**，`knowledge_service` 自己
+  `async with AsyncHttpClient(settings, policy)` 建 session，所以提取路径同样受钉住保护；上面①对
+  “测试注入的裸 session”仍然成立，只是不再局限于采集路径。
 
 ### G37. `per_host_concurrency` 只认**配置里的**主机，重定向换主机后配额失效
 * 现象：配了 `max_concurrency: 8` / `per_host_concurrency: 2`，但如果多个源都跳到同一个 CDN，
