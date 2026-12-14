@@ -34,8 +34,11 @@
 
 ```text
 src/blogfeeds/storage/migrations/0003_jobs_and_fts.sql
+src/blogfeeds/storage/migrations/0004_fts.sql
+src/blogfeeds/storage/migrations/down/{0003_jobs_and_fts,0004_fts}.down.sql   # 回滚脚本（需求 §13）
 src/blogfeeds/storage/jobs.py        # JobQueue：enqueue/claim/renew/complete/fail/cancel/recover
 src/blogfeeds/storage/backup.py      # create/verify/restore(plan)
+src/blogfeeds/storage/raw_retention.py  # raw 保留策略（Task 9）
 src/blogfeeds/retrieval/search.py    # SearchQuery/SearchHit/search + route
 src/blogfeeds/runtime/worker.py      # Worker 循环 + 优雅退出
 src/blogfeeds/application/jobs_service.py  # 任务类型白名单 → handler 注册
@@ -215,6 +218,7 @@ def test_worker_crash_recovery_end_to_end(db, queue) -> None:
 
   JOB_TYPES: frozenset[str]   # FETCH_FEEDS EXTRACT_ARTICLE INDEX_ARTICLE TRIAGE_ARTICLE
                               # ANALYZE_ARTICLE SYNTHESIZE_BRIEF VERIFY_EVIDENCE EXPORT_BRIEF
+                              # TEST_SOURCE
   class Worker:
       def __init__(self, queue: JobQueue, handlers: Mapping[str, JobHandler], *,
                    owner: str, lease_seconds: int = 60, poll_interval: float = 1.0) -> None
@@ -222,8 +226,13 @@ def test_worker_crash_recovery_end_to_end(db, queue) -> None:
       def run_until_idle(self, *, max_jobs: int | None = None) -> int
       def request_stop(self, *, timeout: float = 30.0) -> None   # 优雅退出：不再领取新任务
   ```
+- `JOB_TYPES` 是**唯一权威白名单**（9 个），P3-C 的 `POST /api/v1/jobs` 直接 `from
+  blogfeeds.application.jobs_service import JOB_TYPES`，不得再抄第二份。`TEST_SOURCE` 在本任务
+  必须**有 handler**（需求 §34 的 `POST /sources/{id}/test` 入队的就是它）：探针式抓一次 Feed URL，
+  只把状态/耗时/HTTP 码写进 `progress_json`，不写文章、不改 `source_state`。
+  若只把 `TEST_SOURCE` 放进 API 白名单而没有 handler，任务会立刻落 `DEAD_LETTER`——那是死信，不是“测试”。
 - 约束：`JOB_TYPES` 之外的任务类型 → `DEAD_LETTER` + `last_error="unknown_job_type"`；
-  客户端**不能**提交任意 handler 名（API 层只接受白名单，见 P3-C）。
+  客户端**不能**提交任意 handler 名（API 层只接受同一个常量，见 P3-C）。
 
 - [ ] **Step 1: 写失败测试**
 
@@ -247,6 +256,16 @@ def test_progress_is_persisted_from_real_work(queue) -> None:
     Worker(queue, {"FETCH_FEEDS": handler}, owner="w").run_once()
     assert seen[-1] == {"stage": "fetching", "completed": 3, "total": 3, "item": "source-3"}
     assert queue.get(job.job_id).state is JobState.SUCCEEDED
+
+
+def test_source_probe_job_reports_without_writing_articles(queue, handlers) -> None:
+    """`TEST_SOURCE` 是白名单里的真任务：探一把并写进度，不新建文章。"""
+    job = queue.enqueue("TEST_SOURCE", {"source_id": "simonwillison-net"})
+    before = queue.db.scalar("SELECT COUNT(*) FROM articles")
+    Worker(queue, handlers, owner="w").run_once()
+    assert queue.get(job.job_id).state is JobState.SUCCEEDED
+    assert queue.db.scalar("SELECT COUNT(*) FROM articles") == before
+    assert queue.get(job.job_id).progress["stage"] == "probe"
 
 
 def test_handler_exception_marks_retry_wait(queue) -> None:
@@ -292,10 +311,15 @@ def test_handler_exception_marks_retry_wait(queue) -> None:
       article_id: str; version_id: str; title: str; source_name: str
       published_at: str | None; language: str | None
       content_quality: str; score: float; snippet: str
+      highlights: tuple[str, ...]   # 在 title/snippet 中真实出现的检索词（去重保序）
 
   def build_match_query(text: str) -> tuple[str, str]      # (fts_query, table)  table ∈ {"article_fts","article_fts_trigram"}
   def search(db: Database, query: SearchQuery) -> tuple[list[SearchHit], int]   # (hits, total)
   ```
+- `highlights` 的用途与契约：从 query 的检索词中取出**实际命中**的词（大小写不敏感，去重保序），
+  供 UI 用 `<mark>` 渲染；**不得**返回 HTML 片段（CLI 输出纯文本，API 序列化为 `list[str]`）。
+  本字段是 P3-D 搜索页 E2E/单测的依据（P3-C 的 `/api/v1/search` 直接透传），
+  **不要**在 P3-D 里另造一套客户端高亮规则。
 - 路由规则（写进 docstring）：
   - 含 CJK 且去空白长度 ≥ 3 → `article_fts_trigram`，查询串用双引号短语（trigram 需 ≥3 字符）；
   - 纯 ASCII → `article_fts`（按空白切词，每个词加前缀 `*`）；
@@ -319,6 +343,12 @@ def test_bm25_direction_best_first(db_with_articles) -> None:
     hits, _ = search(db_with_articles, SearchQuery(text="SQLite"))
     assert hits[0].score >= hits[-1].score
     assert "sqlite" in hits[0].title.lower() or "sqlite" in hits[0].snippet.lower()
+
+
+def test_highlights_are_real_terms_without_html(db_with_articles) -> None:
+    hits, _ = search(db_with_articles, SearchQuery(text="SQLite"))
+    assert "SQLite" in hits[0].highlights or "sqlite" in hits[0].highlights
+    assert all("<" not in term for term in hits[0].highlights)   # 不返回 HTML
 
 
 @pytest.mark.parametrize("term", ["人工智能", "智能体", "数据库", "AI", "C++", "SQLite", "LLM", "Agent Runtime"])
@@ -358,7 +388,9 @@ Expected: `{"total": N, "hits": [...]}`，命中含 `snippet`（高亮用 `<mark
 
 **Files:**
 - Create: `src/blogfeeds/storage/backup.py`
-- Test: `tests/test_backup.py`
+- Create: `src/blogfeeds/storage/migrations/down/0003_jobs_and_fts.down.sql`、`.../0004_fts.down.sql`
+- Modify: `src/blogfeeds/cli.py`、`src/blogfeeds/cli_jobs.py`（`db upgrade` / `db downgrade`）
+- Test: `tests/test_backup.py`、`tests/test_db_upgrade.py`
 
 **Interfaces:**
 - Produces:
@@ -377,6 +409,12 @@ Expected: `{"total": N, "hits": [...]}`，命中含 `snippet`（高亮用 `<mark
 - 约束：`create_backup` 内部 `VACUUM INTO`；`verify_backup` 重算全部哈希 + `integrity_check` +
   `foreign_key_check` + 计数比对；`apply_restore` 先把现有库改名为 `*.pre-restore-<ts>`，
   **不删除**旧 raw（合并式恢复）。
+- **需求 §13 覆盖补充（review 2026-12-14）——“升级前建立可恢复备份” + “迁移回滚”在这里落地**：
+  - `blogfeeds db upgrade`：有 pending 迁移时**先** `create_backup` 到 `data/backups/upgrade-<ts>/`，
+    备份 `verify_backup` 不过则**不升级**（退出码 3）；升级失败保留备份路径并打到 stderr。
+  - `blogfeeds db downgrade --to N`：按 `migrations/down/NNNN_*.down.sql` **逆序**应用，同样先备份；
+    无 down 脚本的版本必须显式报错（`no_down_script`），**不**静默跳过。
+  - `0002` 的 down 脚本已在 P2-B Task 3 交付；`0003`/`0004` 的 down 脚本在本任务交付。
 
 - [ ] **Step 1: 写失败测试**
 
@@ -400,6 +438,22 @@ def test_restore_dry_run_does_not_touch_database(db, raw_root, tmp_path) -> None
     before = db.path.read_bytes()
     plan_restore(tmp_path / "b1", db.path, raw_root)
     assert db.path.read_bytes() == before
+
+
+def test_upgrade_backs_up_before_applying_pending_migrations(tmp_data_dir) -> None:
+    """`db upgrade` 遇到 pending 迁移必须先落一份可校验的备份。"""
+    r = subprocess.run([sys.executable, "feed.py", "db", "upgrade", "--json"],
+                       capture_output=True, text=True)
+    payload = json.loads(r.stdout)
+    assert r.returncode == 0
+    assert payload["backup"]["verified"] is True and Path(payload["backup"]["path"]).is_dir()
+
+
+def test_downgrade_without_down_script_is_an_error(tmp_data_dir) -> None:
+    r = subprocess.run([sys.executable, "feed.py", "db", "downgrade", "--to", "0"],
+                       capture_output=True, text=True)
+    assert r.returncode == 3
+    assert "no_down_script" in (r.stdout + r.stderr)
 ```
 
 - [ ] **Step 2: 运行确认失败** → FAIL
@@ -417,7 +471,7 @@ def test_restore_dry_run_does_not_touch_database(db, raw_root, tmp_path) -> None
 ```
 Expected: 三者均 exit 0；`verify` 输出 `{"ok": true, "problems": []}`
 
-- [ ] **Step 6: 提交** → `git commit -m "feat(p2c): 一致性备份（VACUUM INTO）+ 校验 + 可 dry-run 恢复"`
+- [ ] **Step 6: 提交** → `git commit -m "feat(p2c): 一致性备份（VACUUM INTO）+ 校验 + 可 dry-run 恢复 + db upgrade/downgrade（升级前备份）"`
 
 ---
 
@@ -563,3 +617,76 @@ Expected: 全部 exit 0
 git add -A docs
 git commit -m "docs(p2c): Gate G2 报告与文档同步"
 ```
+
+---
+
+### Task 9: 采集可靠性四项（熔断 / `connect_timeout_seconds` / `Retry-After` HTTP-date / raw 保留策略）
+
+> **需求覆盖补充（review 2026-12-14）**：`docs/AGENT_HANDOFF.md` §7 把下面四项判给 P2，
+> 但此前 7 份计划**没有一份**提到它们（`docs/phases/P1.md` §7 的 R4/R5/R7/R8 同源）。
+> 本节把归属落到可执行任务：`docs/AGENT_HANDOFF.md` §7 的“归属”列指向本任务，两边不得再各说各的。
+> 四项都是 P1 留下的**已知限制**，不是新功能；每项都要有失败测试。
+
+**Files:**
+- Modify: `src/blogfeeds/acquisition/retry.py`（HTTP-date 形式 `Retry-After`）
+- Modify: `src/blogfeeds/acquisition/async_http.py`（`_parse_retry_after` 接受 HTTP-date；连接超时与总超时分开）
+- Modify: `src/blogfeeds/acquisition/service.py`（熔断判定；把 `connect_timeout_seconds` 传给客户端）
+- Modify: `src/blogfeeds/acquisition/state.py`、`src/blogfeeds/storage/sqlite_state.py`（只读现有 `consecutive_failures` / `last_checked_at`）
+- Modify: `config/acquisition.yaml`（`breaker_failure_threshold`、`breaker_cooldown_seconds`、`raw_retention_days`）
+- Create: `src/blogfeeds/storage/raw_retention.py`（`plan_gc` / `apply_gc`）
+- Modify: `src/blogfeeds/cli.py`、`src/blogfeeds/cli_fetch.py`（`raw gc --dry-run|--apply`）
+- Test: `tests/test_retry_and_normalize.py`（HTTP-date）、`tests/test_acquisition.py`（熔断、连接超时）、
+  `tests/test_raw_retention.py`
+
+**Interfaces:**
+- Produces:
+  ```python
+  def _parse_retry_after(value: str | None) -> float | None   # 秒数 或 HTTP-date（RFC 7231），过去时间 → 0
+  class CircuitBreaker:
+      """连续失败到阈值 → OPEN，cooldown 内跳过该源；成功后归零回 CLOSED。"""
+      def should_skip(self, state: SourceState, *, now: datetime) -> bool: ...
+  def plan_gc(raw_root: Path, *, keep_days: int, referenced: set[str], now: datetime) -> list[Path]
+  def apply_gc(paths: Sequence[Path], *, raw_root: Path) -> int   # 只删 plan 给出的文件，返回删除数
+  ```
+- 熔断边界：**只跳过**开局就失败的源，不跳过用户显式 `--source`/`--limit` 指定的源（人工点名即视为 override）；
+  跳过的源在报告里计一个新字段 `AcquisitionReport.skipped_open_circuit`，**不得**算作成功或失败。
+  熔断状态**不新增表也不新增列**：复用 P1 已有的 `source_state.consecutive_failures` +
+  `source_state.last_checked_at`（`--retry-failed` 也依赖前者）。
+  判据：`consecutive_failures >= breaker_failure_threshold` 且 `now - last_checked_at < breaker_cooldown_seconds`
+  → 本轮跳过；一旦开跑并成功，P1 既有语义就把 `consecutive_failures` 归零。
+  这样 P2-C 不新增迁移编号（`0003`/`0004` 保持不变，`0005` 留给 P3-B，见 spec §10 的编号表）。
+- `connect_timeout_seconds`：`aiohttp.ClientTimeout(total=request_timeout, connect=connect_timeout)`，
+  两者不再共用一个值；`tests/test_acquisition.py` 用"连接不响应 + 小 connect 超时"锁定。
+- raw 保留策略：内容寻址目录只允许删**没有任何 `raw_objects` 行引用**且超过 `raw_retention_days`
+  的对象；默认 `--dry-run`，`--apply` 才删；被引用对象永不删除（`ON DELETE SET NULL` 之后仍有行）。
+
+- [ ] **Step 1: 写失败测试**
+
+```python
+def test_retry_after_http_date_is_parsed() -> None:
+    now = datetime(2026, 12, 14, 12, 0, 0, tzinfo=timezone.utc)
+    header = "Wed, 21 Oct 2026 07:28:00 GMT"
+    assert _parse_retry_after(header, now=now) == 0.0        # 过去 → 立即重试
+    assert _parse_retry_after("120") == 120.0
+
+
+def test_open_breaker_skips_source_without_counting_it_as_failure() -> None:
+    report = run_with_breaker(consecutive_failures=5, threshold=3)
+    assert report.skipped_open_circuit == 1
+    assert report.failed_sources == 0
+
+
+def test_raw_gc_never_deletes_referenced_objects(tmp_path: Path) -> None:
+    referenced, orphan = seed_raw_objects(tmp_path)
+    plan = plan_gc(tmp_path / "raw", keep_days=0, referenced={referenced}, now=datetime.now(timezone.utc))
+    assert plan == [tmp_path / "raw" / orphan[:2] / (orphan + ".xml")]
+```
+
+- [ ] **Step 2: 运行确认失败** → FAIL
+- [ ] **Step 3: 实现四项**（每项单独一个 commit，便于回滚）
+- [ ] **Step 4: 运行确认为绿** → `pytest tests/test_retry_and_normalize.py tests/test_acquisition.py tests/test_raw_retention.py -q`
+- [ ] **Step 5: 实测证据** → `bash scripts/verify_p1.sh` 的 `[OK]/[FAIL]` 尾行 +
+  `live_audit.py --limit 20` 的前后对比，写进 `docs/evidence/P2/` 并在 `docs/gotchas.md` 追加条目
+- [ ] **Step 6: 更新 `docs/AGENT_HANDOFF.md` §7 的“归属”列**（改成指向本任务）。
+  `docs/phases/P1.md` §7 是**冻结历史**，不追改：它的 R4/R5/R7/R8 写的是“归属 P2”，由本任务承接。
+- [ ] **Step 7: 提交** → `git commit -m "feat(p2c): 采集可靠性四项（熔断/连接超时/Retry-After HTTP-date/raw 保留）"`

@@ -10,13 +10,17 @@
 |------|------|--------|------|----------|
 | P2-A | [repository-governance](2026-12-11-p2a-repository-governance.md) | 6 | — | `legacy/`、子包化、inventory 前后对照 |
 | P2-B | [knowledge-foundation](2026-12-11-p2b-knowledge-foundation.md) | 8 | — | 身份/版本/正文提取/legacy 导入/冻结评测集 |
-| P2-C | [retrieval-reliability](2026-12-11-p2c-retrieval-reliability.md) | 8 | **G2** | Job Queue、FTS5、备份、基准 |
+| P2-C | [retrieval-reliability](2026-12-11-p2c-retrieval-reliability.md) | 9 | **G2** | Job Queue、FTS5、备份、基准、采集可靠性四项 |
 | P3-A | [llm-foundation](2026-12-11-p3a-llm-foundation.md) | 5 | — | iagent/standard Provider、Prompt 资源 |
 | P3-B | [intelligence-pipeline](2026-12-11-p3b-intelligence-pipeline.md) | 8 | — | Triage/分析/证据/Brief |
 | P3-C | [application-api](2026-12-11-p3c-application-api.md) | 6 | — | FastAPI、Jobs、SSE、API 安全 |
 | P3-D | [web-workspace](2026-12-11-p3d-web-workspace.md) | 9 | **G3** | React 工作台、18 项 E2E |
 
-合计 **50 个任务**，每个任务自带"写失败测试 → 跑 → 实现 → 跑 → 提交"闭环。
+合计 **51 个任务**，每个任务自带“写失败测试 → 跑 → 实现 → 跑 → 提交”闭环。
+
+> 任务数变过：review 2026-12-14 给 P2-C 补了 Task 9（采集可靠性四项：熔断 /
+> `connect_timeout_seconds` / `Retry-After` HTTP-date / raw 保留策略）——它们之前被 `docs/AGENT_HANDOFF.md` §7
+> 判给 P2，但无任何计划承接。所以 50 → 51。
 
 ## 强制顺序
 

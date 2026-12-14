@@ -43,7 +43,8 @@ src/blogfeeds/intelligence/evidence.py     # 确定性证据校验（offset/hash
 src/blogfeeds/intelligence/pipeline.py     # triage/analyze/synthesize/review 用例
 src/blogfeeds/intelligence/brief.py        # Daily Brief 渲染（Markdown + JSON）
 src/blogfeeds/application/intelligence_service.py  # 编排 + 持久化
-src/blogfeeds/cli_intelligence.py          # analyze / brief / evidence / intelligence
+src/blogfeeds/cli_intelligence.py          # analyze / brief / evidence / intelligence / pipeline
+docs/INTELLIGENCE.md                       # 需求 §9/§60 的权威文档（Task 8 创建，P3-D Task 9 修改）
 docs/evidence/P3/...
 ```
 
@@ -361,7 +362,8 @@ def test_offsets_are_recomputed_from_text_not_from_model() -> None:
 
 **Files:**
 - Create: `src/blogfeeds/intelligence/pipeline.py`、`src/blogfeeds/application/intelligence_service.py`
-- Test: `tests/test_intelligence_pipeline.py`
+- Modify: `src/blogfeeds/cli_intelligence.py`、`src/blogfeeds/cli.py`（`analyze` 子命令）
+- Test: `tests/test_intelligence_pipeline.py`、`tests/test_cli_intelligence.py`
 
 **Interfaces:**
 - Produces:
@@ -416,7 +418,18 @@ async def test_truncated_output_is_a_failure_not_partial_success(repo, fake_prov
 
 - [ ] **Step 4: 运行确认为绿** → `pytest tests/test_intelligence_pipeline.py -v` → PASS
 
-- [ ] **Step 5: 提交** → `git commit -m "feat(p3b): 情报流水线用例（缓存/预算/证据门/截断失败语义）"`
+- [ ] **Step 5: CLI `analyze`（需求 §52；P3-D 的 E2E 与 G3 演练会直接调它，必须有）**
+
+```bash
+.venv/bin/python feed.py analyze --pending --limit 5 --json   # 按候选顺序分析未分析的文章
+.venv/bin/python feed.py analyze --article <ARTICLE_ID> --json # 单篇按同一套缓存/预算规则分析
+```
+
+Expected：`--pending` 输出 `AnalysisRunReport.as_dict()`（`candidates/triaged/analyzed/cached/deferred/
+budget_exhausted`）；未配置 LLM → 退出码 3 + `llm_not_configured`（与 P3-A 一致，**不得**用 FakeProvider 冒充）。
+两个开关**互斥**：同时传 → 退出码 2。
+
+- [ ] **Step 6: 提交** → `git commit -m "feat(p3b): 情报流水线用例（缓存/预算/证据门/截断失败语义）+ analyze CLI"`
 
 ---
 
@@ -487,11 +500,15 @@ def test_manifest_records_model_prompt_and_usage(repo_with_analyses) -> None:
 
 ```bash
 .venv/bin/python feed.py brief daily --json
+.venv/bin/python feed.py evidence show <EVIDENCE_ID> --json
 .venv/bin/python feed.py evidence verify <BRIEFING_ID> --json
 .venv/bin/python feed.py intelligence status --json
 .venv/bin/python feed.py intelligence usage --json
+.venv/bin/python feed.py pipeline run --json       # Fetch→Persist→Extract→Index→Triage→Analyze→Synthesize→Verify→Export
 ```
-Expected: 各命令 stdout 为单个 JSON 文档；`usage` 中缺失 usage 显示 `null`
+Expected: 各命令 stdout 为单个 JSON 文档；`usage` 中缺失 usage 显示 `null`。
+`pipeline run` **不实现第二套业务逻辑**：只按顺序调 P2-B 的 `extract_pending`、P2-C 的索引/导出、
+本阶段的 `run_analysis`/`build_brief`，每段失败即整体非 0（需求 §52 “CLI 和 UI 调用同一套业务服务”）。
 
 - [ ] **Step 6: 提交** → `git commit -m "feat(p3b): 版本化 Daily Brief（10 节 + 证据引用 + 空章节诚实处理）"`
 
@@ -502,6 +519,7 @@ Expected: 各命令 stdout 为单个 JSON 文档；`usage` 中缺失 usage 显�
 **Files:**
 - Create: `scripts/intelligence_eval.py`、`evaluation/intelligence_set.jsonl`
 - Create: `docs/evidence/P3/intelligence-evaluation.md`
+- Create: `docs/INTELLIGENCE.md`（需求 §9 / §60 要求的权威文档；此前**无任何任务创建它**）
 
 - [ ] **Step 1: 构建 20–50 篇冻结集**（复用 P2-B 的 `evaluation/extraction_set.jsonl` 选样，覆盖中英/长文/代码/矛盾观点/L0–L3）
 
@@ -521,9 +539,15 @@ Expected: 各命令 stdout 为单个 JSON 文档；`usage` 中缺失 usage 显�
 人工抽检关键事实支持率 ≥95%、严重无依据事实 = 0、重复成功缓存任务额外调用 = 0、超预算后新请求 = 0。
 **样本量与失败案例必须列出**；未达目标如实记录。
 
-- [ ] **Step 4: 提交**
+- [ ] **Step 4: 写 `docs/INTELLIGENCE.md`**（需求 §9/§60 的权威文档，**本任务创建**，P3-D Task 9 只修改）
+
+必须覆盖：模型（`iagent/standard` 与“不假设能力”的 D-07 约束）、Prompt 版本与 `content_hash`、
+分析/分块/Triage 流程、缓存 key 与失效、预留式预算（D-09，含 **“远端成功 + 本地崩溃 = 重复计费”**
+这一已知风险的披露）、证据门的判定链（D-08）、**未验证就不写**的规则（模型能力未实测写 `REAL_LLM_TEST_NOT_RUN`）。
+
+- [ ] **Step 5: 提交**
 
 ```bash
-git add scripts/intelligence_eval.py evaluation/intelligence_set.jsonl docs/evidence/P3
-git commit -m "test(p3b): 情报冻结集评测（真实模型或 NOT_RUN 披露）"
+git add scripts/intelligence_eval.py evaluation/intelligence_set.jsonl docs/evidence/P3 docs/INTELLIGENCE.md
+git commit -m "test(p3b): 情报冻结集评测（真实模型或 NOT_RUN 披露）+ docs/INTELLIGENCE.md"
 ```

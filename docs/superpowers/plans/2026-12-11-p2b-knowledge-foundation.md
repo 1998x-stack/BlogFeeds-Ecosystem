@@ -16,7 +16,8 @@
 - 禁止按标题合并文章；禁止无条件删除 URL 查询参数；禁止把 RSS GUID 当成 URL（除非它本身就是 http(s) URL）。
 - 内容指纹 `sha256` **不含** `discovered_at`。
 - `content_quality` 取值仅限 `L0_TITLE_ONLY`、`L1_FEED_SUMMARY`、`L2_PARTIAL_CONTENT`、`L3_FULL_CONTENT`。
-- 所有网络请求必须经 `blogfeeds.acquisition.http.AsyncHttpClient`（自动受 `UrlPolicy` 约束）。
+- 所有网络请求必须经 `blogfeeds.acquisition.async_http.AsyncHttpClient`（自动受 `UrlPolicy` 约束）。
+  （P2-A 交付的实际模块名是 `async_http.py`；旧写法 `acquisition.http` 从未存在，按交付路径写测试。）
 - 禁止绕过付费墙 / 登录 / robots 限制；禁止用 LLM 生成正文。
 - 迁移：新增 `NNNN_*.sql`，不得修改已应用的 `0001_initial.sql`。
 - 每次 schema 变更后必须 `PRAGMA integrity_check` == `ok` 且 `PRAGMA foreign_key_check` == `[]`。
@@ -39,6 +40,8 @@ src/blogfeeds/domain/identity.py          # resolve_identity / canonicalize_url(
 src/blogfeeds/processing/html.py          # 安全 HTML → 结构化块（保留 code/table/math）
 src/blogfeeds/processing/extract.py       # ExtractionRequest/Result + Trafilatura + 降级链
 src/blogfeeds/storage/migrations/0002_article_content.sql
+src/blogfeeds/storage/migrations/down/0002_article_content.down.sql   # 回滚脚本（需求 §13）
+src/blogfeeds/storage/database.py         # 迁移 checksum 记录/校验 + apply_down_script
 src/blogfeeds/storage/repository.py       # 扩展：ingest_source 写入正文/质量；identity 别名
 src/blogfeeds/application/knowledge_service.py  # extract_pending / apply_extraction
 src/blogfeeds/application/legacy_import.py      # legacy Markdown → DB（幂等）
@@ -171,19 +174,37 @@ def test_same_url_with_extra_utm_resolves_via_alias_table() -> None:
 
 ---
 
-### Task 3: 迁移 0002 + 正文/质量落库
+### Task 3: 迁移 0002 + 迁移框架义务（checksum / down / 升级不丢数据）+ 正文/质量落库
+
+> **需求 §13 覆盖补充（review 2026-12-14）**：需求 §13 要求 `schema_migrations`、迁移 checksum、
+> 迁移回滚、旧库升级不丢数据。现状是 `storage/database.py` 的 `schema_migrations` 只有
+> `version`+`applied_at`，**没有 checksum 列**，也没有任何 down 脚本。本任务作为 P1 之后的
+> **第一个**新迁移，负责把这几项补齐；**“升级前自动备份”与 `db downgrade` CLI 在 P2-C Task 5**
+> （那时 `storage/backup.py` 的 `VACUUM INTO` 才存在，顺序不能倒）。
+> `article_identities` 表**不需新任务**：它已由 P1-C 的 `0001_initial.sql` 建表并由
+> `Repository` 写入（见 `tests/test_db.py`），本任务的 Task 2 只是把身份规则抽到 `domain/identity.py`。
 
 **Files:**
 - Create: `src/blogfeeds/storage/migrations/0002_article_content.sql`
+- Create: `src/blogfeeds/storage/migrations/down/0002_article_content.down.sql`
 - Modify: `src/blogfeeds/storage/repository.py`
+- Modify: `src/blogfeeds/storage/database.py`（checksum 计算与校验、down 目录约定）
 - Test: `tests/test_migration_0002.py`
 
 **Interfaces:**
 - Produces: `Repository.apply_extraction(version_id: str, result: ExtractionResult) -> None`
-- 新列（`article_versions`）：`content_text TEXT`、`content_quality TEXT NOT NULL DEFAULT 'L1_FEED_SUMMARY'`、
+- Produces: `Database.migrate()` 在写入 `schema_migrations` 时一并写 `checksum`（`sha256(迁移文件字节)`）；
+  已应用版本的 checksum 与文件不符 → `StorageError`，**不**执行任何新迁移。
+- 新列（`article_versions`）：`content_text TEXT`、`content_quality TEXT NOT NULL DEFAULT 'L1_FEED_SUMMARY'
+  CHECK (content_quality IN ('L0_TITLE_ONLY','L1_FEED_SUMMARY','L2_PARTIAL_CONTENT','L3_FULL_CONTENT'))`、
   `extraction_method TEXT`、`extraction_version TEXT`、`extraction_status TEXT NOT NULL DEFAULT 'not_attempted'`、
   `error_reason TEXT`、`content_length INTEGER`；`articles` 增 `language TEXT`；
   新表 `extraction_attempts(attempt_id, article_id, version_id, method, extractor_version, raw_sha256, content_hash, content_length, quality, status, error_reason, created_at)`。
+- 迁移 0002 必须用 `ALTER TABLE schema_migrations ADD COLUMN checksum TEXT` 补列，并对已应用的 0001
+  回填真实 checksum（否则旧库升级后第一条校验就无法通过）。
+
+> 默认值的口径：spec §5 曾写 `DEFAULT 'L1'`，交付口径是 `DEFAULT 'L1_FEED_SUMMARY'` + 枚举 CHECK
+> （spec §5 已同步改正）。理由：`L1` 不是合法枚举值，写入后会被 CHECK 拒绕。
 
 - [ ] **Step 1: 写失败测试**
 
@@ -204,6 +225,29 @@ def test_migration_preserves_existing_articles(db_with_v1_and_data: Database) ->
     assert db_with_v1_and_data.scalar("SELECT COUNT(DISTINCT article_id) FROM article_versions") == 1
 
 
+def test_migration_records_checksum_and_detects_edits(db_with_v1: Database, tmp_path: Path) -> None:
+    """已应用迁移的 checksum 必须被记录；文件被改写后不得继续执行新迁移。"""
+    db_with_v1.migrate()
+    row = db_with_v1.conn.execute("SELECT checksum FROM schema_migrations WHERE version=2").fetchone()
+    assert row["checksum"] and len(row["checksum"]) == 64  # sha256 十六进制
+    tampered = tmp_path / "migrations"
+    shutil.copytree(MIGRATIONS_DIR, tampered)
+    (tampered / "0002_article_content.sql").write_text("-- 被改写\n", encoding="utf-8")
+    with pytest.raises(StorageError) as exc:
+        db_with_v1.migrate(tampered)
+    assert "checksum" in str(exc.value)
+
+
+def test_down_script_reverts_0002(db_with_v1_and_data: Database, tmp_path: Path) -> None:
+    """down 脚本必须能把 0002 新增的列/表撤掉，且不丢 0001 的数据。"""
+    db_with_v1_and_data.migrate()
+    before = db_with_v1_and_data.scalar("SELECT COUNT(*) FROM article_versions")
+    db_with_v1_and_data.apply_down_script(DOWN_DIR / "0002_article_content.down.sql")
+    cols = {r[1] for r in db_with_v1_and_data.conn.execute("PRAGMA table_info(article_versions)")}
+    assert "content_text" not in cols
+    assert db_with_v1_and_data.scalar("SELECT COUNT(*) FROM article_versions") == before
+
+
 def test_apply_extraction_is_idempotent(repo: Repository, seeded_version: str) -> None:
     result = ExtractionResult(version_id=seeded_version, content_text="正文", quality="L3_FULL_CONTENT",
                               method="trafilatura", extractor_version="trafilatura@1", status="succeeded")
@@ -215,11 +259,12 @@ def test_apply_extraction_is_idempotent(repo: Repository, seeded_version: str) -
 
 - [ ] **Step 2: 运行确认失败** → FAIL `no such column: content_text`
 
-- [ ] **Step 3: 写迁移 SQL + `apply_extraction`**（单事务：更新版本 + 插入 attempt；`content_hash` 不变）
+- [ ] **Step 3: 写迁移 SQL + down 脚本 + `Database` checksum + `apply_extraction`**
+  （单事务：更新版本 + 插入 attempt；`content_hash` 不变；非法 `content_quality` 被 CHECK 挡住）
 
 - [ ] **Step 4: 运行确认为绿** → `pytest tests/test_migration_0002.py -v` → PASS
 
-- [ ] **Step 5: 提交** → `git commit -m "feat(p2b): 迁移 0002 正文/质量/提取审计；升级不丢数据"`
+- [ ] **Step 5: 提交** → `git commit -m "feat(p2b): 迁移 0002 正文/质量/提取审计；checksum + down 脚本；升级不丢数据"`
 
 ---
 

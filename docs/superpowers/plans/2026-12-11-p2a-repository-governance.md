@@ -10,6 +10,41 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-11-p2-p3-design.md`（决策 D-01、D-02、§7）
 
+---
+
+## 实施记录 / As-built（2026-12-14 回填，**先读这一节再执行任何 Task**）
+
+本计划的正文是**迁移前**写下的意图；P2-A 已交付，实际实现与正文有 6 处有意分歧。
+下面逐条给“计划写的 / 实际交付的 / 为什么分歧”，**下文正文已按交付现状改正**（Task 正文的
+步骤描述保持原样，只改路径、清单与计数）：
+
+| # | 计划原文 | 实际交付 | 为什么分歧 |
+|---|---|---|---|
+| 1 | `Interfaces` 承诺 `blogfeeds.acquisition.http` / `acquisition.policy` | `blogfeeds.acquisition.async_http` / `blogfeeds.domain.url_policy` | 命名在迁移时统一：HTTP 客户端文件叫 `async_http.py`（与 `curl_transport.py` 成对）；`UrlPolicy` 属领域规则，放 `domain/` 而不是采集层 |
+| 2 | `File Structure` / Task 4 建 `config.py`（包顶层）、`processing/`、`retrieval/`、`exporters/`、`storage/{jobs,backup}.py`、`domain/{identity,quality}.py` | 都**没有**建 | 这些属于 P2-B / P2-C 的范围（`domain/identity.py`、`domain/quality.py`、`processing/` 在 P2-B；`retrieval/`、`storage/jobs.py`、`storage/backup.py`、`exporters/` 在 P2-C）。需求 §1 明列“禁止为目录形式创建大量空文件”、§10 要求“无无意义占位模块”（spec §7 度量表同样是“空/占位模块 = 0”），因此 P2-A 只建**当场有文件**的包；`config.py` 落在 `domain/config.py` |
+| 3 | Task 4 `OLD_MODULE_PATTERN` 把 `storage` 当旧模块名禁掉 | 交付版**不**禁 `storage`（它已是新 SQLite 包名），另加 `config` / `errors` 带成员后缀、`db` 可选后缀、路径级守卫 | 文本正则禁 `storage` 会误伤 `blogfeeds.storage.database` 与新包自身；旧平铺 `storage.py` 另由 `test_old_module_paths_do_not_exist_on_disk` 拦住 |
+| 4 | Task 5 根目录白名单 = 19 项 | 交付版 = 22 项（含 `config`、`.gitleaks.toml`；另排除 `.coverage`/`htmlcov`/`coverage.xml`/`junit.xml`） | `config/` 是现行唯一权威配置目录；`.gitleaks.toml` 是 CI 密钥扫描配置；四项覆盖率产物已被 gitignore |
+| 5 | Global Constraints“迁移前 `300 passed`” | `b8988dd` 提交内实测 **301**；算上 Task 1 新增的 5 个审计测试为 **306** | 300 是写计划时的估值，未实测；两个真实值见 `docs/evidence/P2/repository-governance.md` §1.2 / §2.1 |
+| 6 | 全部步骤为 `- [ ]` | 全部 32 个 Step 已 `- [x]` | 6 个 Task 均已交付 |
+
+**交付真相在哪里**（本计划只做导航，数字一律以这些文件为准）：
+
+| 事实 | 权威位置 |
+|---|---|
+| 交付的子包布局 | `src/blogfeeds/{domain,acquisition,storage,application,runtime,legacy_pipeline}/` + 顶层 `cli.py`/`cli_fetch.py`/`cli_sources.py`/`__main__.py` |
+| 布局守卫（旧路径禁词、路径级守卫、入口点） | `tests/test_package_layout.py` |
+| 根目录白名单、归档 banner、内链检查 | `tests/test_docs_governance.py` |
+| `legacy/` 零丢失与 92 个 crawler 删除证据 | `tests/test_legacy_assets.py`、`docs/evidence/P2/crawler-removal.json` |
+| 前后对照的全部计数（Before/After + 口径） | `docs/evidence/P2/repository-governance.md` |
+| 真实命令与退出码 | `docs/evidence/gate-commands.md`、`docs/evidence/regression-results.md` |
+
+> **未来执行者的红线**：不要按本计划重建 `processing/`、`retrieval/`、`exporters/`、
+> `storage/jobs.py`、`storage/backup.py`、`domain/{identity,quality}.py` 或包顶层 `config.py`。
+> 它们是 P2-B / P2-C 的任务产物（见 `docs/superpowers/plans/README.md` 的强制顺序），
+> 在本阶段建空包会直接让 `tests/test_package_layout.py` 与 spec §7 的“空/占位模块 = 0”判失败。
+
+---
+
 ## Global Constraints
 
 - Python `>=3.9`；目标目录 `py39`；行宽 100；Google Style / PEP 8 / PEP 257。
@@ -17,7 +52,9 @@
 - 禁止删除：`legacy/` 中任何 `index.md`、`Daily/summary_*.md`、`combined_raw_*.md`、`feeds.opml`。
 - `feed.py` 必须继续可执行：`python3 feed.py <args>` 与 `python3 -m blogfeeds <args>` 等价。
 - 入口点保持 `blogfeeds = "blogfeeds.cli:main"`。
-- 测试数量不得减少：迁移前 `300 passed`。
+- 测试数量不得减少：迁移前实测 `301 passed`（`b8988dd` 提交内；若算上 Task 1 新增的 5 个
+  审计测试则为 `306`）。两个值都实测于 `docs/evidence/P2/repository-governance.md` §1.2 / §2.1，
+  **不要**再写“300”。
 - 92 源指纹不得变化：`count=92`，`sha256=c88f7e18ae6570858c709290f1d25ad4b34d64e62c612e1f426b630f60d89e9d`。
 - UNKNOWN 类文件不得自动删除。
 
@@ -35,9 +72,10 @@
 
 ```text
 legacy/                                  # 新增（tracked）：历史数据，只读
-├── MANIFEST.json                        #   迁移前 sha256 清单
+├── MANIFEST.json                        #   迁移前 sha256 清单（209 条 = 现存 117 + 已删 92 个 crawler）
 ├── feeds.opml                           #   从根目录移入（仍是导出格式样本）
-├── index.json                           #   旧索引（已失效统计）
+├── index.json
+├── index.json.bak-2026-06-19
 ├── combined_raw_2026-06-19.md
 └── sources/<folder>/index.md            #   92 份
     └── sources/<folder>/Daily/summary_*.md
@@ -49,24 +87,24 @@ docs/PRD.md ARCHITECTURE.md DATA_MODEL.md SECURITY.md ROADMAP.md AGENT_HANDOFF.m
 scripts/audit_repository.py              # 新增：只读 inventory（JSON/CSV）
 scripts/setup.sh                         # 从根目录移入
 
-src/blogfeeds/
-├── cli.py cli_fetch.py cli_sources.py config.py   # 保留（薄协议层）
-├── domain/{__init__,models,identity,quality}.py
-├── acquisition/{__init__,http,policy,retry,feed,normalize,service,state}.py
-├── processing/{__init__,html,extract}.py
-├── storage/{__init__,database,repository,raw_store,sqlite_state,jobs,backup}.py
-│   └── migrations/*.sql
-├── retrieval/{__init__,search}.py
-├── application/{__init__,fetch_service,knowledge_service,system_service}.py
-├── runtime/{__init__,logging,worker}.py
-├── exporters/{__init__,markdown,json_export,opml}.py
-└── legacy_pipeline/                     # 旧 Markdown 产物流水线（combined/index/storage）
-    └── {__init__,storage,combined,index}.py
+src/blogfeeds/                           # ← 交付态（本阶段只建“当场有文件”的包）
+├── __init__.py __main__.py cli.py cli_fetch.py cli_sources.py
+├── domain/{__init__,config,models,errors,sources,url_policy}.py
+├── acquisition/{__init__,async_http,curl_transport,feedparse,fetcher,normalize,registry,retry,service,state}.py
+│   └── fetchers/{__init__,direct,proxy_curl,rsshub,html_parse}.py
+├── storage/{__init__,database,repository,raw_store,sqlite_state}.py
+│   └── migrations/0001_initial.sql
+├── application/{__init__,fetch_service}.py
+├── runtime/{__init__,logging}.py
+└── legacy_pipeline/{__init__,storage,combined,index,core}.py
 ```
 
-职责边界：`domain` 不 import 任何项目内模块；`acquisition`/`processing`/`retrieval` 只依赖
-`domain` + `runtime`；`storage` 依赖 `domain`；`application` 依赖以上全部；
-`cli`/`api` 只依赖 `application`。
+P2-B / P2-C 才新增的路径（**本阶段不建**，建空包会让 spec §7 “空/占位模块 = 0” 判失败）：
+`domain/{identity,quality}.py`、`processing/`、`retrieval/`、`exporters/`、`storage/{jobs,backup}.py`、
+`storage/migrations/000{2,3,4,5}_*.sql`。它们各自见 `2026-12-11-p2b-*` / `2026-12-11-p2c-*`。
+
+职责边界：`domain` 不 import 任何项目内模块；`acquisition` 只依赖 `domain` + `runtime`；
+`storage` 依赖 `domain`；`application` 依赖以上全部；`cli` 只依赖 `application`。
 
 ---
 
@@ -86,7 +124,7 @@ src/blogfeeds/
   - CLI：`python3 scripts/audit_repository.py --json /tmp/inv.json [--csv /tmp/inv.csv]`
   - 退出码：`0` 成功；`1` 存在 `status=UNKNOWN`
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 ```python
 def test_scan_classifies_known_paths(tmp_path: Path) -> None:
@@ -109,30 +147,30 @@ def test_scan_detects_duplicates_and_empty_files(tmp_path: Path) -> None:
     assert report["empty_files"] == ["empty.py"]
 ```
 
-- [ ] **Step 2: 运行确认失败**
+- [x] **Step 2: 运行确认失败**
 
 Run: `.venv/bin/python -m pytest tests/test_audit_repository.py -v`
 Expected: FAIL — `ImportError: cannot import name 'scan'`
 
-- [ ] **Step 3: 实现**
+- [x] **Step 3: 实现**
 
 要点：只用 stdlib；跳过 `.git`、`.venv`、`__pycache__`、`data`、`node_modules`；
 `sha256` 分块读；`status` 判定规则 —— 有 import 引用 → `ACTIVE`，位于 `legacy/` → `LEGACY`，
 空文件 → `UNUSED`，其余无法判定的 → `UNKNOWN`（**不得**默认 `UNUSED`）。
 
-- [ ] **Step 4: 运行确认为绿**
+- [x] **Step 4: 运行确认为绿**
 
 Run: `.venv/bin/python -m pytest tests/test_audit_repository.py -v`
 Expected: PASS（2 passed）
 
-- [ ] **Step 5: 采集迁移前基线**
+- [x] **Step 5: 采集迁移前基线**
 
 ```bash
 .venv/bin/python scripts/audit_repository.py --json docs/evidence/P2/inventory-before.json --csv docs/evidence/P2/inventory-before.csv
 ```
 Expected: 生成两个文件；`jq '.totals' docs/evidence/P2/inventory-before.json` 给出真实文件数。
 
-- [ ] **Step 6: 提交**
+- [x] **Step 6: 提交**
 
 ```bash
 git add scripts/audit_repository.py tests/test_audit_repository.py docs/evidence/P2/inventory-before.*
@@ -152,7 +190,7 @@ git commit -m "feat(p2a): 只读仓库 inventory 审计脚本 + 迁移前基线"
 - Produces: `LEGACY_ROOT = Path("legacy")`、`legacy_manifest(root: Path) -> dict[str, str]`（相对路径 → sha256）
 - Consumes: Task 1 的 `inventory-before.json`
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 ```python
 def test_all_legacy_summaries_preserved() -> None:
@@ -172,12 +210,12 @@ def test_legacy_files_are_tracked_and_unmodified() -> None:
     assert len(tracked.splitlines()) >= len(manifest)
 ```
 
-- [ ] **Step 2: 运行确认失败**
+- [x] **Step 2: 运行确认失败**
 
 Run: `.venv/bin/python -m pytest tests/test_legacy_assets.py -v`
 Expected: FAIL — `FileNotFoundError: legacy/MANIFEST.json`
 
-- [ ] **Step 3: 执行迁移（脚本化，可重入）**
+- [x] **Step 3: 执行迁移（脚本化，可重入）**
 
 写 `scripts/migrate_legacy_assets.py`，流程：读 `index.json`/`config/sources.yaml` 确定 92 个 folder →
 `git mv {folder} legacy/sources/{folder}`（逐目录）→ `git mv` 根目录 4 个历史文件 →
@@ -190,12 +228,12 @@ Expected: FAIL — `FileNotFoundError: legacy/MANIFEST.json`
 .venv/bin/python scripts/migrate_legacy_assets.py --write     # 幂等验证：必须输出 no-op
 ```
 
-- [ ] **Step 4: 运行确认为绿**
+- [x] **Step 4: 运行确认为绿**
 
 Run: `.venv/bin/python -m pytest tests/test_legacy_assets.py -v`
 Expected: PASS（2 passed）
 
-- [ ] **Step 5: 全量回归（此时源码尚未移动，必须仍全绿）**
+- [x] **Step 5: 全量回归（此时源码尚未移动，必须仍全绿）**
 
 Run: `.venv/bin/python -m pytest -q && .venv/bin/python feed.py doctor --json`
 Expected: `300 passed`（或更多）；doctor `ok=true`
@@ -203,7 +241,7 @@ Expected: `300 passed`（或更多）；doctor `ok=true`
 > 若失败，说明有代码在硬编码读取 `{blog}/index.md` 或根目录 `index.json`。
 > 用 `grep -rn "index.json\|index.md" src/` 定位并把路径改为 `legacy/` 常量。
 
-- [ ] **Step 6: 提交**
+- [x] **Step 6: 提交**
 
 ```bash
 git add -A legacy scripts/migrate_legacy_assets.py tests/test_legacy_assets.py
@@ -224,7 +262,7 @@ git commit -m "refactor(p2a): 历史数据迁入 legacy/（git mv + sha256 清�
 **Interfaces:**
 - Consumes: `SourceRegistry.all()` 的 92 个 `feed_url`；`audit_repository.find_references()`
 
-- [ ] **Step 1: 写失败测试（证明"可安全删除"）**
+- [x] **Step 1: 写失败测试（证明"可安全删除"）**
 
 ```python
 def test_no_legacy_crawler_remains_and_all_sources_covered() -> None:
@@ -247,12 +285,12 @@ def test_legacy_crawler_code_is_not_referenced() -> None:
     assert "crawler" not in hits.lower()
 ```
 
-- [ ] **Step 2: 运行确认失败**
+- [x] **Step 2: 运行确认失败**
 
 Run: `.venv/bin/python -m pytest tests/test_legacy_assets.py -v`
 Expected: FAIL — `仍有 92 个重复 crawler.py`
 
-- [ ] **Step 3: 记录删除理由后执行删除**
+- [x] **Step 3: 记录删除理由后执行删除**
 
 ```bash
 # 先落证据：每个 crawler 的 sha256 与所属信源是否在注册表中
@@ -263,12 +301,12 @@ git rm legacy/sources/*/crawler.py
 `crawler-removal.json` 必须包含：`total`、`sources_covered_in_registry`（应为 92）、
 `referenced_by`（应为空）、`sha256` 列表。
 
-- [ ] **Step 4: 运行确认为绿**
+- [x] **Step 4: 运行确认为绿**
 
 Run: `.venv/bin/python -m pytest tests/test_legacy_assets.py -v && .venv/bin/python -m pytest -q`
 Expected: PASS；全量测试仍 `300 passed`
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add -A legacy tests/test_legacy_assets.py docs/evidence/P2/crawler-removal.json
@@ -285,7 +323,9 @@ git commit -m "refactor(p2a): 删除 92 个重复 legacy crawler.py（注册表�
   `{db/*}` → `storage/`；`{storage,combined,index}.py` → `legacy_pipeline/`；
   `{sources}.py` → `domain/sources.py`；`{log}.py` → `runtime/logging.py`；
   `{ingest}.py` → `application/fetch_service.py`（改名同时抽出 service）
-- Create: `src/blogfeeds/{domain,acquisition,processing,storage,retrieval,application,runtime,exporters,legacy_pipeline}/__init__.py`
+- Create: `src/blogfeeds/{domain,acquisition,storage,application,runtime,legacy_pipeline}/__init__.py`
+  （交付态：**只这 6 个**；`processing/`、`retrieval/`、`exporters/` 归 P2-B/P2-C，
+  `acquisition/fetchers/` 包迁前已存在、随迁移动沿用原 `__init__.py`）
 - Test: `tests/test_package_layout.py`
 
 **Interfaces:**
@@ -294,22 +334,28 @@ git commit -m "refactor(p2a): 删除 92 个重复 legacy crawler.py（注册表�
   - `blogfeeds.domain.errors`：`exit_code_for`、异常层次
   - `blogfeeds.domain.sources`：`FeedSource`、`SourceRegistry`
   - `blogfeeds.acquisition.service`：`AcquisitionService`、`AcquisitionPolicy`、`AcquisitionReport`
-  - `blogfeeds.acquisition.http`：`AsyncHttpClient`
-  - `blogfeeds.acquisition.policy`：`UrlPolicy`
+  - `blogfeeds.acquisition.async_http`：`AsyncHttpClient`（交付路径；计划初稿写的 `acquisition.http` 不存在）
+  - `blogfeeds.domain.url_policy`：`UrlPolicy`（交付路径；计划初稿写的 `acquisition.policy` 不存在）
+  - `blogfeeds.domain.config`：`Settings`（交付路径；包顶层 `config.py` 不存在）
   - `blogfeeds.storage.database`：`Database`、`DEFAULT_DB_RELPATH`
   - `blogfeeds.storage.repository`：`Repository`
   - `blogfeeds.application.fetch_service`：`IngestionRunner`
   - `blogfeeds.runtime.logging`：`get_logger`、`configure_logging`
 - 兼容性：**不保留** 旧路径 re-export（spec D-02）
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 ```python
-#: 迁移后**不再存在**的旧模块路径。注意必须用 `(?![.\w])` 收尾：
-#: 新路径 `blogfeeds.storage.database` 以旧名 `blogfeeds.storage` 为前缀，裸子串匹配会误报。
+#: 迁移后**不再存在**的旧模块路径（交付版，与 `tests/test_package_layout.py` 一致）。
+#: 必须用 `(?![.\w])` 收尾：新路径 `blogfeeds.storage.database` 以旧名 `blogfeeds.storage` 为前缀。
+#: 两处刻意不再列入：
+#:   * `storage` —— 它现在是新的 SQLite 包名（其 `__init__` 重导出 Database/Repository），
+#:     旧平铺 `storage.py` 由**路径级**守卫 `test_old_module_paths_do_not_exist_on_disk` 拦住；
+#:   * `db` 包名 —— 与 DEFAULT_DB_RELPATH 的 SQLite 文件名同形，只在字面量位置放行。
 OLD_MODULE_PATTERN = re.compile(
-    r"blogfeeds\.(?:models|feedparse|async_http|url_policy|retry|ingest|state|storage|"
-    r"combined|index|log|core|registry|fetcher|sources|db(?:\.[a-z_]+)?|fetchers\.[a-z_]+)(?![.\w])"
+    r"blogfeeds\.(?:models|feedparse|async_http|url_policy|retry|ingest|state|"
+    r"combined|index|log|core|registry|fetcher|sources|db(?:\.[a-z_]+)?|"
+    r"fetchers\.[a-z_]+|(?:config|errors)(?:\.[A-Za-z_]\w*)*)(?![.\w])"
 )
 
 def test_new_package_layout_importable() -> None:
@@ -335,12 +381,12 @@ def test_cli_entry_points_work() -> None:
         assert subprocess.run(cmd, capture_output=True, check=False).returncode == 0
 ```
 
-- [ ] **Step 2: 运行确认失败**
+- [x] **Step 2: 运行确认失败**
 
 Run: `.venv/bin/python -m pytest tests/test_package_layout.py -v`
 Expected: FAIL — `ModuleNotFoundError: blogfeeds.acquisition`
 
-- [ ] **Step 3: 迁移**
+- [x] **Step 3: 迁移**
 
 顺序（每步后 `python -c "import blogfeeds"` 保持可导入）：
 
@@ -351,12 +397,12 @@ Expected: FAIL — `ModuleNotFoundError: blogfeeds.acquisition`
 3. 修 `pyproject.toml`：`[tool.ruff] src`、`[tool.mypy]` 路径、`[tool.hatch.build.targets.wheel] packages`；
 4. `feed.py` 的 import 同步。
 
-- [ ] **Step 4: 运行确认为绿**
+- [x] **Step 4: 运行确认为绿**
 
 Run: `.venv/bin/python -m pytest -q && .venv/bin/ruff check . && .venv/bin/mypy`
 Expected: 全绿；测试数与迁移前相同
 
-- [ ] **Step 5: 验证"从任意目录可运行"**
+- [x] **Step 5: 验证"从任意目录可运行"**
 
 ```bash
 .venv/bin/python -m pip install -e . >/dev/null
@@ -364,7 +410,7 @@ cd /tmp && /Users/x/Desktop/codes/BlogFeeds-Ecosystem/.venv/bin/blogfeeds doctor
 ```
 Expected: `{"ok": true, ...}`（若报找不到 `config/sources.yaml` → 打包/路径解析遗漏，必须修）
 
-- [ ] **Step 6: 提交**
+- [x] **Step 6: 提交**
 
 ```bash
 git add -A
@@ -390,20 +436,25 @@ git commit -m "refactor(p2a): 源码子包化（domain/acquisition/storage/appli
 > **规范性禁令**（"不得删除 92 个 crawler.py"）在 Task 3 之后已与事实相反，必须改写，
 > 否则文档仍教下一个人违反当前仓库状态。
 
-- [ ] **Step 1: 写失败测试**
+- [x] **Step 1: 写失败测试**
 
 ```python
 def test_root_directory_is_clean() -> None:
+    # 交付版白名单（含 config/ 与 .gitleaks.toml；AGENTS.md/CHANGELOG.md/LICENSE/web/
+    # evaluation/deploy 是后续阶段已登记的位置）。权威版本见 tests/test_docs_governance.py。
     allowed = {
         "README.md", "AGENTS.md", "CHANGELOG.md", "pyproject.toml", "uv.lock",
-        ".env.example", ".gitignore", "feed.py", "LICENSE", "docs", "src", "web",
-        "data", "tests", "evaluation", "scripts", "deploy", ".github", "legacy",
+        ".env.example", ".gitignore", ".gitleaks.toml", "feed.py", "LICENSE", "docs",
+        "src", "web", "data", "tests", "evaluation", "scripts", "deploy", ".github",
+        "legacy", "config",
     }
     entries = {p.name for p in Path(".").iterdir()}
     # 白名单只允许"项目结构"，不允许任何遗留数据文件或运行期产物
     unexpected = entries - allowed - {
         ".git", ".venv", ".pytest_cache", ".ruff_cache", ".mypy_cache",
         "__pycache__", ".DS_Store", ".superpowers",
+        # 已被 .gitignore 排除的覆盖率/测试报告产物
+        ".coverage", "htmlcov", "coverage.xml", "junit.xml",
     }
     assert unexpected == set(), f"根目录存在未归类条目: {sorted(unexpected)}"
 
@@ -433,12 +484,12 @@ def test_no_broken_internal_markdown_links() -> None:
     assert broken == [], broken
 ```
 
-- [ ] **Step 2: 运行确认失败**
+- [x] **Step 2: 运行确认失败**
 
 Run: `.venv/bin/python -m pytest tests/test_docs_governance.py -v`
 Expected: FAIL（根目录存在 `AI_ERA_TOOLCHAIN.md` 等）
 
-- [ ] **Step 3: 执行收敛**
+- [x] **Step 3: 执行收敛**
 
 每个归档文档头部加：
 
@@ -451,12 +502,12 @@ Expected: FAIL（根目录存在 `AI_ERA_TOOLCHAIN.md` 等）
 `docs/DEVELOPMENT.md` 必须包含：安装（`uv sync --locked`）、测试、`feed.py` 用法、
 `blogfeeds serve`（P3 后）、数据目录说明、故障排查。
 
-- [ ] **Step 4: 运行确认为绿**
+- [x] **Step 4: 运行确认为绿**
 
 Run: `.venv/bin/python -m pytest tests/test_docs_governance.py -v`
 Expected: PASS（3 passed）
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add -A
@@ -474,20 +525,20 @@ git commit -m "docs(p2a): 文档收敛（权威 10 份 + archive banner），根
 **Interfaces:**
 - Consumes: `scripts/audit_repository.py`（Task 1）、`legacy/MANIFEST.json`（Task 2）
 
-- [ ] **Step 1: 采集迁移后 inventory**
+- [x] **Step 1: 采集迁移后 inventory**
 
 ```bash
 .venv/bin/python scripts/audit_repository.py --json docs/evidence/P2/inventory-after.json --csv docs/evidence/P2/inventory-after.csv
 ```
 
-- [ ] **Step 2: 生成对照表**
+- [x] **Step 2: 生成对照表**
 
 `docs/evidence/P2/repository-governance.md` 必须含表格：`Total tracked files`、`Root entries`、
 `Python files`、`Markdown docs`、`Legacy crawlers`、`Duplicate files`、`Empty files`、
 `Tracked runtime artifacts`、`Broken markdown links`、`Unused dependencies`、`Tests passed`
 —— 每行都有 Before / After / 证据命令。
 
-- [ ] **Step 3: 全量门禁**
+- [x] **Step 3: 全量门禁**
 
 ```bash
 .venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/mypy
@@ -498,7 +549,7 @@ gitleaks dir . --config .gitleaks.toml --redact --exit-code 1
 ```
 Expected: 全部 exit 0；测试数 ≥ 300
 
-- [ ] **Step 4: 提交**
+- [x] **Step 4: 提交**
 
 ```bash
 git add -A docs/evidence/P2

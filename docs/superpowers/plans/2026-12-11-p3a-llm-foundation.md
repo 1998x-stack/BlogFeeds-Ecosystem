@@ -49,7 +49,8 @@ docs/evidence/P3/model-capability.md
 
 **Files:**
 - Create: `src/blogfeeds/intelligence/config.py`
-- Modify: `.env.example`、`src/blogfeeds/config.py`（统一命名，禁止第二套 defaults）
+- Modify: `.env.example`、`src/blogfeeds/domain/config.py`（统一命名，禁止第二套 defaults）
+  （交付路径是 `src/blogfeeds/domain/config.py`，不是包顶层 `config.py`；spec §3.1 的树已同步改正）
 - Test: `tests/test_llm_config.py`
 
 **Interfaces:**

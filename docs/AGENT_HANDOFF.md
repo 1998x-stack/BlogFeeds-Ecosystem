@@ -135,14 +135,16 @@ gitleaks dir . --config .gitleaks.toml --redact --exit-code 1   # 期望 exit 0
 
 ## 7. 当前已知限制
 
-| 限制 | 影响 | 归属 |
+“归属”列写**计划文件 + 任务号**，不写阶段代号 —— `P2` 这种写法曾经让四项工作无人承接：
+
+| 限制 | 影响 | 归属（计划 + 任务） |
 |------|------|------|
-| 真实覆盖率 76/92（DIRECT） | 16 个源不可达：6 timeout / 4 连接错误 / 3 DNS / 2 404 / 1 malformed | P2 |
-| 无熔断 | 连续失败源每轮仍会尝试（可用 `--retry-failed` 聚焦） | P2 |
-| raw 目录无保留策略 | 持续增长 | P2 |
-| 只存 Feed 摘要，不抓正文 | 无法做全文检索 | P2 |
-| `connect_timeout_seconds` 未单独生效 | 由总超时覆盖 | P2 |
-| Retry-After 的 HTTP-date 形式未解析 | 按退避处理 | P2 |
+| 真实覆盖率 76/92（DIRECT） | 16 个源不可达：6 timeout / 4 连接错误 / 3 DNS / 2 404 / 1 malformed | `2026-12-11-p2c-retrieval-reliability.md` **Task 9 Step 5**（`scripts/live_audit.py` 复测，只承诺如实记录，不承诺一定提高） |
+| 无熔断 | 连续失败源每轮仍会尝试（可用 `--retry-failed` 聚焦） | `2026-12-11-p2c-retrieval-reliability.md` **Task 9** |
+| raw 目录无保留策略 | 持续增长 | `2026-12-11-p2c-retrieval-reliability.md` **Task 9**（`feed.py raw gc`，默认 dry-run） |
+| 只存 Feed 摘要，不抓正文 | 无法做全文检索 | `2026-12-11-p2b-knowledge-foundation.md` **Task 5 / Task 7** |
+| `connect_timeout_seconds` 未单独生效 | 由总超时覆盖 | `2026-12-11-p2c-retrieval-reliability.md` **Task 9** |
+| Retry-After 的 HTTP-date 形式未解析 | 按退避处理 | `2026-12-11-p2c-retrieval-reliability.md` **Task 9** |
 | CI 未在 GitHub Actions 实跑 | YAML 未经 Actions 解析（本地等价全绿） | 推送后确认 |
 | 历史仍含旧凭据值 | 集成已下线；轮换待所有者确认 | 人工 |
 

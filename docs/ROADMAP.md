@@ -33,7 +33,7 @@
 |--------|------|------|
 | P2-A | 仓库治理 + 历史资产安全迁移（`legacy/` 受版本控制、子包化、文档收敛） | **进行中** |
 | P2-B | 身份/版本完善、正文提取（Trafilatura + 降级链）、legacy Markdown 导入、冻结评测集 | 未开始 |
-| P2-C | Job Queue、FTS5 检索、备份/恢复、G2 证据 | 未开始 |
+| P2-C | Job Queue、FTS5 检索、备份/恢复、基准、采集可靠性四项（熔断 / 连接超时 / `Retry-After` HTTP-date / raw 保留） | 未开始 |
 
 Exit gate **G2**：治理前后对照、历史数据零丢失、迁移幂等、身份/版本正确、中英文 FTS 通过、
 Job 恢复、备份恢复、完整性。证据写入 `docs/evidence/P2/`。
@@ -71,3 +71,5 @@ Exit gate **G3**：真实 iagent/standard 调用、证据可追溯、中文 Brie
 
 规格：`docs/superpowers/specs/2026-12-11-p2-p3-design.md`；计划与强制顺序：
 `docs/superpowers/plans/README.md`。
+CLI / API 的**权威清单**与“需求章节 → 归属计划+任务”的登记表在同一份 spec 的 §3.3
+（哪些做、哪些显式不做，以及为什么）。

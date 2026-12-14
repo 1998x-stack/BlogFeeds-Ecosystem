@@ -60,6 +60,8 @@ docs/evidence/P3/{frontend-acceptance.md,screenshots/}
 - Create: `web/package.json`、`vite.config.ts`、`tsconfig.json`、`index.html`、`src/main.tsx`、
   `src/app/{App,router,providers}.tsx`、`src/styles/{tokens,globals}.css`、
   `src/components/layout/{AppShell,Sidebar,TopBar}.tsx`
+- Create: `docs/UI_UX.md`（需求 §9 / §60 要求的权威文档；此前**无任何任务创建它**，
+  Task 9 只“修改”它——没有创建它的任务就会出现修改不存在的文件）
 - Test: `web/src/app/App.test.tsx`
 
 **Interfaces:**
@@ -104,7 +106,13 @@ UI `Inter, system-ui, "Noto Sans SC", sans-serif`；阅读 `"Source Serif 4", "N
 
 - [ ] **Step 4: 运行确认为绿** → `npm run test -- App` → PASS；`npm run typecheck` 无错误
 
-- [ ] **Step 5: 提交** → `git commit -m "feat(p3d): web 脚手架 + 设计令牌 + AppShell（明暗主题）"`
+- [ ] **Step 5: 写 `docs/UI_UX.md` 初版**（设计令牌 + 布局 + 路由表先落文档，后续页面任务只追加章节）
+
+最少包含：设计令牌（颜色/字阶/间距/圆角/动效与 `prefers-reduced-motion`）、四断点、
+八个页面与路由的对应、侧边栏/检查器/全屏阅读的交互、无障碍基线（焦点可见、键盘路径、对比度）、
+以及“**进度不得假推进**”（D-11）与“**不在服务端拼 HTML 高亮**”（`highlights` 由前端渲染）两条硬约束。
+
+- [ ] **Step 6: 提交** → `git commit -m "feat(p3d): web 脚手架 + 设计令牌 + AppShell（明暗主题）+ docs/UI_UX.md"`
 
 ---
 
@@ -419,15 +427,21 @@ it("moves focus into the evidence drawer and restores it on close", async () => 
 
 **Interfaces:**
 - Consumes：`blogfeeds serve`（真实 FastAPI + 真实 SQLite，测试库路径由 `BLOGFEEDS_DATA_DIR` 指定）
+- 前置 CLI（E2E 的“触发采集 / 分析”靠它们）：`feed.py fetch`、`feed.py extract --pending`（P2-B Task 7）、
+  `feed.py analyze --pending`（P3-B Task 6）——**不要在 E2E 里自己插库或走私有端点**。
 
 - [ ] **Step 1: 起服务并跑 18 项**
 
 `scripts/run_web_e2e.sh`：建临时 `BLOGFEEDS_DATA_DIR` → 迁移 + 导入 fixtures → `npm run build` →
 `feed.py serve --port 8129` → `npx playwright test` → 收截图 → 关进程。
 
-18 项（与需求 §54 一一对应）：Dashboard / 真实统计 / 查询文章 / 打开 Reader / 切换版本 /
-打开 Evidence / 触发采集任务 / 看真实进度 / 刷新后任务仍在 / 取消 / 重试 / 打开 Brief /
-点 claim 证据 / 导出 Markdown / 导出 JSON / 暗色 / 折叠侧栏 / 全屏阅读 / 390px 基本操作。
+18 项（与需求 §54 的 **18 个编号**逐条对应；**取消与重试是同一项**，不要拆成两项变成 19）：
+
+1. 打开 Dashboard；2. 验证真实测试库统计；3. 查询文章；4. 打开 Article Reader；
+5. 切换 ArticleVersion；6. 打开 Evidence Inspector；7. 触发采集任务；8. 查看真实任务进度；
+9. 刷新页面并验证任务恢复展示；10. 取消**与**重试任务；11. 打开 Daily Brief；12. 点击 Claim 证据；
+13. 导出 Markdown；14. 导出 JSON；15. 切换 Dark Mode；16. 折叠侧边栏；17. 进入全屏阅读；
+18. 在移动端尺寸（390px）完成基本操作。
 
 - [ ] **Step 2: 断言"无控制台错误、无失败请求"**
 

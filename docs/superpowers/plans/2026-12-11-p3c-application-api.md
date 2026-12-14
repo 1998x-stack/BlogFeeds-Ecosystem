@@ -15,7 +15,10 @@
 - 默认 `WEB_HOST=127.0.0.1`；绑定非 loopback 必须 `WEB_ALLOW_REMOTE=1` **且**配置 `WEB_TOKEN`，否则拒绝启动。
 - 变更类请求（POST/PATCH/DELETE）必须通过 Origin 同源校验 + `X-Requested-With: blogfeeds`。
 - `GET /api/v1/system/config` 不得返回任何 secret，只返回 `api_key_configured: bool`。
-- `POST /api/v1/jobs` 只接受白名单 `job_type`，禁止任意 handler 名/任意函数。
+- `POST /api/v1/jobs` 只接受白名单 `job_type`，禁止任意 handler 名/任意函数；白名单常量为
+  `blogfeeds.application.jobs_service.JOB_TYPES`（P2-C Task 3，9 个含 `TEST_SOURCE`）。
+- 任务进度**只能**由持有租约的 worker 写（P2-C 契约：`state='RUNNING'` 且 `lease_token` 匹配）；
+  API 与 UI 只读 `jobs.progress_json`，**不得**自己推一个递增进度。
 - 耗时操作返回 `202 Accepted` + `job_id`。
 - 错误统一 `{"error_code": str, "message": str, "request_id": str}`；不得回显堆栈或路径。
 - `/api/*` 未命中返回 JSON 404，**不得**被 SPA fallback 变成 HTML 200。
@@ -117,10 +120,19 @@ uv add "fastapi>=0.115" "uvicorn[standard]>=0.30" && uv lock
   `/api/v1/articles/{article_id}/versions`、`/api/v1/articles/{article_id}/analysis`、
   `/api/v1/search`、`/api/v1/sources`、`/api/v1/sources/{source_id}`、
   `/api/v1/sources/{source_id}/health`、`/api/v1/briefings`、`/api/v1/briefings/{briefing_id}`、
-  `/api/v1/briefings/{briefing_id}/revisions`、`/api/v1/evidence/{evidence_id}`。
+  `/api/v1/briefings/{briefing_id}/revisions`、`/api/v1/evidence/{evidence_id}`、
+  `/api/v1/crawl-runs`、`/api/v1/crawl-runs/{run_id}`（`crawl_runs` + `fetch_attempts` 自 P1 就在库里，
+  只是没暴露；读它们不需要新业务逻辑）、
+  `/api/v1/system/status`（DB 大小、各表计数、队列各状态数量、最后一次 crawl run）、
+  `/api/v1/system/usage`（`llm_budget_usage` 的日/累计用量；未配置或未跑过 → `null`，**不写 0**）。
+  **不实现 `POST /api/v1/crawl-runs`**：等价能力是 `POST /api/v1/jobs {job_type: FETCH_FEEDS}`，
+  两套入口会变成两条状态机（需求 §34 要求耗时操作 202 + job_id，job 已经满足）。此取舍写在
+  spec §3.3 的权威清单里，不在两处各说一套。
 - 分页契约：`limit` 默认 20，`1..100`；`offset >= 0`；响应含
   `{"items": [...], "total": int, "limit": int, "offset": int}`。
 - 时间：响应一律 ISO-8601 带时区；`published_at` 可为 `null`。
+- `/api/v1/search` 的每个 item 必须带 `snippet` 与 **`highlights: list[str]`**（直接透传 P2-C
+  `SearchHit.highlights`）；**不**在服务端拼 `<mark>` HTML（前端渲染，避免 XSS 面）。
 
 - [ ] **Step 1: 写失败测试**
 
@@ -147,6 +159,7 @@ def test_dashboard_numbers_come_from_database(tmp_app_with_data, repo) -> None:
 def test_search_returns_highlights_and_total(tmp_app_with_data) -> None:
     body = TestClient(tmp_app_with_data).get("/api/v1/search?q=SQLite").json()
     assert body["total"] >= 1 and body["items"][0]["snippet"]
+    assert isinstance(body["items"][0]["highlights"], list)   # 透传 P2-C SearchHit.highlights
 
 
 def test_missing_article_returns_structured_404(tmp_app_with_data) -> None:
@@ -175,9 +188,16 @@ def test_missing_article_returns_structured_404(tmp_app_with_data) -> None:
   `POST /api/v1/jobs`（body `{"job_type": str, "payload": object, "idempotency_key": str | None}`）
   → `202` + `{"job_id", "state"}`；`GET /api/v1/jobs`；`GET /api/v1/jobs/{job_id}`；
   `POST /api/v1/jobs/{job_id}/cancel`；`POST /api/v1/jobs/{job_id}/retry`；
-  `POST /api/v1/sources/{source_id}/test`（入队 `TEST_SOURCE`，同样是白名单类型）。
-- 白名单：`FETCH_FEEDS EXTRACT_ARTICLE INDEX_ARTICLE TRIAGE_ARTICLE ANALYZE_ARTICLE
-  SYNTHESIZE_BRIEF VERIFY_EVIDENCE EXPORT_BRIEF TEST_SOURCE`。其他 → `400 unknown_job_type`。
+  `PATCH /api/v1/sources/{source_id}`（只改 `enabled`/`name`，同步写 `config/sources.yaml` 与 DB）；
+  `POST /api/v1/sources/{source_id}/test`（入队 `TEST_SOURCE`，202 + `job_id`）；
+  `POST /api/v1/system/llm/test`（同步调 P3-A provider 的最小 chat 请求；未配置 → `503 llm_not_configured`；
+  不落库、不建 job——它只需即时反馈，引入新 job 类型会让白名单与 P2-C 分叉）。
+- 白名单**就是** P2-C 的常量，不在 API 层重抄一份：
+  ```python
+  from blogfeeds.application.jobs_service import JOB_TYPES   # 9 个，含 TEST_SOURCE
+  if job_type not in JOB_TYPES: raise UnknownJobType(job_type)   # → 400 unknown_job_type
+  ```
+  其他 → `400 unknown_job_type`。白名单与 handler 必须同步：`TEST_SOURCE` 的 handler 在 P2-C Task 3 注册。
 
 - [ ] **Step 1: 写失败测试**
 
@@ -200,10 +220,19 @@ def test_cancel_and_retry_roundtrip(tmp_app, queue) -> None:
 
 
 def test_progress_total_may_be_null(tmp_app, queue) -> None:
-    job_id = queue.enqueue("FETCH_FEEDS", {})
-    queue.set_progress(job_id, "t", {"stage": "fetching", "completed": 3, "total": None})
-    body = TestClient(tmp_app).get(f"/api/v1/jobs/{job_id}").json()
+    """进度只能由**持有租约的 worker** 写：先 claim 拿到真 token，再 set_progress。
+
+    P2-C 的契约：`set_progress` 的 WHERE 条件是 `state='RUNNING' AND lease_token=?`，
+    PENDING 任务上用占位 token 写一定返回 False。所以这里先领取。
+    """
+    queue.enqueue("FETCH_FEEDS", {})
+    claimed = queue.claim(owner="w")
+    assert claimed is not None
+    assert queue.set_progress(claimed.job_id, claimed.lease_token,
+                             {"stage": "fetching", "completed": 3, "total": None}) is True
+    body = TestClient(tmp_app).get(f"/api/v1/jobs/{claimed.job_id}").json()
     assert body["progress"]["total"] is None
+    assert body["state"] == "RUNNING"
 ```
 
 - [ ] **Step 2: 运行确认失败** → FAIL
@@ -245,10 +274,13 @@ def test_first_connection_gets_snapshot_then_heartbeat(tmp_app, queue) -> None:
 
 
 def test_reconnect_with_last_event_id_skips_old_events(tmp_app, queue) -> None:
-    job_id = queue.enqueue("FETCH_FEEDS", {})
-    queue.set_progress(job_id, "t", {"stage": "a", "completed": 1, "total": 2})
+    queue.enqueue("FETCH_FEEDS", {})
+    claimed = queue.claim(owner="w")
+    assert claimed is not None
+    queue.set_progress(claimed.job_id, claimed.lease_token,
+                       {"stage": "a", "completed": 1, "total": 2})
     seq = 1
-    with TestClient(tmp_app).stream("GET", f"/api/v1/jobs/{job_id}/events",
+    with TestClient(tmp_app).stream("GET", f"/api/v1/jobs/{claimed.job_id}/events",
                                     headers={"Last-Event-ID": str(seq)}) as r:
         lines = [l for l in r.iter_lines() if l.startswith("data:")]
     assert all(json.loads(l[6:])["progress"]["completed"] >= 1 for l in lines)
@@ -353,7 +385,9 @@ def test_openapi_has_required_paths(tmp_app) -> None:
     paths = set(TestClient(tmp_app).get("/openapi.json").json()["paths"])
     for p in ("/api/v1/dashboard", "/api/v1/articles", "/api/v1/search", "/api/v1/jobs",
               "/api/v1/jobs/{job_id}", "/api/v1/jobs/{job_id}/events",
-              "/api/v1/system/config", "/healthz", "/readyz"):
+              "/api/v1/crawl-runs", "/api/v1/crawl-runs/{run_id}",
+              "/api/v1/system/status", "/api/v1/system/usage", "/api/v1/system/config",
+              "/api/v1/system/llm/test", "/healthz", "/readyz"):
         assert p in paths, p
 ```
 
