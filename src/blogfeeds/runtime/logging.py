@@ -107,14 +107,14 @@ def configure(level: str = "INFO", fmt: str = "text", stream: Optional[Any] = No
     logger.addHandler(handler)
 
 
-# 日志名是稳定标识符，沿用移动前的名字；它们不随包结构变化，也不代表当前模块路径。
-# 因此 ``db`` / ``ingest`` / ``core`` / ``acquisition`` 等后缀虽与移动前的旧模块同名，
-# 也不是旧路径残留：别用 logger 名反推源码位置，也别为了"对齐目录"改名（改名会改变日志输出）。
+# 日志名是稳定标识符，可能恰好与当前模块同名；不要用日志名反推源码位置。
+# 它们沿用移动前的名字（改名会改变日志输出），所以 ``db`` / ``ingest`` / ``core`` / ``acquisition``
+# 这类后缀既不保证与今天的模块路径一致，也不因为一致就更可信：拿它当路径依据会读错源码。
 def get_logger(suffix: str = "") -> logging.Logger:
     """返回子 logger，名字恒为 ``LOGGER_NAME`` + ``"." + suffix``。
 
     例：``get_logger("cli")`` 得到 ``blogfeeds.cli``。
 
-    部分后缀是历史标识符（见上方注释），形如 ``blogfeeds.`` + 后缀，但不是模块路径。
+    后缀是日志标识符而不是模块路径（见上方注释），不要据此定位源码文件。
     """
     return logging.getLogger("%s.%s" % (LOGGER_NAME, suffix) if suffix else LOGGER_NAME)

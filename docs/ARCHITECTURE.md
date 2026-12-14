@@ -9,7 +9,7 @@
 ```text
 src/blogfeeds/
 ├── cli.py cli_fetch.py cli_sources.py   入口与参数/退出码协议层（薄）
-├── domain/        models errors config sources url_policy     契约：无 I/O、无项目内 import
+├── domain/        models errors config sources url_policy     契约：无 I/O、模块级无项目内 import（例外见 §2）
 ├── acquisition/   service async_http retry feedparse normalize
 │                  fetcher fetchers/* state registry          采集引擎
 ├── storage/       database repository raw_store sqlite_state
@@ -62,13 +62,28 @@ CLI (feed.py) ──► legacy_pipeline/core.py  编排：单 session、逐源�
 |----|-----------|----------|
 | 契约 | `domain/models`, `domain/errors` | 无（不含 I/O，不 import 项目内其他模块） |
 | 领域值 | `domain/config`, `domain/sources`, `domain/url_policy` | 契约 + 标准库 |
-| 基础设施 | `runtime/logging`, `storage/*` | 契约 |
+| 基础设施 | `runtime/logging`, `storage/*` | 契约 + `acquisition` 的数据载体（见下方例外 2） |
 | 采集 | `acquisition/*` | 契约 + 基础设施 |
 | 编排 | `application/*`, `legacy_pipeline/*` | 以上全部 |
 | 入口 | `cli*.py`, `feed.py`, `__main__.py` | 全部 |
 
-**依赖只能向下**。`domain/` 不 import 任何项目内其他模块，保证契约可被任何层引用；
-`__init__.py` 只做重导出，不放实现。
+**依赖只能向下**，`__init__.py` 只做重导出，不放实现。这个规则有**两处已记录在案的例外**，
+它们都是 P2-A 遗留的过渡态，不是可以照抄的先例：
+
+1. **`domain/sources.py::migrate_from_legacy` 在函数体内 import `acquisition.registry`**
+   （`sources.py:427-428`）。该函数把历史资产（`feeds.opml` + `{folder}/index.md`）翻译成
+   `FeedSource` 列表，而扫描 `index.md` / 解析 OPML 的唯一实现恰好住在
+   `acquisition/registry.py`。这里是**函数内 import**，所以 `domain` 的模块级导入图仍然是干净的，
+   只有调用这条历史迁移路径时才会建立 `domain → acquisition` 边。P2-B 把 legacy Markdown
+   路径退休后，这个函数连同该 import 一起删除；在此之前不要以它为依据在 `domain/` 里新增
+   模块级反向依赖。
+2. **`storage/sqlite_state.py` 与 `storage/repository.py` 反向 import `acquisition`**
+   （`sqlite_state.py:7` 取 `SourceState`，`repository.py:31` 取 `ArticleCandidate`）。
+   这两处是**已接受的倒置**：`SourceState` / `ArticleCandidate` 是采集侧的纯数据载体，SQLite
+   需要把它们落库/取出，而把它们挪到 `domain/` 只是搬文件、不改行为（这两个 dataclass 目前
+   仍随采集语义演进）。P2-B 会把它们提升为 `domain/` 的持久化无关契约，届时
+   `storage → acquisition` 边自然消失；在那之前，`storage` 依赖 `acquisition` 的**仅限这两个
+   数据类**，不得引入 `service`/`fetcher` 等功能模块。
 
 ## 3. 关键设计决策
 
@@ -169,6 +184,9 @@ class MyFetcher(BaseFetcher):
    `legacy/` 是只读历史资产（完整性由 `legacy/MANIFEST.json` + `tests/test_legacy_assets.py`
    的 sha256 守住），没有任何步骤会写入它。
 3. 校验：`python3 feed.py sources validate --json`。
+4. 如果要加**新信源**（而不只是改现有条目），必须同步 `tests/test_registry_inventory.py` 里的
+   信源数（`EXPECTED_SOURCE_COUNT`）与指纹（`EXPECTED_SOURCES_DIGEST`）——只改数不改指纹会被
+   `test_source_digest_is_unchanged` 报出。
 
 ## 6. 与历史资产的关系
 

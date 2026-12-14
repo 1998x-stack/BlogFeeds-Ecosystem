@@ -532,10 +532,18 @@ def _write_json(path: Path, payload: dict[str, object]) -> None:
 
 
 def _write_csv(path: Path, records: list[FileRecord]) -> None:
-    """把逐文件记录写为 CSV（表头即 ``FileRecord`` 字段顺序）。"""
+    """把逐文件记录写为 CSV（表头即 ``FileRecord`` 字段顺序）。
+
+    ``lineterminator`` 显式固定为 ``\\n``：``csv`` 模块默认写 ``\\r\\n``，会让本脚本成为
+    仓库里唯一的 CRLF 生产者，与全仓 LF 约定（及其行尾校验）冲突。
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=[field.name for field in fields(FileRecord)])
+        writer = csv.DictWriter(
+            handle,
+            fieldnames=[field.name for field in fields(FileRecord)],
+            lineterminator="\n",
+        )
         writer.writeheader()
         writer.writerows(asdict(record) for record in records)
 

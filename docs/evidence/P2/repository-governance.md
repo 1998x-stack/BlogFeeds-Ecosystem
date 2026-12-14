@@ -195,7 +195,8 @@ for pkg in aiohttp feedparser yaml; do
 done
 ```
 
-实际输出：
+实际输出（**顺序不敏感**：`grep -rln` 按文件系统遍历顺序列出同一行内的多个文件，
+文件集合相同即一致，不要逐字节比对）：
 
 ```
 aiohttp      src/blogfeeds/acquisition/fetchers/direct.py src/blogfeeds/acquisition/async_http.py src/blogfeeds/legacy_pipeline/core.py
@@ -206,7 +207,7 @@ yaml         src/blogfeeds/acquisition/service.py src/blogfeeds/domain/sources.p
 `pyproject.toml` 里有**两个都叫 `dev` 的块**，两边的依赖都逐条查了：
 
 - `[project.optional-dependencies].dev`：`pytest>=8.0`、`pytest-cov>=5.0`、`ruff>=0.6`、`mypy>=1.10`
-  （安装入口：`uv sync --extra dev`，`scripts/setup.sh` 就是这么装的）
+  （安装入口：`uv sync --locked --extra dev`，与 `scripts/setup.sh` 完全一致）
 - `[dependency-groups].dev`：`types-pyyaml>=6.0.12.20250915`
   （PEP 735 的默认 dev group，`uv sync` 会自动装）
 

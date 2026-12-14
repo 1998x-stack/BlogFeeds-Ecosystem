@@ -190,10 +190,7 @@ record "index.json 可复现（同日两次构建逐字节一致）" bash -c '
   assert_same /tmp/p0-index-1.json "$WORK/data/exports/index.json" "index.json 两次构建逐字节一致"
   assert_same /tmp/p0-combined-1.md "$WORK/data/exports/combined_raw_2026-06-19.md" "combined 两次构建逐字节一致"
   assert_same /tmp/p0-index-before.json "$WORK/data/exports/index.json" "与 legacy/ 中已提交版本一致（可复现）"
-  assert_same /tmp/p0-combined-before.md "$WORK/data/exports/combined_raw_2026-06-19.md" "combined 与 legacy/ 中已提交版本一致"
-  cp /tmp/p0-index-before.json legacy/index.json
-  cp /tmp/p0-combined-before.md legacy/combined_raw_2026-06-19.md
-  echo "legacy/ 中已提交版本已复原"'
+  assert_same /tmp/p0-combined-before.md "$WORK/data/exports/combined_raw_2026-06-19.md" "combined 与 legacy/ 中已提交版本一致"'
 
 record_note "## 9. 真实网络测试"
 record_note "> **NOT RUN**。Phase 0 的验收环境不保证 92 个真实站点可达（且 GFW/限流会造成不确定结果）。"

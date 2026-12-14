@@ -38,8 +38,9 @@
 Exit gate **G2**：治理前后对照、历史数据零丢失、迁移幂等、身份/版本正确、中英文 FTS 通过、
 Job 恢复、备份恢复、完整性。证据写入 `docs/evidence/P2/`。
 
-证据（P2-A 已产出部分）：`docs/evidence/P2/inventory-before.json`、
-`docs/evidence/P2/crawler-removal.json`。计划：`docs/superpowers/plans/`。
+证据（P2-A 已产出部分）：`docs/evidence/P2/repository-governance.md`（治理前后对照）、
+`docs/evidence/P2/inventory-before.json`、`docs/evidence/P2/crawler-removal.json`。
+计划：`docs/superpowers/plans/`。
 
 ## Phase 3 — LLM 情报流水线（未开始）
 
@@ -64,6 +65,8 @@ Exit gate **G3**：真实 iagent/standard 调用、证据可追溯、中文 Brie
 | 全文检索（FTS5） | 不存在（只有 SQLite 结构化查询） | P2-C |
 | Job Queue / 后台 worker | 不存在（`fetch` 是前台一次性进程） | P2-C |
 | 正文提取（Trafilatura） | 不存在（只存 Feed 摘要） | P2-B |
+| `rsshub` fetcher | 占位实现：`is_available()` 返回 `False`，链路里被跳过 | **无计划归属**（只保留占位，不承诺实现） |
+| `html_parse` fetcher | 占位实现：同上 | **无计划归属**（只保留占位，不承诺实现） |
 | 多用户 / 鉴权 / 移动端 | 明确不做 | — |
 
 规格：`docs/superpowers/specs/2026-12-11-p2-p3-design.md`；计划与强制顺序：

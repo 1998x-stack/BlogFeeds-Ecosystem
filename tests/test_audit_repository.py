@@ -9,7 +9,13 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 # ``scripts/`` 不是包，按文件名直接导入被审计脚本
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
-from audit_repository import build_report, find_generated_reports, scan  # noqa: E402
+from audit_repository import (  # noqa: E402
+    FileRecord,
+    _write_csv,
+    build_report,
+    find_generated_reports,
+    scan,
+)
 
 
 def test_scan_classifies_known_paths(tmp_path: Path) -> None:
@@ -74,3 +80,22 @@ def test_scan_detects_duplicates_and_empty_files(tmp_path: Path) -> None:
     assert [sorted(g) for g in report["duplicates"]] == [["a.py", "b.py"]]
     assert report["empty_files"] == ["empty.py"]
     assert report["excluded_generated"] == []  # 没有自生成报告时也给空列表
+
+
+def test_csv_report_uses_lf_line_endings(tmp_path: Path) -> None:
+    """CSV 报告必须与全仓 LF 约定一致（``csv`` 默认是 ``\\r\\n``）。"""
+    record = FileRecord(
+        path="a.py",
+        category="SOURCE",
+        size_bytes=6,
+        sha256="0" * 64,
+        status="ACTIVE",
+        references=0,
+        migration_target="",
+        recommended_action="keep",
+        reason="test",
+    )
+    out = tmp_path / "inv.csv"
+    _write_csv(out, [record])
+    assert b"\r" not in out.read_bytes()
+    assert out.read_text(encoding="utf-8").splitlines()[0].startswith("path,")

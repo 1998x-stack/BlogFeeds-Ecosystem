@@ -181,7 +181,11 @@ class Settings:
     # ── 派生属性 ───────────────────────────────────────────────
     @property
     def opml_path(self) -> Path:
-        return self.base_dir / "feeds.opml"
+        """历史 OPML 资产路径（P2-A 起在 ``legacy/feeds.opml``）。
+
+        解析规则见 :func:`legacy_asset_path`：迁移前布局与测试 fixture 仍在 ``base_dir`` 根。
+        """
+        return legacy_asset_path(self.base_dir, "feeds.opml")
 
     @property
     def exports_dir(self) -> Path:

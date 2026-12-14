@@ -519,7 +519,7 @@ def main(argv: Optional[Sequence[str]] = None, root: Optional[Path] = None) -> i
     repo_root = Path(root) if root is not None else REPO_ROOT
 
     try:
-        if arguments.report_crawlers:
+        if arguments.report_crawlers is not None:
             return _report_crawlers(repo_root, Path(arguments.report_crawlers))
         plan = build_plan(repo_root)
         return _dry_run(repo_root, plan) if arguments.dry_run else _write(repo_root, plan)
