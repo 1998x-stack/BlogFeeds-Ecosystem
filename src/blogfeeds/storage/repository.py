@@ -12,7 +12,10 @@
 
 **冲突而非静默取第一个（BF-ID-001）**：上述三段命中会先**全部**收集，再看它们是否指向同一
 篇文章。多个键指向**不同**文章时不覆盖、不合并、不删除，只留证据并跳过该条目
-（判定表见 :meth:`Repository._resolve_article` 的 docstring）。
+（判定表见 :meth:`Repository._resolve_article` 的 docstring）。证据有两层：当轮
+``IngestSummary.identity_conflicts``、``crawl_runs.failure_categories`` 与结构化日志是汇总；
+0002 迁移的 ``article_identity_conflicts`` 表是可逐条查询的持久记录（写库见
+:meth:`Repository._record_identity_conflict`）。
 
 版本规则（需求 10.3）
 --------------------
@@ -700,16 +703,36 @@ class Repository:
         conflict: IdentityConflict,
         summary: IngestSummary,
     ) -> None:
-        """记录一次身份冲突：内存计数 + ``crawl_runs.failure_categories`` + 结构化日志。
+        """记录一次身份冲突：内存计数 + 冲突表 + ``failure_categories`` + 结构化日志。
 
         落库键是 ``identity_conflict_<kind>``。**注意值不全是整数**：``failure_categories``
         里还会出现对象值（P2-B.0 的 ``abandoned`` 证据），读它的代码不得假设 ``int``。
-        冲突证据（全部候选 ``article_ids``）同时写进日志，便于事后取证；可查询的冲突表归
-        P2-B 的 0002 迁移（本阶段不新增迁移编号）。
+
+        0002 之前这里只有汇总计数与日志；现在同一条冲突还要写进
+        ``article_identity_conflicts``（逐条可查的持久证据），原本的计数/日志保持不变——
+        两处证据回答的问题不同：汇总回答"这一轮冲突几次"，表回答"哪几篇文章被哪组键
+        同时命中"。``article_ids`` 用 JSON 数组文本保存，顺序即判定时的升序。
         """
         kind = conflict.kind.value
         summary.identity_conflicts[kind] = summary.identity_conflicts.get(kind, 0) + 1
         _bump_run_category(conn, run_id, "identity_conflict_" + kind)
+        conn.execute(
+            """
+            INSERT INTO article_identity_conflicts(
+                run_id, source_id, kind, external_id, url, title, article_ids, detected_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                run_id,
+                conflict.source_id,
+                kind,
+                conflict.external_id,
+                conflict.url,
+                conflict.title,
+                json.dumps(list(conflict.article_ids)),
+                conflict.observed_at,
+            ),
+        )
         logger.warning(
             "ingest.identity_conflict",
             extra={

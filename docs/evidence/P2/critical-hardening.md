@@ -800,6 +800,13 @@ gate result: PASS
 | secret 扫描 | PASS | `gitleaks dir . --config .gitleaks.toml --redact --exit-code 1` | `no leaks found` |
 | CI | **NOT RUN** | `gh run view <id>`（未提供 Run ID） | 没有 Run ID 就不写"通过"。本阶段的 CI 等价物是 `tests/test_p2b0_gate.py` 的 10 条结构断言 + 全量 `pytest`，它们在 CI 的既有 `pytest` job 里执行 |
 
+> **后续变更（P2-B Task 3，2026-12-14）——闸门断言为什么变了**：本阶段（P2-B.0）断言
+> "未新增迁移编号"，当时目录确实只有 `0001_initial.sql`，这是对 P2-B.0 的如实记录，本条不改写。
+> 但 P2-B **合法拥有** `0002_article_content.sql`（正文/质量/提取审计、身份冲突表、legacy 账本），
+> 所以 P2-B Task 3 把 `scripts/verify_p2b0.sh` §4 与 `tests/test_p2b0_gate.py` 的期望集合改成
+> "`0001` + `0002`"，全新库 `applied_versions() == [1, 2]`。阶段分离仍然成立：P2-B.0 没有新增
+> 迁移、也没有改 `0001`（sha256 仍锁在 `c4665dbf…d7a5`）；新增的只有 P2-B 自己那份 0002。
+
 四个缺陷各自的 **RED（未修复代码上的 FAIL 输出）→ GREEN** 对照在本文件上半部分逐节给出：
 BF-DB-001 §RED/GREEN、G36+G38 §复现与 GREEN、BF-ID-001 §RED/GREEN、BF-RUN-001 §RED/GREEN。
 

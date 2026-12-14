@@ -180,11 +180,13 @@ record_note "## 3. P0 缺陷探针与变异验证"
 record_output "PRESENT=0  ABSENT=10" "P0 缺陷探针（10/10 ABSENT）" ./.venv/bin/python scripts/reproduce_p0.py
 record_output "变异验证通过：9 项" "P0 变异验证（9/9）" ./.venv/bin/python scripts/mutation_check.py
 
-record_note "## 4. 本阶段未新增迁移编号（自证）"
-record "迁移目录只有 0001_initial.sql" bash -c "
+record_note "## 4. 迁移编号 = 0001 + 0002（断言变更，故意为之）"
+record_note "> **为什么断言变了**：P2-B.0 阶段断言的是\"本阶段未新增迁移编号\"（目录只有 `0001_initial.sql`）。\n> P2-B Task 3 合法拥有 `0002_article_content.sql`（正文/质量/提取审计 + 冲突表 + legacy 账本），\n> 所以现在的正确断言是\"0001 + 0002\"。0001 的字节仍由下面的 sha256 锁住，阶段边界没有被放宽：\n> P2-B.0 依然没有改 0001，也没有在 P2-B.0 里新增任何迁移。"
+record "迁移目录为 0001_initial.sql + 0002_article_content.sql" bash -c "
   files=\$(cd '$MIGRATIONS' && ls [0-9][0-9][0-9][0-9]_*.sql)
   echo \"\$files\"
-  test \"\$files\" = '0001_initial.sql'
+  expected=\$(printf '0001_initial.sql\\n0002_article_content.sql')
+  test \"\$files\" = \"\$expected\"
 "
 record "0001_initial.sql 字节未改（sha256）" bash -c "
   actual=\$(shasum -a 256 '$MIGRATIONS/0001_initial.sql' | cut -d' ' -f1)
@@ -192,7 +194,7 @@ record "0001_initial.sql 字节未改（sha256）" bash -c "
   echo \"expected = $BASELINE_SHA256\"
   test \"\$actual\" = '$BASELINE_SHA256'
 "
-record "全新库 applied_versions()==[1] 且 schema_migrations 只有 version/applied_at/checksum 三列" bash -c '
+record "全新库 applied_versions()==[1, 2] 且 schema_migrations 只有 version/applied_at/checksum 三列" bash -c '
   ./.venv/bin/python - <<"PY"
 import tempfile
 from pathlib import Path
@@ -205,9 +207,9 @@ print("applied_versions() ->", db.applied_versions())
 columns = [row[1] for row in db.conn.execute("PRAGMA table_info(schema_migrations)")]
 print("schema_migrations ->", columns)
 print("verify_applied_migrations() ->", db.verify_applied_migrations())
-assert db.applied_versions() == [1], db.applied_versions()
+assert db.applied_versions() == [1, 2], db.applied_versions()
 assert columns == ["version", "applied_at", "checksum"], columns
-assert db.verify_applied_migrations() == [1]
+assert db.verify_applied_migrations() == [1, 2]
 db.close()
 PY
 '

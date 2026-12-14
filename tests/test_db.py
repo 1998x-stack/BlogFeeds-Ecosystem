@@ -61,7 +61,7 @@ def candidate(**kwargs) -> ArticleCandidate:
 
 def test_migration_from_empty(tmp_path: Path) -> None:
     db = Database(tmp_path / "bf.db")
-    assert db.migrate() == [1]
+    assert db.migrate() == [1, 2]
     assert db.migrate() == []  # 幂等
     assert db.integrity_check() == "ok"
     assert db.foreign_key_check() == []
