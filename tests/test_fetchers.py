@@ -16,6 +16,7 @@ import pytest
 
 from blogfeeds.acquisition.fetcher import BaseFetcher, build_chain, list_fetchers
 from blogfeeds.acquisition.fetchers.direct import DirectFetcher
+from blogfeeds.domain.url_policy import UrlPolicy
 from blogfeeds.legacy_pipeline import core
 from conftest import FixtureServer, make_settings
 
@@ -65,7 +66,7 @@ def test_unavailable_fetchers_are_skipped_not_failing(mini_repo: Path) -> None:
 
 
 def test_exactly_one_session_per_run_and_it_is_closed(
-    mini_repo: Path, monkeypatch: pytest.MonkeyPatch
+    mini_repo: Path, monkeypatch: pytest.MonkeyPatch, local_url_policy: UrlPolicy
 ) -> None:
     """D2：一次运行只允许创建一个 ClientSession，且必须被关闭。"""
     created: List[aiohttp.ClientSession] = []
@@ -78,15 +79,24 @@ def test_exactly_one_session_per_run_and_it_is_closed(
 
     monkeypatch.setattr(aiohttp, "ClientSession", _tracking_factory)
     settings = make_settings(mini_repo)
-    report = asyncio.run(core.run_async(settings, fetcher_chain=["direct"], run_date="2026-06-19"))
+    # 放行 fixture 主机：否则所有源在策略阶段就被拒，session 计数变成空转的 1
+    report = asyncio.run(
+        core.run_async(
+            settings,
+            fetcher_chain=["direct"],
+            run_date="2026-06-19",
+            url_policy=local_url_policy,
+        )
+    )
 
+    assert len(report.succeeded) == 2
     assert report.total == 2
     assert len(created) == 1, "一次运行创建了 %d 个 session" % len(created)
     assert created[0].closed is True, "session 未被关闭（资源泄漏）"
 
 
 def test_direct_fetch_succeeds_against_local_server(
-    mini_repo: Path, feed_server: FixtureServer
+    mini_repo: Path, feed_server: FixtureServer, local_url_policy: UrlPolicy
 ) -> None:
     """D1+D2 组合：direct 抓取必须真的能跑通（历史实现根本不可达）。"""
     settings = make_settings(mini_repo)
@@ -94,6 +104,7 @@ def test_direct_fetch_succeeds_against_local_server(
     async def _fetch() -> Any:
         async with aiohttp.ClientSession() as session:
             fetcher = DirectFetcher(settings=settings, session=session)
+            fetcher.attach_target_security(url_policy=local_url_policy)
             return await fetcher.fetch(feed_server.url("valid.xml"))
 
     result = asyncio.run(_fetch())
@@ -102,12 +113,15 @@ def test_direct_fetch_succeeds_against_local_server(
     assert "Entry One" in (result.content or "")
 
 
-def test_direct_fetch_reports_http_error(mini_repo: Path, feed_server: FixtureServer) -> None:
+def test_direct_fetch_reports_http_error(
+    mini_repo: Path, feed_server: FixtureServer, local_url_policy: UrlPolicy
+) -> None:
     settings = make_settings(mini_repo)
 
     async def _fetch() -> Any:
         async with aiohttp.ClientSession() as session:
             fetcher = DirectFetcher(settings=settings, session=session)
+            fetcher.attach_target_security(url_policy=local_url_policy)
             return await fetcher.fetch(feed_server.url("missing.xml"))
 
     result = asyncio.run(_fetch())
@@ -117,9 +131,18 @@ def test_direct_fetch_reports_http_error(mini_repo: Path, feed_server: FixtureSe
     assert "http_status=404" in result.detail
 
 
-def test_all_sources_are_attempted_in_stable_order(mini_repo: Path) -> None:
+def test_all_sources_are_attempted_in_stable_order(
+    mini_repo: Path, local_url_policy: UrlPolicy
+) -> None:
     settings = make_settings(mini_repo)
-    report = asyncio.run(core.run_async(settings, fetcher_chain=["direct"], run_date="2026-06-19"))
+    report = asyncio.run(
+        core.run_async(
+            settings,
+            fetcher_chain=["direct"],
+            run_date="2026-06-19",
+            url_policy=local_url_policy,
+        )
+    )
     folders = [outcome.folder for outcome in report.outcomes]
     assert folders == sorted(folders)
 

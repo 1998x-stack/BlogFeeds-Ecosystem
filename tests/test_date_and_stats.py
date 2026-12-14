@@ -12,28 +12,34 @@ import json
 from pathlib import Path
 
 from blogfeeds.domain.config import Settings
+from blogfeeds.domain.url_policy import UrlPolicy
 from blogfeeds.legacy_pipeline import combined, core, index, storage
 from conftest import exports_dir, make_settings, write_source
 
 
-def _run(settings: Settings, run_date: str) -> object:
-    return asyncio.run(core.run_async(settings, fetcher_chain=["direct"], run_date=run_date))
+def _run(settings: Settings, run_date: str, url_policy: UrlPolicy) -> object:
+    """跑一轮 legacy 抓取；策略由调用方显式给出（默认策略会拒绝本地 fixture 主机）。"""
+    return asyncio.run(
+        core.run_async(settings, fetcher_chain=["direct"], run_date=run_date, url_policy=url_policy)
+    )
 
 
-def test_summary_file_uses_requested_date(mini_repo: Path) -> None:
+def test_summary_file_uses_requested_date(mini_repo: Path, local_url_policy: UrlPolicy) -> None:
     """D3：--date 必须贯穿到 summary 文件名，而不是"导入时刻的今天"。"""
     settings = make_settings(mini_repo)
-    _run(settings, "2026-01-01")
+    _run(settings, "2026-01-01", local_url_policy)
     daily = exports_dir(mini_repo) / "fixture-a.com" / "Daily"
     assert (daily / "summary_2026-01-01.md").is_file()
     names = sorted(p.name for p in daily.iterdir())
     assert names == ["summary_2026-01-01.md"], "产生了非请求日期的 summary: %s" % names
 
 
-def test_combined_uses_requested_date_and_is_not_empty(mini_repo: Path) -> None:
+def test_combined_uses_requested_date_and_is_not_empty(
+    mini_repo: Path, local_url_policy: UrlPolicy
+) -> None:
     """D3 的下游影响：combined_raw 与 summary 必须同一天，且内容非空。"""
     settings = make_settings(mini_repo)
-    _run(settings, "2026-01-01")
+    _run(settings, "2026-01-01", local_url_policy)
     combined_path = exports_dir(mini_repo) / "combined_raw_2026-01-01.md"
     assert combined_path.is_file()
     body = combined_path.read_text(encoding="utf-8")

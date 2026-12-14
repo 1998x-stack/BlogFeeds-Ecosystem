@@ -193,6 +193,7 @@ _SUBPACKAGE_MODULES = {
     "config": "domain.config",
     "fetcher": "acquisition.fetcher",
     "core": "legacy_pipeline.core",
+    "url_policy": "domain.url_policy",
 }
 
 
@@ -318,13 +319,14 @@ class Workspace:
     def __exit__(self, *exc: object) -> None:
         shutil.rmtree(self.dir, ignore_errors=True)
 
-    def run(self, args, timeout=180):
+    def run(self, args, timeout=180, env=None):
         return subprocess.run(
             [sys.executable, "feed.py", *list(args)],
             cwd=self.dir,
             capture_output=True,
             text=True,
             timeout=timeout,
+            env={**os.environ, **(env or {})},
         )
 
     def run_stub(self, date, chain="probe_stub", timeout=180):
@@ -420,7 +422,12 @@ def probe_d2_session_lifecycle(root, report, verbose):
     with LocalFeedServer() as server:
         ws = Workspace(root, server, {"fixture-a.com": "valid.xml"})
         with ws:
-            proc = ws.run(["--date", "2026-01-01", "--chain", "direct"])
+            # 目标侧安全策略默认拒绝回环地址；探针的 fixture server 在本机，
+            # 所以显式走 CLI 的测试双重闸门（--allow-private-networks + BLOG_FEEDS_ENV=test）
+            proc = ws.run(
+                ["--date", "2026-01-01", "--chain", "direct", "--allow-private-networks"],
+                env={"BLOG_FEEDS_ENV": "test"},
+            )
             text = proc.stdout + proc.stderr
             unclosed = "Unclosed client session" in text
             saved = any(f.startswith("summary_") for f in ws.summary_files("fixture-a.com"))
@@ -536,8 +543,12 @@ def probe_d6_http_error(root, report, verbose):
                 "sys.path.insert(0, '.'); sys.path.insert(0, 'src')\n"
                 f"from {_module_path(pkg, 'config')} import Settings\n"
                 f"from {_module_path(pkg, 'fetcher')} import get_fetcher\n"
+                f"from {_module_path(pkg, 'url_policy')} import UrlPolicy\n"
                 "cls = get_fetcher('proxy_curl')\n"
                 "fetcher = cls(settings=Settings.from_env(), session=None)\n"
+                # 默认策略拒绝回环地址；探针的 fixture server 在本机，按测试路径显式放行
+                "fetcher.attach_target_security(url_policy="
+                "UrlPolicy(allowed_hosts=['127.0.0.1']))\n"
                 "res = asyncio.run(fetcher.fetch(__URL__))\n"
                 "ok = getattr(res, 'success', None)\n"
                 "status = getattr(res, 'status', 'n/a')\n"

@@ -2,14 +2,23 @@
 
 核心保证
 --------
-1. **单例 session**：一个 :class:`AsyncHttpClient` 拥有**恰好一个** ``aiohttp.ClientSession``，
-   由 ``async with`` 创建并保证关闭；禁止每个请求新建 session 或新事件循环。
-2. **逐跳重定向校验**：禁用 aiohttp 自动重定向，手动 follow，**每一跳都重新执行
-   URL 策略**（含 DNS 解析后的私有地址检查），防止重定向到内网/元数据服务。
-3. **响应体大小上限**：流式读取并在超限时立即中止，区分压缩前后（aiohttp 已解压，
+1. **连接钉在已校验地址上**（G36）：每一跳先用 :meth:`UrlPolicy.resolve_and_validate`
+   拿到"允许拨号的全部地址"，再把它 :meth:`PinnedResolver.pin` 进客户端的钉住表；
+   连接器的 resolver 就是那张表（``use_dns_cache=False``，每次连接都重新取），
+   因此"校验的地址"与"实际连的地址"不会脱钩（DNS rebinding）。
+   钉住表是 **session 级**配置（resolver 属于 connector，connector 属于 session），
+   所以同一个 session 可以跨跳/跨请求复用，一次运行仍然只创建一个 session。
+2. **逐跳重定向校验**：禁用 aiohttp 自动重定向，手动 follow，**每一跳都重新解析 + 重新校验**
+   （含 DNS 解析后的私有地址检查），并**重新钉住**到当跳的新地址集合。
+3. **TLS 始终校验**：只换"解析"这一步，SNI 与证书主机名校验仍然针对**主机名**
+   （见 :func:`default_ssl_context`）；任何情况下不出现 ``ssl=False``。
+4. **响应体大小上限**：流式读取并在超限时立即中止，区分压缩前后（aiohttp 已解压，
    因此这里限制的是**解压后**字节数）。
-4. **错误分类**：把 aiohttp 的各类异常映射为 :class:`FetchStatus`，不吞异常。
-5. **条件请求**：支持 ``If-None-Match`` / ``If-Modified-Since``，304 作为成功返回。
+5. **错误分类**：把 aiohttp 的各类异常映射为 :class:`FetchStatus`，不吞异常。
+6. **条件请求**：支持 ``If-None-Match`` / ``If-Modified-Since``，304 作为成功返回。
+7. **入库路径 DIRECT only**（G38）：``settings.http_proxy`` 非空即抛
+   :class:`ProxyNotSupportedError`，绝不静默直连，也不把代理转发给 aiohttp（远端代理自己
+   解析目标，会把上面的地址钉住整个作废）。
 
 边界条件
 --------
@@ -17,11 +26,21 @@
 * 重定向缺少 ``Location`` 头 -> ``http_error``。
 * 只允许 http/https 跳转（策略层保证）。
 * ``allow_private_networks`` 仅由测试显式开启。
+
+关于注入 ``session``
+--------------------
+``AsyncHttpClient(..., session=..., pinned_resolver=...)`` 用于"一次运行只允许一个
+session"的调用方（legacy Markdown 链由 ``legacy_pipeline/core.py`` 建 session 并传给
+fetcher）。钉住是否生效取决于**外部 session 的 connector**：它必须由
+:func:`build_pinned_connector` 用**同一个** ``pinned_resolver`` 实例构造，否则
+``pin()`` 写进的那张表不对应任何连接器，钉住就是空转（抓取仍然逐跳校验+不自动跟随，
+只是退回"校验后再按名字连接"）。生产构造点（``acquisition/service.py``）不传 session。
 """
 
 from __future__ import annotations
 
 import asyncio
+import ssl
 import time
 from dataclasses import dataclass, field
 from typing import Dict, List, Mapping, Optional, Tuple
@@ -29,9 +48,11 @@ from typing import Dict, List, Mapping, Optional, Tuple
 import aiohttp
 
 from ..domain.config import Settings
+from ..domain.errors import ProxyNotSupportedError
 from ..domain.models import FetchStatus
 from ..domain.url_policy import UrlPolicy, UrlPolicyError, UrlTarget
 from ..runtime.logging import get_logger
+from .pinned_resolver import PinnedResolver
 
 logger = get_logger("http")
 
@@ -40,6 +61,67 @@ _REDIRECT_CODES = frozenset({301, 302, 303, 307, 308})
 
 #: 读取响应的分块大小
 _CHUNK = 64 * 1024
+
+
+def default_ssl_context() -> ssl.SSLContext:
+    """默认 TLS 上下文：**保持**系统 CA 校验与主机名校验。
+
+    地址被钉在 IP 上，但 aiohttp 仍用请求的**主机名**发 SNI、用主机名校验证书
+    （resolver 只负责"主机名 -> 地址"）。因此连接 IP 不需要也不允许关校验：
+    ``ssl=False`` 或 ``CERT_NONE`` 会把本次修复换成另一种洞。
+    """
+    context = ssl.create_default_context()
+    context.check_hostname = True
+    context.verify_mode = ssl.CERT_REQUIRED
+    return context
+
+
+def build_pinned_connector(
+    resolver: PinnedResolver,
+    ssl_context: Optional[ssl.SSLContext] = None,
+) -> aiohttp.TCPConnector:
+    """构造"只认钉住表里地址"的连接器（session 级配置）。
+
+    三个非默认项各有理由：
+
+    * ``resolver``: 连接器的唯一解析入口，未登记的 host 直接失败（不回退系统解析）；
+    * ``use_dns_cache=False``: aiohttp 默认按 ``(host, port)`` 缓存解析结果，缓存会让
+      "每跳重新钉住"失效（第二次请求仍用第一次的地址）；
+    * ``force_close=True``: 不复用连接——复用的连接是按**上一次**校验的地址建立的。
+
+    Args:
+        resolver: 钉住表（通常是整轮运行共享的同一个实例，每跳由 :meth:`PinnedResolver.pin` 更新）。
+        ssl_context: TLS 上下文（默认 :func:`default_ssl_context`，即完整校验）。
+    """
+    return aiohttp.TCPConnector(
+        resolver=resolver,
+        ssl=ssl_context if ssl_context is not None else default_ssl_context(),
+        force_close=True,
+        use_dns_cache=False,
+        limit=0,
+    )
+
+
+def build_pinned_session(
+    settings: Settings,
+    resolver: PinnedResolver,
+    timeout_seconds: Optional[float] = None,
+) -> aiohttp.ClientSession:
+    """用钉住连接器建一个 session（供"自己管理 session 生命周期"的调用方用）。
+
+    Args:
+        settings: 全局配置（UA、超时）。
+        resolver: 钉住表；必须与后续 :class:`AsyncHttpClient` 拿到的是**同一个**实例。
+        timeout_seconds: 覆盖 ``settings.http_timeout``。
+    """
+    timeout = timeout_seconds if timeout_seconds is not None else settings.http_timeout
+    return aiohttp.ClientSession(
+        connector=build_pinned_connector(resolver),
+        timeout=aiohttp.ClientTimeout(total=timeout, connect=timeout),
+        headers={"User-Agent": settings.user_agent},
+        trust_env=False,  # 不隐式读取环境代理（G38：代理显式不支持）
+        cookie_jar=aiohttp.DummyCookieJar(),  # 不跨请求保存 cookie
+    )
 
 
 @dataclass(frozen=True)
@@ -88,13 +170,17 @@ def _parse_retry_after(value: Optional[str]) -> Optional[float]:
 
 
 class AsyncHttpClient:
-    """拥有单一 aiohttp session 的异步 HTTP 客户端。
+    """只用**一个** aiohttp session 的异步 HTTP 客户端。
 
     Args:
         settings: 全局配置（超时、UA）。
         policy: URL 安全策略（逐跳校验）。
         max_bytes: 单响应体上限（解压后字节数）。
         max_redirects: 最大重定向跳数。
+        session: 外部 session（仅"一次运行一个 session"的调用方）；见模块级说明。
+        timeout_seconds: 覆盖 ``settings.http_timeout``。
+        pinned_resolver: 与外部 session 的连接器同源的钉住表；
+            不传则自建一个（只有自有 session 时才会被连接器使用）。
 
     Example:
         >>> async def demo():                      # doctest: +SKIP
@@ -110,6 +196,7 @@ class AsyncHttpClient:
         max_redirects: int = 5,
         session: Optional[aiohttp.ClientSession] = None,
         timeout_seconds: Optional[float] = None,
+        pinned_resolver: Optional[PinnedResolver] = None,
     ) -> None:
         self.settings = settings
         self.policy = policy
@@ -118,35 +205,55 @@ class AsyncHttpClient:
         self.timeout_seconds = (
             timeout_seconds if timeout_seconds is not None else settings.http_timeout
         )
+        #: 钉住表：可跨跳/跨请求更新，所以钉住不需要重塑 session
+        self.pinned_resolver = pinned_resolver if pinned_resolver is not None else PinnedResolver()
+        #: 外部 session（生产路径为 ``None``：自己建一个，并在 ``aclose`` 里关）
         self._session = session
-        self._owns_session = session is None
+        self._owns_session = False
 
     async def __aenter__(self) -> AsyncHttpClient:
+        self._ensure_direct_only()
         if self._session is None:
-            timeout = aiohttp.ClientTimeout(
-                total=self.timeout_seconds, connect=self.timeout_seconds
+            self._session = build_pinned_session(
+                self.settings, self.pinned_resolver, self.timeout_seconds
             )
-            self._session = aiohttp.ClientSession(
-                timeout=timeout,
-                headers={"User-Agent": self.settings.user_agent},
-                trust_env=False,  # 不隐式读取环境代理；代理必须显式配置
-                cookie_jar=aiohttp.DummyCookieJar(),  # 不跨请求保存 cookie
-            )
+            self._owns_session = True
         return self
 
     async def __aexit__(self, *exc_info: object) -> None:
         await self.aclose()
 
     async def aclose(self) -> None:
-        """关闭自有 session（多次调用安全）。"""
-        if self._session is not None and self._owns_session and not self._session.closed:
+        """关闭**自有** session（外部注入的由调用方负责）；多次调用安全。"""
+        if self._owns_session and self._session is not None and not self._session.closed:
             await self._session.close()
 
     @property
     def session(self) -> aiohttp.ClientSession:
+        """当前 session（必须在 ``async with`` 上下文中取）。
+
+        Raises:
+            RuntimeError: 尚未进入上下文，因而既没有注入 session 也没有自建。
+        """
         if self._session is None:  # pragma: no cover - 由 __aenter__ 保证
             raise RuntimeError("AsyncHttpClient 必须在 async with 上下文中使用")
         return self._session
+
+    def _ensure_direct_only(self) -> None:
+        """G38：入库路径 DIRECT only —— 配了代理就显式报错，而不是静默直连。
+
+        远端代理**自己**解析目标主机，``UrlPolicy`` 校验过的地址不再是实际连接的地址，
+        接上代理等于把 G36 的修复作废。因此这里既不吞掉配置，也不把它转发给 aiohttp。
+        """
+        proxy = self.settings.http_proxy
+        if not proxy:
+            return
+        raise ProxyNotSupportedError(
+            "入库路径不支持 HTTP 代理：BLOG_FEEDS_HTTP_PROXY=%s 会使 DNS 地址策略失效"
+            "（远端代理解析目标，校验过的地址不再是实际连接的地址）。"
+            "请清空该变量后直连；确需代理排障请改用 legacy 链路 "
+            "`--chain proxy_curl`（它无法钉住地址，只用于手工排障）。" % proxy
+        )
 
     async def get(  # noqa: PLR0911,PLR0912 - 传输层错误分类天然多分支
         self,
@@ -163,8 +270,11 @@ class AsyncHttpClient:
             last_modified: 条件请求的 ``If-Modified-Since``。
 
         Returns:
-            :class:`HttpResponse`。**永不抛异常**（除 ``asyncio.CancelledError``）。
+            :class:`HttpResponse`。**永不抛异常**（除 ``asyncio.CancelledError``，以及
+            ``http_proxy`` 非空时的 :class:`ProxyNotSupportedError`——那是配置错误，
+            必须在第一次请求前就让使用者知道）。
         """
+        self._ensure_direct_only()
         started = time.monotonic()
         headers: Dict[str, str] = {}
         if etag:
@@ -177,8 +287,9 @@ class AsyncHttpClient:
         try:
             while True:
                 try:
-                    # 必须用异步版：同步 DNS 会阻塞事件循环，且无法被整轮预算取消
-                    await self.policy.check_async(current)
+                    # 必须用异步版：同步 DNS 会阻塞事件循环，且无法被整轮预算取消。
+                    # 返回值是**契约**：连接只能落在它给出的地址里（G36）。
+                    resolved = await self.policy.resolve_and_validate(current)
                 except UrlPolicyError as exc:
                     return self._failure(
                         url,
@@ -199,6 +310,9 @@ class AsyncHttpClient:
                         str(exc),
                         hops,
                     )
+
+                # 把当跳的校验结果写进 session 级钉住表：连接器的下一次解析只能拿到它
+                self.pinned_resolver.pin(resolved.host, resolved.addresses)
 
                 async with self.session.get(
                     current, headers=headers, allow_redirects=False

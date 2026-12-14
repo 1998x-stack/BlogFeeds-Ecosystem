@@ -7,6 +7,8 @@
 * fetcher 只负责"取字节 + 报告传输层结论"，**不写盘、不解析业务语义**之外的判断。
 * fetcher 一律由 :func:`build_chain` 用统一签名 ``(settings, session)`` 构造，
   构造函数参数不允许自定义（避免再次出现"装配参数不匹配"）。
+* **目标侧安全策略也是抓取的一部分**：每个 fetcher 都持有 :class:`UrlPolicy`，
+  并且必须**在真正发请求之前**用它校验目标（legacy 路径不是 SSRF 旁路，见 gotchas G36）。
 """
 
 from __future__ import annotations
@@ -18,8 +20,10 @@ from typing import TYPE_CHECKING, Any, Dict, List, Mapping, Optional, Sequence, 
 from ..domain.config import Settings
 from ..domain.errors import CliUsageError
 from ..domain.models import FetchResult, FetchStatus
+from ..domain.url_policy import UrlPolicy
 from ..runtime.logging import get_logger
 from . import feedparse
+from .pinned_resolver import PinnedResolver
 
 logger = get_logger("fetcher")
 
@@ -139,9 +143,33 @@ class BaseFetcher(ABC):
 
     fetcher_name = "base"
 
-    def __init__(self, settings: Settings, session: Any = None) -> None:
+    def __init__(
+        self, settings: Settings, session: Any = None, url_policy: Optional[UrlPolicy] = None
+    ) -> None:
         self.settings = settings
         self.session = session
+        #: 目标侧安全策略；默认是**完整生产策略**（拒绝私有网段），测试须显式放行 fixture 主机
+        self.url_policy = url_policy if url_policy is not None else UrlPolicy()
+        #: 已校验地址的钉住表；由链装配点注入（与共享 session 的连接器同源）
+        self.pinned_resolver: Optional[PinnedResolver] = None
+
+    def attach_target_security(
+        self,
+        url_policy: Optional[UrlPolicy] = None,
+        pinned_resolver: Optional[PinnedResolver] = None,
+    ) -> None:
+        """由链装配点注入"目标侧安全策略"与它对应的钉住表。
+
+        两者必须**同源配对**：如果 session 的连接器是用某个 ``PinnedResolver`` 构造的，
+        而抓取时把地址钉进另一个实例，连接器只会看到"未登记的 host"——抓取全失败。
+        因此这里是一个入口，而不是两个独立的 setter。
+
+        为什么不放在构造函数里：``DirectFetcher.__init__`` 的签名文本被 D1 变异测试
+        （``scripts/mutation_check.py``）逐字锁定，不能新增参数。
+        """
+        if url_policy is not None:
+            self.url_policy = url_policy
+        self.pinned_resolver = pinned_resolver
 
     @classmethod
     def is_available(cls, settings: Settings) -> bool:
@@ -182,8 +210,17 @@ def build_chain(
     settings: Settings,
     session: Any = None,
     names: Optional[Sequence[str]] = None,
+    url_policy: Optional[UrlPolicy] = None,
+    pinned_resolver: Optional[PinnedResolver] = None,
 ) -> List[BaseFetcher]:
     """按名称实例化 fetcher 链。
+
+    Args:
+        settings: 强类型配置。
+        session: 整轮运行共享的 session（``direct`` 需要它存在，并且抓取时就用它）。
+        names: fetcher 名称序列；``None`` 表示全部已注册。
+        url_policy: 目标侧安全策略；``None`` 表示用各 fetcher 的默认策略（完整生产策略）。
+        pinned_resolver: ``session`` 的连接器所用的钉住表；与 ``url_policy`` 一起注入。
 
     Raises:
         CliUsageError: 名称未知或链路为空。
@@ -196,7 +233,10 @@ def build_chain(
         if not cls.is_available(settings):
             logger.debug("fetcher.unavailable", extra={"fetcher": name})
             continue
-        chain.append(cls(settings=settings, session=session))
+        instance = cls(settings=settings, session=session)
+        # 构造签名统一且被 D1 变异测试锁定，因此策略/钉住表在装配后注入
+        instance.attach_target_security(url_policy=url_policy, pinned_resolver=pinned_resolver)
+        chain.append(instance)
     return chain
 
 
