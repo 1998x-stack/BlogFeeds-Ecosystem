@@ -9,12 +9,12 @@ import asyncio
 from pathlib import Path
 
 from acq_server import AcqServer
-from blogfeeds.acquisition import AcquisitionPolicy
-from blogfeeds.config import Settings
-from blogfeeds.db import Database, RawObjectStore
-from blogfeeds.ingest import IngestionRunner
-from blogfeeds.sources import FeedSource, SourceRegistry
-from blogfeeds.url_policy import UrlPolicy
+from blogfeeds.acquisition.service import AcquisitionPolicy
+from blogfeeds.application.fetch_service import IngestionRunner
+from blogfeeds.domain.config import Settings
+from blogfeeds.domain.sources import FeedSource, SourceRegistry
+from blogfeeds.domain.url_policy import UrlPolicy
+from blogfeeds.storage import Database, RawObjectStore
 
 
 def build(tmp_path: Path, server: AcqServer, paths, **kwargs) -> IngestionRunner:

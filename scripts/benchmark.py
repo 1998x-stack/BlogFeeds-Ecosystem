@@ -40,14 +40,14 @@ sys.path.insert(0, str(REPO_ROOT / "src"))
 sys.path.insert(0, str(REPO_ROOT / "tests"))
 
 from acq_server import AcqServer  # noqa: E402
-from blogfeeds.acquisition import AcquisitionPolicy, AcquisitionService  # noqa: E402
-from blogfeeds.config import Settings  # noqa: E402
-from blogfeeds.db.database import Database  # noqa: E402
-from blogfeeds.db.raw_store import RawObjectStore  # noqa: E402
-from blogfeeds.ingest import IngestionRunner  # noqa: E402
-from blogfeeds.sources import FeedSource, SourceRegistry  # noqa: E402
-from blogfeeds.state import InMemoryStateStore  # noqa: E402
-from blogfeeds.url_policy import UrlPolicy  # noqa: E402
+from blogfeeds.acquisition.service import AcquisitionPolicy, AcquisitionService  # noqa: E402
+from blogfeeds.acquisition.state import InMemoryStateStore  # noqa: E402
+from blogfeeds.application.fetch_service import IngestionRunner  # noqa: E402
+from blogfeeds.domain.config import Settings  # noqa: E402
+from blogfeeds.domain.sources import FeedSource, SourceRegistry  # noqa: E402
+from blogfeeds.domain.url_policy import UrlPolicy  # noqa: E402
+from blogfeeds.storage.database import Database  # noqa: E402
+from blogfeeds.storage.raw_store import RawObjectStore  # noqa: E402
 
 
 def settings_for(tmp: Path) -> Settings:

@@ -21,7 +21,7 @@ MUTATIONS: List[Tuple[str, str, str, str, str, str]] = [
     (
         "D1",
         "DirectFetcher 构造参数不匹配",
-        "src/blogfeeds/fetchers/direct.py",
+        "src/blogfeeds/acquisition/fetchers/direct.py",
         "def __init__(self, settings: Settings, session: Optional[Any] = None) -> None:",
         "def __init__(self, session: Optional[Any] = None) -> None:  # mutated",
         "tests/test_fetchers.py::test_every_registered_fetcher_shares_one_constructor_signature",
@@ -29,7 +29,7 @@ MUTATIONS: List[Tuple[str, str, str, str, str, str]] = [
     (
         "D2",
         "Session 未被关闭",
-        "src/blogfeeds/core.py",
+        "src/blogfeeds/legacy_pipeline/core.py",
         "async with aiohttp.ClientSession(timeout=timeout, headers=headers) as session:",
         "session = aiohttp.ClientSession(timeout=timeout, headers=headers)  # mutated: no close",
         "tests/test_fetchers.py::test_exactly_one_session_per_run_and_it_is_closed",
@@ -37,7 +37,7 @@ MUTATIONS: List[Tuple[str, str, str, str, str, str]] = [
     (
         "D3",
         "保存时忽略 run_date",
-        "src/blogfeeds/core.py",
+        "src/blogfeeds/legacy_pipeline/core.py",
         "path = settings.summary_path(source.folder, date)",
         "path = settings.summary_path(source.folder, today_in_beijing())  # mutated",
         "tests/test_date_and_stats.py::test_summary_file_uses_requested_date",
@@ -45,7 +45,7 @@ MUTATIONS: List[Tuple[str, str, str, str, str, str]] = [
     (
         "D4",
         "不校验 fetcher 链名称",
-        "src/blogfeeds/fetcher.py",
+        "src/blogfeeds/acquisition/fetcher.py",
         """    unknown = [n for n in names if n not in known]""",
         """    unknown = []  # mutated: 不校验未知名称""",
         "tests/test_cli_contract.py::test_invalid_arguments_exit_usage_error",
@@ -53,7 +53,7 @@ MUTATIONS: List[Tuple[str, str, str, str, str, str]] = [
     (
         "D8",
         "统计最新一份 summary 而非请求日期",
-        "src/blogfeeds/index.py",
+        "src/blogfeeds/legacy_pipeline/index.py",
         """            storage.count_summary_entries(daily_dir / ("summary_%s.md" % run_date))""",
         """            storage.count_summary_entries(
                 daily_dir / ("summary_%s.md" % dates[-1])
@@ -63,7 +63,7 @@ MUTATIONS: List[Tuple[str, str, str, str, str, str]] = [
     (
         "D9",
         "确定性模式下仍用墙钟",
-        "src/blogfeeds/index.py",
+        "src/blogfeeds/legacy_pipeline/index.py",
         "    if settings.deterministic:",
         "    if False:  # mutated",
         "tests/test_idempotency.py::test_deterministic_index_bytes_are_stable",
@@ -71,7 +71,7 @@ MUTATIONS: List[Tuple[str, str, str, str, str, str]] = [
     (
         "D5",
         "损坏 Feed 仍算成功（忽略解析器告警）",
-        "src/blogfeeds/feedparse.py",
+        "src/blogfeeds/acquisition/feedparse.py",
         "    if inspection.malformed and strict:",
         "    if False:  # mutated: 忽略 bozo",
         "tests/test_feed_validation.py::test_truncated_feed_is_malformed_and_fails",
@@ -79,7 +79,7 @@ MUTATIONS: List[Tuple[str, str, str, str, str, str]] = [
     (
         "D6",
         "HTTP 错误响应仍算成功（不看状态码）",
-        "src/blogfeeds/feedparse.py",
+        "src/blogfeeds/acquisition/feedparse.py",
         """    if 200 <= code < 300:
         return None
     return FetchStatus.HTTP_ERROR""",
@@ -89,7 +89,7 @@ MUTATIONS: List[Tuple[str, str, str, str, str, str]] = [
     (
         "D7",
         "合法空 Feed 仍算失败",
-        "src/blogfeeds/models.py",
+        "src/blogfeeds/domain/models.py",
         "SUCCESS_STATUSES = frozenset("
         "{FetchStatus.OK, FetchStatus.EMPTY, FetchStatus.NOT_MODIFIED})",
         "SUCCESS_STATUSES = frozenset({FetchStatus.OK})  # mutated",

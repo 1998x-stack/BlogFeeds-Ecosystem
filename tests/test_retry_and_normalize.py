@@ -10,17 +10,17 @@ from pathlib import Path
 import pytest
 
 from acq_server import AcqServer
-from blogfeeds.async_http import AsyncHttpClient, HttpResponse, _parse_retry_after
-from blogfeeds.models import FeedEntry, FeedInspection, FetchStatus
-from blogfeeds.normalize import (
+from blogfeeds.acquisition.async_http import AsyncHttpClient, HttpResponse, _parse_retry_after
+from blogfeeds.acquisition.normalize import (
     ArticleCandidate,
     canonicalize_url,
     parse_datetime,
     to_candidate,
     to_candidates,
 )
-from blogfeeds.retry import RetryPolicy
-from blogfeeds.url_policy import UrlPolicy
+from blogfeeds.acquisition.retry import RetryPolicy
+from blogfeeds.domain.models import FeedEntry, FeedInspection, FetchStatus
+from blogfeeds.domain.url_policy import UrlPolicy
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -201,7 +201,7 @@ def test_candidate_is_frozen() -> None:
 
 
 def test_headers_are_case_insensitive_lowercase(tmp_path: Path) -> None:
-    from blogfeeds.config import Settings
+    from blogfeeds.domain.config import Settings
 
     settings = Settings.from_env(
         environ={"BLOG_FEEDS_BASE_DIR": str(tmp_path), "BLOG_FEEDS_HTTP_TIMEOUT": "5"}
@@ -219,7 +219,7 @@ def test_headers_are_case_insensitive_lowercase(tmp_path: Path) -> None:
 
 
 def test_client_requires_context_manager(tmp_path: Path) -> None:
-    from blogfeeds.config import Settings
+    from blogfeeds.domain.config import Settings
 
     settings = Settings.from_env(environ={"BLOG_FEEDS_BASE_DIR": str(tmp_path)})
     client = AsyncHttpClient(settings, UrlPolicy())
@@ -231,7 +231,7 @@ def test_external_session_is_not_closed_owned(tmp_path: Path) -> None:
     """传入外部 session 时，客户端不应替调用方关闭它。"""
     import aiohttp
 
-    from blogfeeds.config import Settings
+    from blogfeeds.domain.config import Settings
 
     settings = Settings.from_env(environ={"BLOG_FEEDS_BASE_DIR": str(tmp_path)})
 

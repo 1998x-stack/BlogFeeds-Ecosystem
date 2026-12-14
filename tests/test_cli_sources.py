@@ -43,8 +43,8 @@ def test_sources_validate_json_ok(mini_repo: Path) -> None:
     run_cli(["sources", "migrate", "--write", "--allow-private-networks"], mini_repo)
     # 迷你仓库的 URL 指向 127.0.0.1（测试服务器）-> 默认策略会拒绝私有地址。
     # 这正是生产安全规则的体现；用测试专用策略验证"内容本身"是合法的：
-    from blogfeeds.sources import DEFAULT_CONFIG_RELPATH, SourceRegistry
-    from blogfeeds.url_policy import UrlPolicy
+    from blogfeeds.domain.sources import DEFAULT_CONFIG_RELPATH, SourceRegistry
+    from blogfeeds.domain.url_policy import UrlPolicy
 
     registry = SourceRegistry.load(
         mini_repo / DEFAULT_CONFIG_RELPATH, policy=UrlPolicy(allow_private_networks=True)

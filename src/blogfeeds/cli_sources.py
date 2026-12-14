@@ -15,10 +15,9 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-from . import errors
-from .config import Settings
-from .log import get_logger
-from .sources import (
+from .domain import errors
+from .domain.config import Settings
+from .domain.sources import (
     DEFAULT_CONFIG_RELPATH,
     FeedSource,
     SourceConfigError,
@@ -27,7 +26,8 @@ from .sources import (
     export_opml,
     migrate_from_legacy,
 )
-from .url_policy import UrlPolicy
+from .domain.url_policy import UrlPolicy
+from .runtime.logging import get_logger
 
 logger = get_logger("cli.sources")
 

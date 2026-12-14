@@ -11,8 +11,8 @@ import asyncio
 import json
 from pathlib import Path
 
-from blogfeeds import combined, core, index, storage
-from blogfeeds.config import Settings
+from blogfeeds.domain.config import Settings
+from blogfeeds.legacy_pipeline import combined, core, index, storage
 from conftest import exports_dir, make_settings, write_source
 
 

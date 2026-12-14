@@ -33,13 +33,13 @@ from typing import Any, Dict
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "src"))
 
-from blogfeeds.acquisition import AcquisitionPolicy  # noqa: E402
-from blogfeeds.config import Settings  # noqa: E402
-from blogfeeds.db.database import DEFAULT_DB_RELPATH, Database  # noqa: E402
-from blogfeeds.db.raw_store import DEFAULT_RAW_DIR_RELPATH, RawObjectStore  # noqa: E402
-from blogfeeds.ingest import IngestionRunner  # noqa: E402
-from blogfeeds.sources import SourceRegistry  # noqa: E402
-from blogfeeds.url_policy import UrlPolicy  # noqa: E402
+from blogfeeds.acquisition.service import AcquisitionPolicy  # noqa: E402
+from blogfeeds.application.fetch_service import IngestionRunner  # noqa: E402
+from blogfeeds.domain.config import Settings  # noqa: E402
+from blogfeeds.domain.sources import SourceRegistry  # noqa: E402
+from blogfeeds.domain.url_policy import UrlPolicy  # noqa: E402
+from blogfeeds.storage.database import DEFAULT_DB_RELPATH, Database  # noqa: E402
+from blogfeeds.storage.raw_store import DEFAULT_RAW_DIR_RELPATH, RawObjectStore  # noqa: E402
 
 
 def build_runner(settings: Settings, persist: bool, policy: AcquisitionPolicy) -> IngestionRunner:

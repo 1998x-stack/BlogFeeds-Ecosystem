@@ -52,15 +52,15 @@ def test_node_rotate_module_is_deleted() -> None:
 
 
 def test_node_rotate_is_not_registered() -> None:
-    from blogfeeds.fetcher import list_fetchers
+    from blogfeeds.acquisition.fetcher import list_fetchers
 
     assert "node_rotate" not in list_fetchers()
 
 
 def test_removed_fetcher_gives_migration_hint() -> None:
     """旧 CLI 参数必须给出明确弃用信息，而不是含糊的"未知 fetcher"。"""
-    from blogfeeds.errors import CliUsageError
-    from blogfeeds.fetcher import validate_chain_names
+    from blogfeeds.acquisition.fetcher import validate_chain_names
+    from blogfeeds.domain.errors import CliUsageError
 
     with pytest.raises(CliUsageError) as exc:
         validate_chain_names(["node_rotate"])

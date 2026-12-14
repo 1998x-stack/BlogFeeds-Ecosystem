@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from blogfeeds import storage
-from blogfeeds.errors import StorageError
-from blogfeeds.models import FeedEntry
+from blogfeeds.domain.errors import StorageError
+from blogfeeds.domain.models import FeedEntry
+from blogfeeds.legacy_pipeline import storage
 from conftest import make_settings
 
 

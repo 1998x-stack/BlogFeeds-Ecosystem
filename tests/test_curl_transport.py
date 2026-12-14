@@ -12,9 +12,9 @@ from pathlib import Path
 
 import pytest
 
-from blogfeeds import curl_transport
-from blogfeeds.fetchers.proxy_curl import ProxyCurlFetcher
-from blogfeeds.models import FetchStatus
+from blogfeeds.acquisition import curl_transport
+from blogfeeds.acquisition.fetchers.proxy_curl import ProxyCurlFetcher
+from blogfeeds.domain.models import FetchStatus
 from conftest import FixtureServer, make_settings
 
 pytestmark = pytest.mark.skipif(shutil.which("curl") is None, reason="需要系统 curl")
@@ -86,7 +86,7 @@ def test_direct_and_curl_agree_on_status(tmp_path: Path, feed_server: FixtureSer
     """两种传输层对同一内容必须给出一致的状态（防止判定逻辑分叉）。"""
     import aiohttp
 
-    from blogfeeds.fetchers.direct import DirectFetcher
+    from blogfeeds.acquisition.fetchers.direct import DirectFetcher
 
     settings = make_settings(tmp_path, BLOG_FEEDS_HTTP_PROXY="")
 

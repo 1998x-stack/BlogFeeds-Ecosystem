@@ -162,7 +162,7 @@ PROBE_STUB = """
 import urllib.error
 import urllib.request
 
-from {pkg}.fetcher import BaseFetcher, FetchResult, register_fetcher
+from {fetcher} import BaseFetcher, FetchResult, register_fetcher
 {judge_import}
 
 
@@ -188,16 +188,34 @@ class ProbeStubFetcher(BaseFetcher):
 """
 
 
+#: P2-A 子包化后各模块的新落点（**仅当前布局**；基线树 ``src`` 仍是平铺旧名）。
+_SUBPACKAGE_MODULES = {
+    "config": "domain.config",
+    "fetcher": "acquisition.fetcher",
+    "core": "legacy_pipeline.core",
+}
+
+
+def _module_path(pkg: str, module: str) -> str:
+    """返回模块在给定布局下的可导入路径。"""
+    if pkg != "blogfeeds":
+        return "%s.%s" % (pkg, module)
+    return "%s.%s" % (pkg, _SUBPACKAGE_MODULES.get(module, module))
+
+
+def _module_file(root: str, module: str) -> str:
+    """返回模块源文件路径（用于读源码做能力探测）。"""
+    pkg = _package_name(root)
+    if pkg != "blogfeeds":
+        return os.path.join(root, "src", module + ".py")
+    rel = _SUBPACKAGE_MODULES.get(module, module).replace(".", os.sep)
+    return os.path.join(root, "src", "blogfeeds", rel + ".py")
+
+
 def _fetch_is_async(root: str) -> bool:
     """被测树的 BaseFetcher.fetch 是否 async（决定探针 stub 的实现形态）。"""
-    pkg = _package_name(root)
-    path = (
-        os.path.join(root, "src", "blogfeeds", "fetcher.py")
-        if pkg == "blogfeeds"
-        else os.path.join(root, "src", "fetcher.py")
-    )
     try:
-        with open(path, encoding="utf-8") as handle:
+        with open(_module_file(root, "fetcher"), encoding="utf-8") as handle:
             return "async def fetch" in handle.read()
     except OSError:
         return False
@@ -205,12 +223,8 @@ def _fetch_is_async(root: str) -> bool:
 
 def _has_evaluate_response(root: str) -> bool:
     """被测树的 fetcher 是否提供统一的 evaluate_response（状态模型契约）。"""
-    pkg = _package_name(root)
-    base = (
-        os.path.join(root, "src", "blogfeeds") if pkg == "blogfeeds" else os.path.join(root, "src")
-    )
     try:
-        with open(os.path.join(base, "fetcher.py"), encoding="utf-8") as handle:
+        with open(_module_file(root, "fetcher"), encoding="utf-8") as handle:
             return "def evaluate_response(" in handle.read()
     except OSError:
         return False
@@ -271,10 +285,11 @@ class Workspace:
             judged = _has_evaluate_response(self.source_root)
             fh.write(
                 PROBE_STUB.format(
-                    pkg=_package_name(self.source_root),
+                    fetcher=_module_path(_package_name(self.source_root), "fetcher"),
                     prefix="async " if _fetch_is_async(self.source_root) else "",
                     judge_import=(
-                        "from %s.fetcher import evaluate_response" % _package_name(self.source_root)
+                        "from %s import evaluate_response"
+                        % _module_path(_package_name(self.source_root), "fetcher")
                         if judged
                         else ""
                     ),
@@ -317,7 +332,7 @@ class Workspace:
         code = (
             "import sys; sys.path.insert(0, '.'); sys.path.insert(0, 'src')\n"
             "import probe_stub\n"
-            f"import {_package_name(self.source_root)}.core as core\n"
+            f"import {_module_path(_package_name(self.source_root), 'core')} as core\n"
             f"core.run(fetcher_chain=[{chain!r}], today={date!r})\n"
         )
         return subprocess.run(
@@ -380,8 +395,8 @@ def probe_d1_fetcher_instantiation(root, report, verbose):
     code = (
         "import asyncio, sys; sys.path.insert(0, '.'); sys.path.insert(0, 'src')\n"
         "import aiohttp\n"
-        f"from {pkg}.fetcher import build_chain, list_fetchers\n"
-        f"from {pkg}.config import Settings\n"
+        f"from {_module_path(pkg, 'fetcher')} import build_chain, list_fetchers\n"
+        f"from {_module_path(pkg, 'config')} import Settings\n"
         "async def main():\n"
         "    async with aiohttp.ClientSession() as session:\n"
         "        chain = build_chain(Settings.from_env(), session=session,\n"
@@ -519,8 +534,8 @@ def probe_d6_http_error(root, report, verbose):
             code = (
                 "import asyncio, sys\n"
                 "sys.path.insert(0, '.'); sys.path.insert(0, 'src')\n"
-                "from blogfeeds.config import Settings\n"
-                "from blogfeeds.fetcher import get_fetcher\n"
+                f"from {_module_path(pkg, 'config')} import Settings\n"
+                f"from {_module_path(pkg, 'fetcher')} import get_fetcher\n"
                 "cls = get_fetcher('proxy_curl')\n"
                 "fetcher = cls(settings=Settings.from_env(), session=None)\n"
                 "res = asyncio.run(fetcher.fetch(__URL__))\n"

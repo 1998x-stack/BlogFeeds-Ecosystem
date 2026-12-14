@@ -9,7 +9,7 @@ import asyncio
 import json
 from pathlib import Path
 
-from blogfeeds import core, index
+from blogfeeds.legacy_pipeline import core, index
 from conftest import exports_dir, make_settings
 
 

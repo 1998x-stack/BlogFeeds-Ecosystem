@@ -14,15 +14,15 @@ from typing import List
 import pytest
 
 from acq_server import AcqServer
-from blogfeeds.acquisition import (
+from blogfeeds.acquisition.service import (
     AcquisitionPolicy,
     AcquisitionService,
 )
-from blogfeeds.config import Settings
-from blogfeeds.models import FetchStatus
-from blogfeeds.sources import FeedSource, SourceRegistry
-from blogfeeds.state import InMemoryStateStore
-from blogfeeds.url_policy import UrlPolicy
+from blogfeeds.acquisition.state import InMemoryStateStore
+from blogfeeds.domain.config import Settings
+from blogfeeds.domain.models import FetchStatus
+from blogfeeds.domain.sources import FeedSource, SourceRegistry
+from blogfeeds.domain.url_policy import UrlPolicy
 
 
 def make_settings(tmp_path: Path) -> Settings:
@@ -395,7 +395,7 @@ def test_elapsed_and_attempts_are_recorded(tmp_path: Path) -> None:
 
 
 def test_policy_rejects_unknown_fields() -> None:
-    from blogfeeds.errors import ConfigError
+    from blogfeeds.domain.errors import ConfigError
 
     with pytest.raises(ConfigError) as exc:
         AcquisitionPolicy.from_mapping({"acquisition": {"max_concurreny": 4}})
@@ -418,7 +418,7 @@ def test_policy_validation(kwargs: dict) -> None:
 
 
 def test_policy_defaults_match_config_file() -> None:
-    from blogfeeds.acquisition import DEFAULT_POLICY_PATH
+    from blogfeeds.acquisition.service import DEFAULT_POLICY_PATH
 
     repo = Path(__file__).resolve().parents[1]
     from_file = AcquisitionPolicy.load(repo / DEFAULT_POLICY_PATH)

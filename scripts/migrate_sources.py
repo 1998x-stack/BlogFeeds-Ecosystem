@@ -24,14 +24,14 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "src"))
 
-from blogfeeds.sources import (  # noqa: E402
+from blogfeeds.domain.sources import (  # noqa: E402
     DEFAULT_CONFIG_RELPATH,
     SourceRegistry,
     dump_yaml,
     export_opml,
     migrate_from_legacy,
 )
-from blogfeeds.url_policy import UrlPolicy  # noqa: E402
+from blogfeeds.domain.url_policy import UrlPolicy  # noqa: E402
 
 
 def _existing_pairs(path: Path) -> list:

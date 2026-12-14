@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from blogfeeds.sources import (
+from blogfeeds.domain.sources import (
     SCHEMA_VERSION,
     FeedSource,
     SourceConfigError,
@@ -24,7 +24,7 @@ from blogfeeds.sources import (
     export_opml,
     migrate_from_legacy,
 )
-from blogfeeds.url_policy import UrlPolicy, UrlPolicyError, is_public_ip
+from blogfeeds.domain.url_policy import UrlPolicy, UrlPolicyError, is_public_ip
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 CONFIG = REPO_ROOT / "config" / "sources.yaml"

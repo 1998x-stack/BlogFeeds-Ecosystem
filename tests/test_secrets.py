@@ -13,7 +13,7 @@ import subprocess
 from pathlib import Path
 from typing import Iterator, List, Set, Tuple
 
-from blogfeeds.config import legacy_sources_dir
+from blogfeeds.domain.config import legacy_sources_dir
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 

@@ -17,23 +17,23 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
-from . import errors
-from .acquisition import AcquisitionPolicy
-from .config import Settings
-from .db.database import DEFAULT_DB_RELPATH, Database
-from .db.raw_store import DEFAULT_RAW_DIR_RELPATH, RawObjectStore
-from .db.repository import Repository
-from .ingest import IngestionRunner
-from .log import get_logger
-from .models import FetchStatus
-from .sources import FeedSource, SourceRegistry
-from .url_policy import UrlPolicy
+from .acquisition.service import AcquisitionPolicy
+from .application.fetch_service import IngestionRunner
+from .domain import errors
+from .domain.config import Settings
+from .domain.models import FetchStatus
+from .domain.sources import FeedSource, SourceRegistry
+from .domain.url_policy import UrlPolicy
+from .runtime.logging import get_logger
+from .storage.database import DEFAULT_DB_RELPATH, Database
+from .storage.raw_store import DEFAULT_RAW_DIR_RELPATH, RawObjectStore
+from .storage.repository import Repository
 
 logger = get_logger("cli.fetch")
 
 
 def config_path(settings: Settings) -> Path:
-    from .sources import DEFAULT_CONFIG_RELPATH
+    from .domain.sources import DEFAULT_CONFIG_RELPATH
 
     return settings.base_dir / DEFAULT_CONFIG_RELPATH
 
@@ -107,7 +107,7 @@ def cmd_fetch(settings: Settings, ns: argparse.Namespace) -> int:
                 ) from None
     if getattr(ns, "retry_failed", False):
         db = open_database(settings)
-        from .db.sqlite_state import SqliteStateStore
+        from .storage.sqlite_state import SqliteStateStore
 
         store = SqliteStateStore(db)
         retryable = {
@@ -406,7 +406,7 @@ def cmd_export(settings: Settings, ns: argparse.Namespace) -> int:
 
 def cmd_sources_health(settings: Settings, ns: argparse.Namespace) -> int:
     """每个信源的可追踪运行状态（来自 source_state 与最近一次尝试）。"""
-    from .db.sqlite_state import SqliteStateStore
+    from .storage.sqlite_state import SqliteStateStore
 
     registry = load_registry(
         settings, allow_private=bool(getattr(ns, "allow_private_networks", False))

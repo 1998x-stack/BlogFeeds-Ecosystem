@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from blogfeeds import errors
+from blogfeeds.domain import errors
 from conftest import exports_dir, run_cli
 
 pytestmark = pytest.mark.usefixtures("mini_repo")

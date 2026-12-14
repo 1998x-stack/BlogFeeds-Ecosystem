@@ -11,9 +11,9 @@ from pathlib import Path
 
 import pytest
 
-from blogfeeds import registry
-from blogfeeds.config import legacy_asset_path, legacy_sources_dir
-from blogfeeds.registry import SKIP_DIRS, all_sources, load_from_opml, url_drift
+from blogfeeds.acquisition import registry
+from blogfeeds.acquisition.registry import SKIP_DIRS, all_sources, load_from_opml, url_drift
+from blogfeeds.domain.config import legacy_asset_path, legacy_sources_dir
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -112,7 +112,7 @@ def test_registry_parses_metadata_fields(tmp_path: Path) -> None:
 
 
 def test_missing_opml_is_explicit_error(tmp_path: Path) -> None:
-    from blogfeeds.errors import SourceRegistryError
+    from blogfeeds.domain.errors import SourceRegistryError
 
     with pytest.raises(SourceRegistryError):
         load_from_opml(tmp_path / "nope.opml")

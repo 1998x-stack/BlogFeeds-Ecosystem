@@ -21,7 +21,7 @@ from typing import Dict, Iterator, List, Mapping, Optional
 
 import pytest
 
-from blogfeeds.config import Settings
+from blogfeeds.domain.config import Settings
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SRC_DIR = REPO_ROOT / "src"

@@ -16,11 +16,14 @@ import sys
 import traceback
 from typing import List, Optional, Sequence
 
-from . import __version__, core, errors, registry
-from .config import ENV_LOG_FORMAT, ENV_LOG_LEVEL, Settings, today_in_beijing, validate_date
-from .errors import CliUsageError, ConfigError
-from .log import configure as configure_logging
-from .log import get_logger
+from . import __version__
+from .acquisition import registry
+from .domain import errors
+from .domain.config import ENV_LOG_FORMAT, ENV_LOG_LEVEL, Settings, today_in_beijing, validate_date
+from .domain.errors import CliUsageError, ConfigError
+from .legacy_pipeline import core
+from .runtime.logging import configure as configure_logging
+from .runtime.logging import get_logger
 
 logger = get_logger("cli")
 
@@ -271,7 +274,7 @@ def _dispatch_command(ns: argparse.Namespace, settings: Settings) -> int:
 
 
 def _cmd_list_fetchers(settings: Optional[Settings]) -> int:
-    from .fetcher import describe_fetchers
+    from .acquisition.fetcher import describe_fetchers
 
     rows = describe_fetchers(settings)
     print("Registered fetchers (in chain order):")
@@ -305,7 +308,7 @@ def _cmd_crawl(ns: argparse.Namespace, settings: Settings) -> int:
     run_date = resolve_run_date(ns.date)
     chain = parse_chain(ns.chain)
     if chain is not None:
-        from .fetcher import validate_chain_names
+        from .acquisition.fetcher import validate_chain_names
 
         validate_chain_names(chain)
 

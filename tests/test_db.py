@@ -9,10 +9,10 @@ from typing import ClassVar
 
 import pytest
 
-from blogfeeds.db import Database, RawObjectStore, Repository, SqliteStateStore
-from blogfeeds.db.repository import content_fingerprint
-from blogfeeds.normalize import ArticleCandidate
-from blogfeeds.sources import FeedSource
+from blogfeeds.acquisition.normalize import ArticleCandidate
+from blogfeeds.domain.sources import FeedSource
+from blogfeeds.storage import Database, RawObjectStore, Repository, SqliteStateStore
+from blogfeeds.storage.repository import content_fingerprint
 
 
 def make_db(path: Path) -> Database:
@@ -279,7 +279,7 @@ def test_sqlite_state_roundtrip(tmp_path: Path) -> None:
     seed_source(repo0)
     store = SqliteStateStore(db)
     assert store.get("s1").etag is None
-    from blogfeeds.state import SourceState
+    from blogfeeds.acquisition.state import SourceState
 
     store.put(
         SourceState(
@@ -318,7 +318,7 @@ def test_list_articles_and_stats(tmp_path: Path) -> None:
 
 
 def test_finish_run_persists_counts(tmp_path: Path) -> None:
-    from blogfeeds.acquisition import AcquisitionReport
+    from blogfeeds.acquisition.service import AcquisitionReport
 
     db = make_db(tmp_path / "bf.db")
     repository = repo(db)

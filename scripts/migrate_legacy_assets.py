@@ -49,7 +49,7 @@ sys.path.insert(0, str(REPO_ROOT / "src"))
 from audit_repository import find_references  # noqa: E402
 
 # 归档目录的唯一定义在 ``blogfeeds.config``：迁移脚本与运行期必须指向同一处
-from blogfeeds.config import LEGACY_ROOT, LEGACY_SOURCES_SUBDIR  # noqa: E402
+from blogfeeds.domain.config import LEGACY_ROOT, LEGACY_SOURCES_SUBDIR  # noqa: E402
 
 #: 清单键里信源数据的前缀（相对 ``legacy/``，即 ``sources/{folder}/…``）。
 _SOURCES_KEY_PREFIX = LEGACY_SOURCES_SUBDIR + "/"

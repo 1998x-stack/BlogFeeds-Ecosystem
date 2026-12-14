@@ -22,7 +22,7 @@ from typing import Any, Dict, Set
 
 import pytest
 
-from blogfeeds.sources import DEFAULT_CONFIG_RELPATH, SourceRegistry
+from blogfeeds.domain.sources import DEFAULT_CONFIG_RELPATH, SourceRegistry
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 # ``scripts/`` 不是包，按文件名直接导入迁移脚本（与 tests/test_audit_repository.py 同法）

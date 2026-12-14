@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from blogfeeds.config import ENV_VARS, Secret, Settings, validate_date
-from blogfeeds.errors import ConfigError
+from blogfeeds.domain.config import ENV_VARS, Secret, Settings, validate_date
+from blogfeeds.domain.errors import ConfigError
 
 
 def test_defaults_are_safe(tmp_path: Path) -> None:

@@ -14,9 +14,9 @@ from typing import Any, List
 import aiohttp
 import pytest
 
-from blogfeeds import core
-from blogfeeds.fetcher import BaseFetcher, build_chain, list_fetchers
-from blogfeeds.fetchers.direct import DirectFetcher
+from blogfeeds.acquisition.fetcher import BaseFetcher, build_chain, list_fetchers
+from blogfeeds.acquisition.fetchers.direct import DirectFetcher
+from blogfeeds.legacy_pipeline import core
 from conftest import FixtureServer, make_settings
 
 

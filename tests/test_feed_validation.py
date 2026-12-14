@@ -13,8 +13,8 @@ from pathlib import Path
 
 import pytest
 
-from blogfeeds import feedparse
-from blogfeeds.models import SUCCESS_STATUSES, FetchStatus
+from blogfeeds.acquisition import feedparse
+from blogfeeds.domain.models import SUCCESS_STATUSES, FetchStatus
 from conftest import FixtureServer, exports_dir, make_settings, run_cli
 
 VALID = (
@@ -157,7 +157,7 @@ def test_malformed_feed_does_not_write_summary(tmp_path: Path, feed_server: Fixt
     base.mkdir()
     write_source(base, "fixture-bad.com", feed_server.url("truncated.xml"))
     settings = make_settings(base)
-    from blogfeeds import core
+    from blogfeeds.legacy_pipeline import core
 
     report = asyncio.run(core.run_async(settings, fetcher_chain=["direct"], run_date="2026-06-19"))
     assert report.total == 1
