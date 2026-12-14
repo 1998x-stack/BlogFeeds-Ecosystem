@@ -43,7 +43,12 @@ Repository = "https://github.com/1998x-stack/BlogFeeds-Ecosystem"
 packages = ["src/blogfeeds"]
 
 [tool.hatch.build.targets.sdist]
-include = ["src/blogfeeds", "feed.py", "tests", "README.md"]
+# 刻意**不** ship ``tests``：整套测试的守卫按"仓库"而不是"包"断言 —— ``test_legacy_assets`` 数
+# ``legacy/`` 里的 92 个信源目录、``test_package_layout`` 扫 ``scripts/`` 与 ``.github/workflows/``、
+# ``test_registry_inventory`` 读 ``config/sources.yaml``。这些路径都不在 sdist 里（也不应该把 118 份
+# 历史数据塞进 sdist），所以随包发出的测试套是**注定失败的**。要么 ship 一个能跑的包，要么
+# 把一个必然报错的套件发给下游——选前者。要验证测试请用源码仓库（CI 就是这么做的）。
+include = ["src/blogfeeds", "feed.py", "README.md"]
 
 # ── Ruff ────────────────────────────────────────────────────────────
 [tool.ruff]

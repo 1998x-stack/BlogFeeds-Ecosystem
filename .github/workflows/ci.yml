@@ -172,9 +172,10 @@ jobs:
       - name: 同日两次构建产物必须逐字节一致
         run: |
           set -euo pipefail
-          # 干净检出里没有仓库根产物，也没有 data/exports/*/Daily/summary_*.md：
-          # 构建只扫 exports_dir（= base_dir/data/exports），所以先在一份临时工作区里
-          # 把归档的 legacy/sources/ 铺成 exports_dir 布局再构建。
+          # 干净检出里没有仓库根产物，也没有 data/exports/*/Daily/summary_*.md。
+          # --build-raw 自己会退回 legacy/sources/（见 legacy_scan_dir），但这里刻意把
+          # legacy/sources/ 铺成 data/exports 布局再构建，以固定检验**运行时布局**（exports 优先）：
+          # 两个布局都能重建已在 tests/test_cli_contract.py 里各自锁定。
           # 构建目标始终是临时目录，legacy/ 与工作树只读。
           WORK="$(mktemp -d)"
           mkdir -p "$WORK/data/exports"

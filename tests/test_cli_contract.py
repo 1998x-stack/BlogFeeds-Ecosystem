@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -119,8 +120,6 @@ def test_full_run_creates_no_artifacts_at_data_root(mini_repo: Path) -> None:
 
 
 def test_json_log_format_is_machine_readable(mini_repo: Path) -> None:
-    import json
-
     result = run_cli(["--list-sources", "--log-format", "json"], mini_repo)
     assert result.returncode == errors.EXIT_OK
     log_lines = [line for line in result.stderr.splitlines() if line.strip().startswith("{")]
@@ -128,3 +127,71 @@ def test_json_log_format_is_machine_readable(mini_repo: Path) -> None:
     payload = json.loads(log_lines[-1])
     assert payload["event"] == "cli.list_sources"
     assert payload["total"] == 2
+
+
+# ── --build-raw：干净检出下必须能重建，空转必须非零退出（F1）───────────────
+#: ``--build-raw`` 在干净检出里要重建的那一天（``legacy/`` 归档里有它的 summary）
+ARCHIVED_RUN_DATE = "2026-06-19"
+
+
+def _write_archived_summary(legacy_sources: Path, folder: str, body: str) -> None:
+    """在 ``legacy/sources/{folder}/`` 下铺一份信源目录 + 当日 summary。"""
+    source = legacy_sources / folder
+    daily = source / "Daily"
+    daily.mkdir(parents=True)
+    (source / "index.md").write_text(
+        "# %s\n\n- **RSS URL**: https://%s/feed\n" % (folder, folder), encoding="utf-8"
+    )
+    (daily / ("summary_%s.md" % ARCHIVED_RUN_DATE)).write_text(
+        "# %s Daily Summary - %s\n\n%s" % (folder, ARCHIVED_RUN_DATE, body), encoding="utf-8"
+    )
+
+
+def test_build_raw_falls_back_to_legacy_sources(tmp_path: Path) -> None:
+    """只有 ``legacy/sources/`` 的数据根（= 干净检出）也必须能重建出两个产物。"""
+    base = tmp_path / "archive-only"
+    _write_archived_summary(
+        base / "legacy" / "sources", "fixture-legacy.com", "- [e](https://x/1)\n"
+    )
+    assert not exports_dir(base).exists()  # 前提：运行时布局还不存在
+
+    result = run_cli(["--build-raw", "--date", ARCHIVED_RUN_DATE, "--deterministic"], base)
+    assert result.returncode == errors.EXIT_OK, result.stdout + result.stderr
+
+    combined = exports_dir(base) / ("combined_raw_%s.md" % ARCHIVED_RUN_DATE)
+    index_path = exports_dir(base) / "index.json"
+    assert combined.is_file()
+    assert "fixture-legacy.com" in combined.read_text(encoding="utf-8")
+    assert index_path.is_file()
+    assert json.loads(index_path.read_text(encoding="utf-8"))["metadata"]["total_blogs"] == 1
+
+
+def test_build_raw_prefers_exports_dir_over_legacy_sources(tmp_path: Path) -> None:
+    """``data/exports`` 存在时必须以它为准（那是运行时布局，产物就写在那里）。"""
+    base = tmp_path / "both-layouts"
+    _write_archived_summary(
+        base / "legacy" / "sources", "fixture-archived.com", "- [old](https://x/0)\n"
+    )
+    _write_archived_summary(exports_dir(base), "fixture-runtime.com", "- [new](https://x/1)\n")
+
+    result = run_cli(["--build-raw", "--date", ARCHIVED_RUN_DATE, "--deterministic"], base)
+    assert result.returncode == errors.EXIT_OK, result.stdout + result.stderr
+
+    combined = (exports_dir(base) / ("combined_raw_%s.md" % ARCHIVED_RUN_DATE)).read_text(
+        encoding="utf-8"
+    )
+    assert "fixture-runtime.com" in combined
+    assert "fixture-archived.com" not in combined
+    document = json.loads((exports_dir(base) / "index.json").read_text(encoding="utf-8"))
+    assert list(document["blogs"]) == ["fixture-runtime.com"]
+
+
+def test_build_raw_without_any_input_exits_config_error(tmp_path: Path) -> None:
+    """没有可重建的内容时 ``--build-raw`` 必须非零退出（配置/前置条件缺失 = 3）。"""
+    base = tmp_path / "nothing-to-build"
+    base.mkdir()
+
+    result = run_cli(["--build-raw", "--date", ARCHIVED_RUN_DATE], base)
+    assert result.returncode == errors.EXIT_CONFIG, result.stdout + result.stderr
+    assert "--build-raw" in result.stderr and "3" in result.stderr
+    assert not (base / "data").exists(), "空转不得凭空造出产物目录"

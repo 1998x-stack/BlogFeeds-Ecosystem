@@ -11,10 +11,10 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import List
+from typing import List, Optional
 
 from ..acquisition.registry import SKIP_DIRS
-from ..domain.config import Settings
+from ..domain.config import Settings, legacy_scan_dir
 from ..runtime.logging import get_logger
 from . import storage
 
@@ -24,8 +24,9 @@ logger = get_logger("combined")
 def collect_summaries(exports_dir: Path, run_date: str) -> List[Path]:
     """返回 ``{exports}/{blog}/Daily/summary_{date}.md`` 的排序列表。
 
-    扫描根必须是 :attr:`Settings.exports_dir`，与 ``summary_path`` 的落点一致；
-    否则写进去的 summary 永远合并不到 combined（仓库根已持有历史数据）。
+    ``exports_dir`` 由调用方用 :func:`blogfeeds.domain.config.legacy_scan_dir` 解析：
+    正常运行时是 :attr:`Settings.exports_dir`（产物落点），干净检出里退回 ``legacy/sources``。
+    扫描根必须与 summary 的落点/归档位置一致，否则写进去的 summary 永远合并不到 combined。
     """
     base = Path(exports_dir)
     found: List[Path] = []
@@ -42,9 +43,14 @@ def collect_summaries(exports_dir: Path, run_date: str) -> List[Path]:
     return found
 
 
-def build(settings: Settings, run_date: str) -> int:
-    """生成 ``combined_raw_{date}.md``，返回合并的信源数量。"""
-    summaries = collect_summaries(settings.exports_dir, run_date)
+def build(settings: Settings, run_date: str, scan_dir: Optional[Path] = None) -> int:
+    """生成 ``combined_raw_{date}.md``，返回合并的信源数量。
+
+    Args:
+        scan_dir: 扫描根；``None`` 表示用 :func:`legacy_scan_dir` 现算。
+            同一轮里要建多个产物时由调用方**算一次**传进来（见 ``core.build_raw_only``）。
+    """
+    summaries = collect_summaries(scan_dir or legacy_scan_dir(settings.base_dir), run_date)
     if not summaries:
         logger.warning("combined.skipped", extra={"date": run_date, "reason": "no_summaries"})
         print("combined_raw_%s.md skipped: 没有当天的 summary" % run_date)

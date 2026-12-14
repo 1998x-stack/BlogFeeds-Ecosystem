@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from ..acquisition.registry import SKIP_DIRS
-from ..domain.config import BEIJING_TZ, DATE_FORMAT, Settings
+from ..domain.config import BEIJING_TZ, DATE_FORMAT, Settings, legacy_scan_dir
 from ..runtime.logging import get_logger
 from . import storage
 
@@ -49,8 +49,8 @@ def _summary_dates(daily_dir: Path) -> List[str]:
 def collect_blogs(exports_dir: Path, run_date: str) -> Dict[str, Dict[str, Any]]:
     """收集全部信源的索引信息（按目录名排序，保证确定性）。
 
-    与 ``summary_path`` 一致，只能扫 :attr:`Settings.exports_dir`：
-    产物已不再写进数据根目录（仓库根），那里也不再长信源目录。
+    ``exports_dir`` 由调用方用 :func:`blogfeeds.domain.config.legacy_scan_dir` 解析：
+    产物写在 ``data/exports``（存在则优先），干净检出里历史 summary 只在 ``legacy/sources``。
     """
     base = Path(exports_dir)
     blogs: Dict[str, Dict[str, Any]] = {}
@@ -89,10 +89,13 @@ def generated_at_for(settings: Settings, run_date: str, now: Optional[datetime] 
 
 
 def build_document(
-    settings: Settings, run_date: str, now: Optional[datetime] = None
+    settings: Settings,
+    run_date: str,
+    now: Optional[datetime] = None,
+    scan_dir: Optional[Path] = None,
 ) -> Dict[str, Any]:
     """构造 index.json 的完整文档（纯函数，便于测试）。"""
-    blogs = collect_blogs(settings.exports_dir, run_date)
+    blogs = collect_blogs(scan_dir or legacy_scan_dir(settings.base_dir), run_date)
     with_data = sum(1 for info in blogs.values() if info["has_data_on_date"])
     entries_on_date = sum(int(info["entries_on_date"]) for info in blogs.values())
     return {
@@ -110,13 +113,22 @@ def build_document(
     }
 
 
-def build(settings: Settings, run_date: str, now: Optional[datetime] = None) -> Optional[Path]:
+def build(
+    settings: Settings,
+    run_date: str,
+    now: Optional[datetime] = None,
+    scan_dir: Optional[Path] = None,
+) -> Optional[Path]:
     """生成并写入 ``index.json``；无任何数据时跳过写入。
+
+    Args:
+        scan_dir: 扫描根；``None`` 表示用 :func:`legacy_scan_dir` 现算。
+            同一轮里要建多个产物时由调用方**算一次**传进来（见 ``core.build_raw_only``）。
 
     Returns:
         写入的路径；跳过时返回 ``None``。
     """
-    document = build_document(settings, run_date, now=now)
+    document = build_document(settings, run_date, now=now, scan_dir=scan_dir)
     blogs = document["blogs"]
     if not blogs:
         logger.warning("index.skipped", extra={"reason": "no_source_dirs"})

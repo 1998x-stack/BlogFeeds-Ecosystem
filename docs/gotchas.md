@@ -166,3 +166,24 @@ valid / empty / truncated / atom / notafeed 五种 fixture。加新 fixture 时�
 新增 `index.json`、`{blog}/`、`requirements.txt` 之类的遗留文件或运行期产物会让它失败。
 往白名单里加东西前先问：这是项目结构，还是又一次“先放根目录再说”？
 历史文档进 `docs/archive/`（带 banner），历史数据进 `legacy/`。
+
+### G34. `scripts/audit_repository.py` 的引用扫描是 O(files × paths)，有规模天花板
+* 现象：仓库文件数涨到几千后，`scripts/audit_repository.py` 会从"秒级"变成"几十秒"。
+* 根因：`find_references()` 把**每个**被审计文件的仓库相对路径拼成一条正则（交替式），
+  然后对**每个**文件全文跑一遍 `finditer`；另外 `_read_text()` 先 `read_bytes()` 整份读入
+  再判 NUL（内存峰值 = 最大单文件，字节量 = 整棵树）。常数不是问题，文件数×路径数才是。
+* 实测（本机，Python 3.11，`time python scripts/audit_repository.py`）：
+
+  | 文件数 | 总体积 | 耗时 |
+  |---|---|---|
+  | 256（本仓库实际值，`totals.files`） | 2.0 MB | 0.4 s |
+  | 1 037（合成：259 个 tracked 文件 ×4） | 9.4 MB | 1.9 s |
+  | 2 073（合成：×8） | 18.9 MB | 8.3 s |
+  | 4 145（合成：×16） | 37.6 MB | 30.6 s |
+
+  即约二次增长：文件数翻 4 倍，耗时翻约 16 倍。
+* 天花板：本工具的设计规模是**当前仓库这一档（256 个文件，0.4 s）**，1 000 个文件仍可接受
+  （≈2 s）；到 **2 000 个文件就进入十秒级**（8.3 s），4 000 个约半分钟——那时再谈重构（比如按
+  文件名建立反向索引、或先按目录分桶再匹配），**现在不要**为了想象中的规模去动它。
+* 如何验证：`cd <repo> && time .venv/bin/python scripts/audit_repository.py --json /tmp/inv.json`
+  （脚本只审计自己所在仓库，换目录跑没用——它以 `__file__` 定位仓库根）。

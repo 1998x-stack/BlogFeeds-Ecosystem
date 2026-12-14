@@ -59,7 +59,9 @@ def build_parser() -> argparse.ArgumentParser:  # noqa: PLR0915 - 参数定义�
         "--chain", metavar="NAMES", help="逗号分隔的 fetcher 链，例如 direct,proxy_curl"
     )
     parser.add_argument(
-        "--build-raw", action="store_true", help="只重建 combined_raw 与 index.json，不抓取"
+        "--build-raw",
+        action="store_true",
+        help="只重建 combined_raw 与 index.json，不抓取（无任何可重建内容时退出码 3）",
     )
     parser.add_argument("--list-fetchers", action="store_true", help="列出已注册的 fetcher")
     parser.add_argument("--list-sources", action="store_true", help="列出全部信源")
@@ -299,8 +301,20 @@ def _cmd_list_sources(settings: Optional[Settings]) -> int:
 
 
 def _cmd_build_raw(ns: argparse.Namespace, settings: Settings) -> int:
+    """重建派生文件。
+
+    两个 builder 都跳过（既没有 summary 也没有信源目录）时返回 ``EXIT_CONFIG``：
+    这是"前置条件缺失"——数据根目录里没有可重建的输入，而不是内部错误，也不是成功。
+    """
     run_date = resolve_run_date(ns.date)
-    core.build_raw_only(settings, run_date)
+    written = core.build_raw_only(settings, run_date)
+    if written == 0:
+        print(
+            "%s: --build-raw 没有可重建的内容（%s 与 index.json 都被跳过），退出码 %d"
+            % (PROGRAM, settings.combined_path(run_date).name, errors.EXIT_CONFIG),
+            file=sys.stderr,
+        )
+        return errors.EXIT_CONFIG
     return errors.EXIT_OK
 
 

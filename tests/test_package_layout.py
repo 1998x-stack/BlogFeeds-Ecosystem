@@ -46,6 +46,57 @@ _STALE_DB_IMPORT_FORMS = (
     "from blogfeeds." + "db import Database\n",
 )
 
+#: 旧模块名清单（与 ``OLD_MODULE_PATTERN`` 一脉相承），供**路径级**守卫使用。
+#: 文本守卫要求字面前缀 ``blogfeeds.``，所以 ``from .registry import SourceRegistry``
+#: 这种**相对** import 它一条也命中不到——只要有人把 ``src/blogfeeds/registry.py`` 加回来，
+#: 文本守卫全绿而代码已经分散回扁平模块。路径守卫不看 import 写法，只看文件在不在。
+LEGACY_MODULE_NAMES = (
+    "models",
+    "feedparse",
+    "async_http",
+    "url_policy",
+    "retry",
+    "ingest",
+    "state",
+    "storage",
+    "combined",
+    "index",
+    "log",
+    "core",
+    "registry",
+    "fetcher",
+    "sources",
+    "db",
+    "fetchers",
+)
+
+#: 只做文件级检查的名字：``src/blogfeeds/storage/`` 是**新**的 SQLite 包（见 ``OLD_MODULE_PATTERN``
+#: 注释里为何把 ``storage`` 排除在文本守卫之外），断言它"不是目录"会把现行架构判成违规；
+#: 旧平钺 ``storage.py`` 仍然是禁的。
+LEGACY_MODULE_FILE_ONLY_NAMES = frozenset({"storage"})
+
+
+def legacy_module_paths(package_root: Path) -> List[str]:
+    """返回 ``package_root``（即 ``src/blogfeeds``）下仍存在的旧模块路径。
+
+    Args:
+        package_root: 包目录，例如 ``REPO_ROOT / "src" / "blogfeeds"``。
+
+    Returns:
+        违规路径（文件写成 ``registry.py``，目录写成 ``fetchers/``）；无违规时为空。
+    """
+    found: List[str] = []
+    for name in LEGACY_MODULE_NAMES:
+        module_file = package_root / (name + ".py")
+        if module_file.exists():
+            found.append(module_file.name)
+        if name in LEGACY_MODULE_FILE_ONLY_NAMES:
+            continue
+        module_dir = package_root / name
+        if module_dir.is_dir():
+            found.append(module_dir.name + "/")
+    return sorted(found)
+
 
 def test_new_package_layout_importable() -> None:
     import blogfeeds.acquisition.service
@@ -110,6 +161,26 @@ def test_data_file_name_allowlist_does_not_whitelist_imports(tmp_path: Path) -> 
     real = REPO_ROOT / "src" / "blogfeeds" / "storage" / "database.py"
     assert "blogfeeds.db" in real.read_text(encoding="utf-8")  # 守卫前提：该文件确有同名 token
     assert _violations_in(real) == []
+
+
+def test_old_module_paths_do_not_exist_on_disk() -> None:
+    """旧扁平模块不得以**文件/目录**形式复活（与 import 写法无关）。"""
+    found = legacy_module_paths(REPO_ROOT / "src" / "blogfeeds")
+    assert found == [], "src/blogfeeds 下又出现了旧模块路径: %s" % found
+
+
+def test_path_guard_catches_relative_import_regression(tmp_path: Path) -> None:
+    """回归：加回旧模块并改用相对 import 时，文本守卫看不见、路径守卫必须抓到。"""
+    package_root = tmp_path / "blogfeeds"
+    package_root.mkdir()
+    importer = package_root / "cli.py"
+    importer.write_text("from .registry import SourceRegistry\n", encoding="utf-8")
+    assert _violations_in(importer) == [], "相对 import 不该命中文本守卫（否则本测试失去意义）"
+    assert legacy_module_paths(package_root) == []
+
+    (package_root / "registry.py").write_text("class SourceRegistry: ...\n", encoding="utf-8")
+    (package_root / "fetchers").mkdir()
+    assert legacy_module_paths(package_root) == ["fetchers/", "registry.py"]
 
 
 def test_cli_entry_points_work() -> None:

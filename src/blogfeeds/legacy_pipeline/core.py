@@ -18,7 +18,7 @@ import aiohttp
 
 from ..acquisition import registry
 from ..acquisition.fetcher import BaseFetcher, build_chain
-from ..domain.config import Settings, today_in_beijing
+from ..domain.config import Settings, legacy_scan_dir, today_in_beijing
 from ..domain.errors import ConfigError
 from ..domain.models import (
     OUTCOME_EMPTY,
@@ -198,9 +198,20 @@ def run(
     )
 
 
-def build_raw_only(settings: Settings, run_date: str) -> None:
-    """只重建 combined_raw 与 index.json（不抓取）。"""
+def build_raw_only(settings: Settings, run_date: str) -> int:
+    """只重建 combined_raw 与 index.json（不抓取）。
+
+    两个 builder 都可能因"没有可重建的内容"而跳过（保护性约束：不用空数据覆盖历史产物）。
+    CLI 需要区分"真的产出了东西"与"什么都没做"，否则脚本/CI 会把空转当成成功，
+    所以这里返回**实际写出的产物个数**（0～2），而不是 ``None``。
+
+    扫描根在此**只算一次**：干净检出里它退回 ``legacy/sources``，而 combined 的写入会
+    创建 ``{base_dir}/data/exports``；若让 index 重新解析，它会立即改扫那个刚建出的空目录，
+    结果是 combined 有产物、index.json 静默缺失。
+    """
     from . import index as index_mod
 
-    combined_mod.build(settings, run_date)
-    index_mod.build(settings, run_date)
+    scan_dir = legacy_scan_dir(settings.base_dir)
+    written = int(combined_mod.build(settings, run_date, scan_dir=scan_dir) > 0)
+    written += int(index_mod.build(settings, run_date, scan_dir=scan_dir) is not None)
+    return written

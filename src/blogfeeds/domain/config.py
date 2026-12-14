@@ -278,13 +278,48 @@ class Settings:
         }
 
 
+#: 仓库根的**识别标志**：命中任一即认为该目录是项目根（源码检出 / editable 安装）。
+#: ``legacy/`` 是目录、``config/sources.yaml`` 是文件，所以判定统一用"存在"，
+#: 不为每个标志再维护一份"是目录还是文件"的表。
+PROJECT_ROOT_SENTINELS = (LEGACY_ROOT, Path("config") / "sources.yaml")
+
+
+def require_project_root(candidate: Path) -> Path:
+    """校验 ``candidate`` 具备仓库根特征并原样返回，否则抛 :class:`ConfigError`。
+
+    Raises:
+        ConfigError: 缺少 :data:`PROJECT_ROOT_SENTINELS` 里的全部标志。
+    """
+    candidate = Path(candidate)
+    if any((candidate / name).exists() for name in PROJECT_ROOT_SENTINELS):
+        return candidate
+    raise ConfigError(
+        "无法推断数据根目录：%s 不像仓库根（缺少 %s）。请显式设置 %s"
+        % (
+            candidate,
+            " 或 ".join(name.as_posix() for name in PROJECT_ROOT_SENTINELS),
+            ENV_BASE_DIR,
+        )
+    )
+
+
 def default_base_dir() -> Path:
     """仓库根目录（``src/blogfeeds/domain/config.py`` 向上四级）。
 
     层级数由文件位置决定：``domain`` 子包使本模块比迁移前深一级，
     因此这里必须是 ``parents[3]``，否则基准目录会停在 ``src`` 下。
+
+    ``parents[3]`` 只在**源码检出**（含 editable 安装）里等于仓库根；装成普通 wheel 后
+    本文件位于 ``<venv>/lib/python3.X/blogfeeds/domain/config.py``，推算结果是
+    ``<venv>/lib/python3.X`` —— 它**存在**，因此 :meth:`Settings.from_env` 的"存在即可"
+    检查会接受它，随后 ``blogfeeds fetch`` 会往 ``<venv>/lib/…/data/`` 写库。
+    因此推断结果必须过 :func:`require_project_root`：不像仓库根就抛 :class:`ConfigError`
+    并点名 ``BLOG_FEEDS_BASE_DIR``，而不是把猜错的路径静默传下去。
+
+    Raises:
+        ConfigError: 推算出的目录不具备仓库根特征（典型：wheel 安装）。
     """
-    return Path(__file__).resolve().parents[3]
+    return require_project_root(Path(__file__).resolve().parents[3])
 
 
 def legacy_sources_dir(base_dir: Path) -> Path:
@@ -305,6 +340,25 @@ def legacy_sources_dir(base_dir: Path) -> Path:
         return base
     legacy_sources = base / LEGACY_ROOT / LEGACY_SOURCES_SUBDIR
     return legacy_sources if legacy_sources.is_dir() else base
+
+
+def legacy_scan_dir(base_dir: Path) -> Path:
+    """legacy Markdown 流水线的**读取**根目录（``{folder}/Daily/summary_*.md`` 所在处）。
+
+    正常运行时产物写在 :attr:`Settings.exports_dir`（``{base_dir}/data/exports``），因此它以
+    存在即优先；干净检出里 ``data/`` 还不存在，历史 summary 只在 ``legacy/sources/`` 下，
+    此时退回 :func:`legacy_sources_dir` 的结果（该函数自己还会处理迁移前布局与测试 fixture）。
+
+    Args:
+        base_dir: 数据根目录（``Settings.base_dir``）。
+
+    Returns:
+        combined/index 应当扫描的目录。
+    """
+    exports = Path(base_dir) / EXPORTS_DIR
+    if exports.is_dir():
+        return exports
+    return legacy_sources_dir(base_dir)
 
 
 def legacy_asset_path(base_dir: Path, name: str) -> Path:

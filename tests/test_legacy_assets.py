@@ -39,6 +39,15 @@ CRAWLER_REMOVAL_REPORT = REPO_ROOT / "docs" / "evidence" / "P2" / "crawler-remov
 #: 迁移当时的信源数（仓库所有者确认的资产规模）
 EXPECTED_SOURCE_COUNT = 92
 
+#: ``legacy/sources/*/Daily/summary_*.md`` 的实测数量（若数据增加需显式更新）
+EXPECTED_SUMMARY_COUNT = 21
+
+#: ``legacy/MANIFEST.json`` 的条目数 = 现存 117 + Task 3 删除的 92 个 crawler
+EXPECTED_MANIFEST_ENTRIES = 209
+
+#: ``legacy/`` 下现存且受 git 跟踪的文件数（= 209 - 92）
+EXPECTED_PRESENT_FILES = 117
+
 
 def _manifest() -> Dict[str, str]:
     """读取 ``legacy/MANIFEST.json``（迁移当时的 sha256 快照）。"""
@@ -53,12 +62,14 @@ def _removed_crawlers() -> Dict[str, str]:
 
 
 def test_all_legacy_summaries_preserved() -> None:
-    """92 份 index.md 与全部 summary 必须仍在版本控制下。"""
-    manifest = _manifest()
-    index_md = [p for p in manifest if p.endswith("/index.md")]
-    summaries = [p for p in manifest if "/Daily/" in p]
+    """92 份 index.md 与全部 summary 必须真的在 ``legacy/`` 里——数文件系统，不数清单。"""
+    index_md = sorted(LEGACY_DIR.glob("sources/*/index.md"))
+    summaries = sorted(LEGACY_DIR.glob("sources/*/Daily/summary_*.md"))
     assert len(index_md) == EXPECTED_SOURCE_COUNT
-    assert len(summaries) == 21  # 迁移前实测值；若数据增加需显式更新
+    assert len(summaries) == EXPECTED_SUMMARY_COUNT
+    # 归档目录名必须与注册表的 folder 集合逐一对应（迁移只换父目录，不改名字）
+    registry = SourceRegistry.load(REPO_ROOT / DEFAULT_CONFIG_RELPATH)
+    assert {path.parent.name for path in index_md} == {source.folder for source in registry.all()}
 
 
 def test_legacy_files_are_tracked_and_unmodified() -> None:
@@ -93,6 +104,26 @@ def test_no_legacy_crawler_remains_and_all_sources_covered() -> None:
     assert crawlers == [], f"仍有 {len(crawlers)} 个重复 crawler.py"
     registry = SourceRegistry.load(REPO_ROOT / DEFAULT_CONFIG_RELPATH)
     assert len(registry.all()) == EXPECTED_SOURCE_COUNT  # 删除前后信源数不变
+
+
+def test_manifest_gap_is_exactly_the_deleted_crawlers() -> None:
+    """``MANIFEST.json``（209）减现存受跟踪文件（117）必须正好是删除的 92 个 crawler。
+
+    不把这条差异固定下来，读者跑 ``sha256sum -c`` 会看到 92 条"幻影缺失"，
+    无法区分"有意删除"与"真的丢了文件"。
+    """
+    manifest = set(_manifest())
+    current = set(legacy_manifest(LEGACY_DIR))
+    assert len(manifest) == EXPECTED_MANIFEST_ENTRIES
+    assert len(current) == EXPECTED_PRESENT_FILES
+    assert current <= manifest, "现存文件不在清单里: %s" % sorted(current - manifest)
+
+    removed = manifest - current
+    assert removed == {rel for rel in removed if rel.endswith("/crawler.py")}, (
+        "清单与现存的差异里混进了非 crawler 文件: %s" % sorted(removed)
+    )
+    assert len(removed) == EXPECTED_SOURCE_COUNT
+    assert {LEGACY_ROOT.as_posix() + "/" + rel for rel in removed} == set(_removed_crawlers())
 
 
 def test_deleted_crawlers_match_removal_report() -> None:

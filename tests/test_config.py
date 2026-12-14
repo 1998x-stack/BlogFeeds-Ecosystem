@@ -6,8 +6,19 @@ from pathlib import Path
 
 import pytest
 
-from blogfeeds.domain.config import ENV_VARS, Secret, Settings, validate_date
+from blogfeeds.domain.config import (
+    ENV_BASE_DIR,
+    ENV_VARS,
+    Secret,
+    Settings,
+    default_base_dir,
+    require_project_root,
+    validate_date,
+)
 from blogfeeds.domain.errors import ConfigError
+
+#: 仓库根（``tests/test_config.py`` 向上两级）
+REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_defaults_are_safe(tmp_path: Path) -> None:
@@ -110,6 +121,38 @@ def test_invalid_env_raises_config_error(tmp_path: Path, env: dict) -> None:
 def test_base_dir_must_exist(tmp_path: Path) -> None:
     with pytest.raises(ConfigError):
         Settings.from_env(environ={"BLOG_FEEDS_BASE_DIR": str(tmp_path / "nope")})
+
+
+def test_default_base_dir_is_repo_root() -> None:
+    """默认基准目录必须就是仓库根（轮子安装下这个假设不成立，因此有下面的 sentinel 守卫）。"""
+    assert default_base_dir() == REPO_ROOT
+    assert (default_base_dir() / "legacy").is_dir()
+
+
+def test_default_base_dir_rejects_layout_without_project_root_sentinel(tmp_path: Path) -> None:
+    """合成一个"存在但不像仓库根"的目录（等价于 wheel 下的 ``<venv>/lib/python3.X``）必须报错。
+
+    这类目录 **存在**，所以 ``Settings.from_env`` 的"存在即可"检查会放过它；
+    缺少 sentinel 时不报错，用户只会看到 "0 sources" 与一个写错位置的数据目录。
+    """
+    installed = tmp_path / "python3.11"  # 只有目录，没有 legacy/ 也没有 config/sources.yaml
+    installed.mkdir()
+    with pytest.raises(ConfigError) as excinfo:
+        require_project_root(installed)
+    assert ENV_BASE_DIR in str(excinfo.value), "错误信息必须点名用户该设哪个变量"
+    assert str(installed) in str(excinfo.value)
+
+
+def test_require_project_root_accepts_either_sentinel(tmp_path: Path) -> None:
+    """两个 sentinel 各自单独就够：``legacy/`` 目录或 ``config/sources.yaml`` 文件。"""
+    by_legacy = tmp_path / "with-legacy"
+    (by_legacy / "legacy").mkdir(parents=True)
+    assert require_project_root(by_legacy) == by_legacy
+
+    by_config = tmp_path / "with-config"
+    (by_config / "config").mkdir(parents=True)
+    (by_config / "config" / "sources.yaml").write_text("version: 1\n", encoding="utf-8")
+    assert require_project_root(by_config) == by_config
 
 
 def test_settings_is_immutable(tmp_path: Path) -> None:
