@@ -408,3 +408,235 @@ $ .venv/bin/python -m pytest tests/test_html_blocks.py tests/test_extraction.py 
    但 Task 7 开工前必须先补上，否则 `extract --pending` 无处回填。
 5. **`method` 在降级分支上仍是 `feed_inline`。** 这是刻意的（"这段正文是谁产出的"），但读库的人
    必须同时看 `status`/`error_reason` 才能知道它是降级结果——导出/展示侧不能只看 `method`。
+
+---
+
+## P2-B Task 7 — 提取流水线
+
+> 分支 `p2b/knowledge-foundation`。本小节覆盖 **`Repository.apply_extraction`**、
+> **`application/knowledge_service.py`（`extract_pending` / `extract_article` / `extract_ingested`）**
+> 与 **`feed.py extract`**。不新增迁移、不新增依赖（`extraction_attempts` 由 0002 提供）。
+
+### 1. 结论
+
+| 项 | 结果 |
+|---|---|
+| `tests/test_extraction_pipeline.py` | **13 passed** |
+| 全量测试 | **512 passed**（499 基线 + 13） |
+| `ruff check` / `ruff format --check` / `mypy --strict` | 全绿（`ruff format` 检查 91 个文件，`mypy` 检查 49 个源文件） |
+| `scripts/reproduce_p0.py` | `PRESENT=0  ABSENT=10`（10/10 ABSENT） |
+| `scripts/mutation_check.py` | 9/9 变异全部被捕获 |
+| `bash scripts/verify_p2b0.sh` | `gate result: PASS`（跑完还原该脚本重写的 `critical-hardening-gate.md`） |
+| 迁移目录 | 仍只有 `0001_initial.sql` + `0002_article_content.sql`（本任务不动 schema） |
+
+**RED 阶段未单独捕获**（NOT RUN，如实标注）：本任务的实现与测试同批落地，没有留下"实现前先看到
+失败"的原始输出。下面全部是 GREEN 的真实命令与真实输出。
+
+### 2. CLI 契约
+
+```text
+feed.py extract --pending [--limit N] [--json]
+feed.py extract --article ARTICLE_ID [--json]
+feed.py fetch   [...] [--extract]
+```
+
+| 契约 | 取值 / 行为 |
+|---|---|
+| `--pending` / `--article` | **互斥且必填**（两个都不给或都给 → 用法错误，退出码 2） |
+| stdout | `--json` 时**只有一份 JSON**，键固定为 `ok` / `processed` / `by_status` / `by_quality` / `kept` / `errors` |
+| stderr | 进度与结构化日志（`extract.batch_done` 等），不污染 stdout |
+| 退出码 | 0 = 处理完成（**含空批次**）；2 = 用法错误（未知文章 `article_not_found`）；4 / 5 = 有 `errors`（被隔离的异常）且部分 / 全部未处理成功；6 = 内部错误 |
+| `status=failed` / `skipped` | 是**提取结论**（降级到摘要 / 无正文可提），不是命令失败——退出码仍是 0 |
+| `--limit` | 只对 `--pending` 有意义（默认不限）；处理顺序按 `version_id` 升序 |
+| `--article` | 提**当前版本**，**不看** `extraction_status`：显式点名 = 就算已经终态也再来一次 |
+| `--extract`（fetch） | 只提**本轮入库**的版本（依据 `article_observations.seen_version_id`），**不退化成** `extract_pending`：一轮采集不该顺手把历史积压全抓一遍。它**不改变** `fetch` 的退出码（那个码描述的是采集，契约已锁定），提取异常在 `payload["extraction"]["errors"]` 里 |
+
+### 3. 真实捕获输出（fixture server，5 条版本，不为证据造数据）
+
+夹具库：本地 `AcqServer`（`/post/full` 完整页、`/post/zh` 中文页、`/post/403`、`/post/short`），
+5 条版本按 A/B/C/D/E 顺序插入，覆盖降级链四个分支。
+
+```bash
+$ export BLOG_FEEDS_BASE_DIR=/tmp/bf-evidence/repo BLOG_FEEDS_ENV=test PYTHONPATH=src
+$ .venv/bin/python feed.py extract --pending --limit 2 --json --allow-private-networks
+{
+  "ok": true,
+  "processed": 2,
+  "by_status": {
+    "succeeded": 2
+  },
+  "by_quality": {
+    "L3_FULL_CONTENT": 2
+  },
+  "kept": 0,
+  "errors": 0
+}
+# exit=0
+# stderr（stdout 之外，含进度日志）：
+# blogfeeds: 警告: --allow-private-networks 已生效 —— 私有/回环/链路本地/云元数据地址一律放行，仅限本地 fixture server（BLOG_FEEDS_ENV=test），绝不可用于生产。
+# 2026-12-14T20:17:11+0800 INFO    extract.batch_done report="{'processed': 2, 'by_status': {'succeeded': 2}, 'by_quality': {'L3_FULL_CONTENT': 2}, 'kept': 0, 'errors': 0}"
+
+$ .venv/bin/python feed.py extract --pending --limit 2 --json --allow-private-networks
+{
+  "ok": true,
+  "processed": 2,
+  "by_status": {
+    "failed": 1,
+    "partial": 1
+  },
+  "by_quality": {
+    "L1_FEED_SUMMARY": 1,
+    "L2_PARTIAL_CONTENT": 1
+  },
+  "kept": 0,
+  "errors": 0
+}
+# exit=0
+
+$ .venv/bin/python feed.py extract --pending --json --allow-private-networks
+{
+  "ok": true,
+  "processed": 1,
+  "by_status": {
+    "skipped": 1
+  },
+  "by_quality": {
+    "L0_TITLE_ONLY": 1
+  },
+  "kept": 0,
+  "errors": 0
+}
+# exit=0
+
+$ .venv/bin/python feed.py extract --pending --json --allow-private-networks   # 真正的空批次
+{
+  "ok": true,
+  "processed": 0,
+  "by_status": {},
+  "by_quality": {},
+  "kept": 0,
+  "errors": 0
+}
+# exit=0（空批次是成功，不是错误）
+
+$ .venv/bin/python feed.py extract --article 1 --json --allow-private-networks
+{
+  "ok": true,
+  "processed": 1,
+  "by_status": {
+    "succeeded": 1
+  },
+  "by_quality": {
+    "L3_FULL_CONTENT": 1
+  },
+  "kept": 0,
+  "errors": 0
+}
+# exit=0
+
+$ .venv/bin/python feed.py extract --article 987654 --json
+{
+  "ok": false,
+  "error": "article_not_found",
+  "article_id": 987654
+}
+# exit=2
+
+$ .venv/bin/python feed.py extract --json
+# exit=2（既没有 --pending 也没有 --article：argparse 互斥组必填）
+```
+
+落库结果（同一夹具库，`sqlite3` 直读，非推断）：
+
+```text
+-- article_versions（七列）
+(1, '完整文章页', 'succeeded', 'L3_FULL_CONTENT', 'trafilatura', 'trafilatura@2.0.0', None, 474)
+(2, '正文随 Feed 下发', 'succeeded', 'L3_FULL_CONTENT', 'feed_inline', 'feed_inline@1', None, 1500)
+(3, '付费墙 403', 'failed', 'L1_FEED_SUMMARY', 'feed_inline', 'feed_inline@1', 'http_403', 6)
+(4, '摘要页', 'partial', 'L2_PARTIAL_CONTENT', 'trafilatura', 'trafilatura@2.0.0', 'content_too_short', 31)
+(5, '只有标题', 'skipped', 'L0_TITLE_ONLY', 'none', 'none@1', 'no_url', None)
+-- 等级分布：L0_TITLE_ONLY 1 / L1_FEED_SUMMARY 1 / L2_PARTIAL_CONTENT 1 / L3_FULL_CONTENT 2
+-- 状态分布：failed 1 / partial 1 / skipped 1 / succeeded 2
+```
+
+### 4. 续跑证据
+
+续跑**没有游标表**：处理过的版本写成终态后就不再是 `not_attempted`，所以同样的 `--limit 2`
+第二次调用拿到的是下一批。上面三次 `--pending` 的真实输出即证据：
+
+| 调用 | 处理 | `by_status` | `by_quality` |
+|---|---|---|---|
+| 1 | 2 | `succeeded: 2` | `L3_FULL_CONTENT: 2` |
+| 2 | 2 | `failed: 1, partial: 1` | `L1_FEED_SUMMARY: 1, L2_PARTIAL_CONTENT: 1` |
+| 3 | 1 | `skipped: 1` | `L0_TITLE_ONLY: 1` |
+| 4 | 0 | `{}` | `{}` |
+
+三次 `--limit 2` 合计处理 5 条、没有重复、没有遗漏。测试同口径断言：
+`test_extract_pending_processes_next_batches_and_is_resumable`（逐批断言
+`statuses(repo)` 与 `by_*`，并断言 `acq.hits() == 3`——B 的正文随 Feed 下发，一个请求都不发）。
+
+### 5. 绝不降级（规则 + 测试）
+
+规则（写进 `Repository.apply_extraction` 的 docstring）：**存量版本的 `content_quality` 高于本次结果时，
+只写 `extraction_attempts` 一行，版本行的 `content_text` / `content_quality` / `content_length`
+（连同 `extraction_status` / `extraction_method` / `extractor_version` / `error_reason`）一律不动**——
+已经有了 `L3` 全文，一次 `L1` 的失败重试不得把全文掘成摘要。等级比较按 `L0 < L1 < L2 < L3`。
+
+例外（同一条规则的另一半，必须一起读）：`extraction_status='not_attempted'` 的行**不受**该规则保护。
+那个状态意味着"还没有任何一次提取结论"，它的 `L1` 只是 0002 迁移写给旧行的**默认值**，不是内容。
+若把它当成"更好的存量"，一次 `L0/skipped`（既无正文也无摘要）就永远写不进去，该行会永远停在
+`not_attempted`、反复占用 `--pending` 的窗口（`ORDER BY version_id LIMIT n` 下会把后面真正待处理
+的版本饿死）。夹具库的第 5 条即此例：默认 `L1` → 应用 `L0/skipped`，`content_length=NULL`。
+
+测试：`test_no_downgrade_keeps_full_content_and_records_attempt`
+（存量 `L3` + 传入 `L1/http_403` → `content_text` 仍是全文、`content_quality` 仍是 `L3`、
+`extraction_status` 仍是 `succeeded`/`error_reason` 仍为空，同时 `extraction_attempts` 第 2 行
+如实记录 `L1/failed/http_403`）；反方向升级由 `test_upgrade_from_summary_to_full_content_is_applied`
+兜住；批次报告里 `kept` 计数由 `test_extract_pending_counts_no_downgrade_as_kept` 覆盖。
+
+### 6. `apply_extraction` 的落库口径
+
+| 列 | 取值 |
+|---|---|
+| `content_text` | `ExtractionResult.content_text`（`None` 保持 NULL；**不**用空字符串冒充"有正文"） |
+| `content_quality` | `ExtractionResult.quality`（`L0`–`L3`） |
+| `extraction_method` | `feed_inline` / `trafilatura` / `none` |
+| `extractor_version` | 如 `trafilatura@2.0.0` / `feed_inline@1` |
+| `extraction_status` | `succeeded` / `partial` / `failed` / `skipped`（由等级派生，与等级永远一致） |
+| `error_reason` | `http_403` / `content_too_short` / `no_url` / `cloud_metadata_host` … |
+| `content_length` | `len(content_text)`（**字符数**，与 400/1200 阈值同一口径，不是字节数） |
+| `content_hash` | **不动**：那是 Feed 内容指纹（身份/版本规则的输入），重跑提取不得让它变化 |
+| `extraction_attempts` | 每次调用一行；`content_hash` 记的是**抽出来的正文**的 sha256（可对比两次尝试是否抽到同一段正文），`raw_sha256` 留 NULL（本层没有响应体） |
+
+幂等：同一份 `result` 重复应用，版本行逐字段相同、`content_hash` 不变、每次调用只多一条 attempt
+（`test_apply_extraction_writes_seven_columns_and_is_idempotent`）。
+
+### 7. 单条失败 / 取消
+
+| 场景 | 行为 | 证据 |
+|---|---|---|
+| 403（付费墙形态） | 降级到摘要，`failed` + `http_403`，正文位置放摘要 | `test_per_item_failure_is_isolated_and_records_its_reason` |
+| 被 URL 策略拦截（`169.254.169.254`） | `skipped` + `cloud_metadata_host`，**一个请求都不发** | 同上 |
+| 回填抛异常 | 只隔离那一条（`errors += 1`），版本仍是 `not_attempted`，其余照常 | 同上 |
+| 外层取消（`CancelledError`） | **整批停止**，已回填的保留、没轮到的仍是 `not_attempted`（即"取消 = 天然可续跑"） | 实现与 docstring；无自动化测试（取消必须能停住 `fetch`/`extract`，所以刻意不吞） |
+
+### 8. 剩余风险
+
+1. **`--pending` 没有内置上限。** 不给 `--limit` 就是"把全量 `not_attempted` 都提一遍"，每条都要真的
+   抓一次页面。历史积压（legacy 导入之后可能上万条）必须靠 `--limit` 分批，P2-C 的调度要把它变成
+   默认行为，而不是依赖运维记得加参数。
+2. **"不降级"只比较等级，不比较内容。** 同为 `L3` 时新结果会覆盖旧结果；`L3(474 字)` 被
+   `L3(400 字)` 覆盖在规则上完全允许。要不要引入"同一等级内按长度/质量择优"是 P2-C 的策略决定，
+   本任务不猜。
+3. **`extraction_attempts` 的 `attempt_id` 顺序 = 完成顺序。** 并发（默认 4）下它不与
+   `version_id` 同序；它是日志，不是快照，读它推断批次顺序会错。批次顺序看 `version_id`。
+4. **`content_length` 是字符数。** 统计磁盘/展示宽度要用 `length(content_text)` 之外的换算，
+   不要把它当字节数。
+5. **`fetch --extract` 不影响 `fetch` 的退出码。** 采集成功而提取全部炸掉时进程仍退 0，异常只在
+   `payload["extraction"]["errors"]` 里。这是刻意保持既有退出码契约（`test_cli_contract` 锁定 4/5），
+   但意味着"绿灯"不等于"提取成功"，看板必须读那段 JSON。
+6. **不写 `articles.language`、不重算 `content_hash`、不产生新版本。** 提取是**就地回填**同一行版本
+   （版本不可变指的是 Feed 内容维度）；正文变化不会触发版本号变化，需要"正文历史"时只能读
+   `extraction_attempts`。
+7. **真实网页上的抽取质量仍未测量**（沿用 Task 4-5 的剩余风险 1）。本小节的数字全部来自本进程
+   fixture server。
