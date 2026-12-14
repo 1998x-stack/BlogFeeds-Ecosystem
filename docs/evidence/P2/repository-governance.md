@@ -42,7 +42,8 @@
 1. **未跟踪文件**：Before 基线盘的是**工作树**，因此含 1 个从未入库的文件
    `docs/rasks-p2-p3.prompt`（55 524 B，未跟踪）。本次 After 采集在同一工作树里做，**同样包含它**
    —— 两份 inventory 在这条上口径一致。但**全新 clone 里没有这个文件**，所以在 clone 里重跑
-   会比本文件的 `totals.files` **各少 1**（336 → 335、255 → 254，实测见 §1.3）。
+   会比本文件的 `totals.files` 少 1（255 → 254）；Before 侧另缺下面两个未提交文件，因此少 3
+   （336 → 333）。两个数都是 §1.3 干净检出的实测值，不是推算。
    另外 Before 采集时 `scripts/audit_repository.py` 与 `tests/test_audit_repository.py` 尚未提交
    （Task 1 刚创建），它们也被计入 —— 这才是 tracked 333 与 `totals.files` 336 相差 3 的全部原因。
 2. **审计排除自身产物**：`docs/evidence/**/inventory-*` 不参与盘点（否则报告正文里出现的每个路径
@@ -111,12 +112,44 @@ for tag, f in [("before", "docs/evidence/P2/inventory-before.json"),
     print("  .py / .md / crawler.py  ", n(lambda x: x["path"].endswith(".py")),
           n(lambda x: x["path"].endswith(".md")), n(lambda x: x["path"].endswith("/crawler.py")))
     print("  under legacy/           ", n(lambda x: x["path"].startswith("legacy/")))
+    print("  duplicate_groups        ", d["totals"]["duplicate_groups"])
     print("  duplicate_files         ", d["totals"]["duplicate_files"])
     print("  empty_files             ", d["totals"]["empty_files"])
     print("  excluded_generated      ", d["excluded_generated"])
     print("  unknown                 ", len(d["unknown"]))
 EOF
 ```
+
+实际输出（未截断）：
+
+```text
+== before
+  totals.files             336
+  by_status                {'ACTIVE': 110, 'LEGACY': 205, 'UNKNOWN': 21}
+  by_category              {'CI': 1, 'CONFIG': 7, 'DEPLOY': 1, 'DOC': 41, 'EVALUATION': 10, 'LEGACY_DATA': 205, 'ROOT_FILE': 2, 'RUNTIME': 4, 'SCRIPT': 8, 'SOURCE': 36, 'TEST': 21}
+  .py / .md / crawler.py   155 162 92
+  under legacy/            0
+  duplicate_groups         0
+  duplicate_files          0
+  empty_files              0
+  excluded_generated       ['docs/evidence/P2/inventory-before.csv', 'docs/evidence/P2/inventory-before.json']
+  unknown                  21
+== after
+  totals.files             255
+  by_status                {'ACTIVE': 112, 'LEGACY': 118, 'UNKNOWN': 25}
+  by_category              {'CI': 1, 'CONFIG': 6, 'DOC': 42, 'EVALUATION': 11, 'LEGACY_DATA': 118, 'ROOT_FILE': 2, 'SCRIPT': 10, 'SOURCE': 41, 'TEST': 24}
+  .py / .md / crawler.py   72 163 0
+  under legacy/            118
+  duplicate_groups         0
+  duplicate_files          0
+  empty_files              0
+  excluded_generated       ['docs/evidence/P2/inventory-after.csv', 'docs/evidence/P2/inventory-after.json', 'docs/evidence/P2/inventory-before.csv', 'docs/evidence/P2/inventory-before.json']
+  unknown                  25
+```
+
+第 4–9 行的计数与第 10 行的 `by_category.RUNTIME` 都直接来自上面这两段：`before` 是
+`336 / ACTIVE 110·LEGACY 205·UNKNOWN 21`，`after` 是 `255 / ACTIVE 112·LEGACY 118·UNKNOWN 25`。
+（`before` 的 `ACTIVE 110` 比 §1.3 干净检出的 `107` 多 3，就是 §1.2 第 1 条那三个未提交文件。）
 
 ## 2. 前后对照表
 
@@ -145,7 +178,7 @@ Before 侧**没有留存**当时的 pytest 原始输出（`b8988dd:docs/evidence
 ```bash
 git archive b8988dd | tar -x -C /tmp/p2a-before-clean
 cd /tmp/p2a-before-clean && PYTHONPATH=$PWD/src <repo>/.venv/bin/python -m pytest -q -p no:cacheprovider
-# → 301 passed in 55.86s
+# → 301 passed in 56.37s（定稿前重跑一次，结果同为 301，仅耗时有差）
 ```
 
 一句限制：这个 301 只含 `b8988dd` **提交内**的测试；Task 1 新增的 5 个审计测试当时尚未提交
@@ -170,16 +203,46 @@ feedparser   src/blogfeeds/acquisition/feedparse.py
 yaml         src/blogfeeds/acquisition/service.py src/blogfeeds/domain/sources.py
 ```
 
-dev 组（`pytest>=8.0`、`pytest-cov>=5.0`、`ruff>=0.6`、`mypy>=1.10`、`types-pyyaml`）：
+`pyproject.toml` 里有**两个都叫 `dev` 的块**，两边的依赖都逐条查了：
+
+- `[project.optional-dependencies].dev`：`pytest>=8.0`、`pytest-cov>=5.0`、`ruff>=0.6`、`mypy>=1.10`
+  （安装入口：`uv sync --extra dev`，`scripts/setup.sh` 就是这么装的）
+- `[dependency-groups].dev`：`types-pyyaml>=6.0.12.20250915`
+  （PEP 735 的默认 dev group，`uv sync` 会自动装）
+
+逐个依赖的核对：
 
 - `pytest`：16 个 `tests/*.py` 直接 `import pytest`；
 - `pytest-cov`：`.github/workflows/ci.yml` 用 `pytest --cov --cov-report=term-missing`（4 处命中）；
 - `ruff` / `mypy`：命令行工具，不由代码导入（`.venv/bin/ruff`、`.venv/bin/mypy` 存在）；
 - `types-pyyaml`：`yaml` 的类型存根，供 mypy `strict` 用。
 
-**结论：3 个运行期依赖 + 5 个 dev 依赖全部有使用者，未使用依赖 = 0。**
+**结论：3 个运行期依赖 + 5 个 dev 依赖（两处 `dev` 块合计）全部有使用者，未使用依赖 = 0。**
 Before 侧无此度量 —— 当时更实际的问题是 `requirements.txt` 与 `pyproject.toml` **两份依赖声明**
 （Task 5 已删除 `requirements.txt`，本次 `by_category.CONFIG` 因此 7 → 6）。
+
+### 2.3 分类迁移：`DEPLOY` 1 → 0（`setup.sh` → `scripts/setup.sh`）
+
+`by_category` 里有一个类别整块消失（§1.4 输出里 Before 有 `'DEPLOY': 1`，After 没有这个键）。
+这不是漏算：`setup.sh` 换了位置，**同时也换了内容**。
+
+| | 路径 | `category` | `size_bytes` | `sha256` |
+|---|---|---|---|---|
+| Before | `setup.sh`（仓库根） | `DEPLOY` | 3028 | `3dc7b953…bf761739` |
+| After | `scripts/setup.sh` | `SCRIPT` | 3130 | `e259a296…38e139` |
+
+- **类别为什么变了**：`audit_repository.classify()` 先按目录前缀判定，`scripts/` 命中 `SCRIPT`
+  就直接返回；`DEPLOY`（`_DEPLOY_NAMES = {"setup.sh"}`）只在文件名落在根目录时才生效。
+  因此 `DEPLOY` 1 → 0，`SCRIPT` 8 → 10（+`scripts/setup.sh`、+`scripts/migrate_legacy_assets.py`）。
+  `DEPLOY` 这个类别本身仍保留在脚本里（`deploy/` 前缀 + 根目录 `setup.sh` 名字规则），只是当前
+  仓库里没有文件再落到它。
+- **内容为什么也变了**（不是纯 `git mv`）：随迁移一并修了 dev extra ——
+  `uv sync --quiet` → `uv sync --locked --extra dev --quiet`（不加 `--extra dev`，uv 会把
+  ruff/mypy/pytest 从 `.venv` 里裁掉，开发者随后无法跑门禁），同时 `cd "$(dirname "$0")"` →
+  `cd "$(dirname "$0")/.."`（脚本挪进 `scripts/` 后要先回仓库根）、删掉已不存在的
+  `requirements.txt` 回退分支、以及 `all_sources` 的 import 路径
+  （`blogfeeds.fetchers` → `blogfeeds.acquisition.registry`）。以上四处就是 3028 → 3130 B、
+  sha256 变化的原因。
 
 ## 3. 历史资产零丢失核对
 
@@ -267,7 +330,11 @@ Before 的 21 个 `UNKNOWN` **一个都没被消解**（`docs/...` 与 `tests/..
 而变成 `ACTIVE`，`UNKNOWN` 显示为 **20**（见 §1.2 第 2 条的实测）。这不是治理状态变化，
 只是审计的文本引用口径把"证据文档提到它"也算成了引用。
 
-## 6. 门禁结果（原样输出）
+## 6. 门禁关键输出（完整输出可按下列命令复跑）
+
+这些块里**只有 gitleaks 一处是节选**（去掉它的 ASCII banner 与 ANSI 颜色码，保留两条结论行，
+已在块内标注）；其余每块都是该命令的**完整**输出，没有截断。块内的时间戳/耗时/扫描字节数来自
+本文件定稿前的最后一次重跑；与首次采集相比，通过项与计数未变，只有这些易变指标不同。
 
 ```bash
 $ .venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/mypy
@@ -277,25 +344,73 @@ Success: no issues found in 41 source files
 # exit 0
 
 $ .venv/bin/python -m pytest -q
+........................................................................ [ 22%]
+........................................................................ [ 44%]
+........................................................................ [ 67%]
+........................................................................ [ 89%]
 ..................................                                       [100%]
-322 passed in 56.77s
+322 passed in 56.91s
 # exit 0
 
 $ .venv/bin/python scripts/reproduce_p0.py
+被测代码树: /Users/x/Desktop/codes/BlogFeeds-Ecosystem
+Python: 3.11.18
+包名: blogfeeds
+
+D1    DirectFetcher 初始化参数不匹配   ABSENT   CHAIN_OK 2
+D2    HTTP Session 生命周期错误      ABSENT   direct 抓取可用且 session 已释放
+D3    指定日期未传递给保存函数             ABSENT   summary/combined 均为请求日期
+D4    无效 CLI 参数未报错             ABSENT   4 类无效参数均被拒绝
+D5    非法 Feed 被误判为成功           ABSENT   未写入 summary，已判失败
+D6    HTTP 错误响应被误判为成功          ABSENT   FETCHER_OK=False STATUS=http_error
+D7    合法空 Feed 被误判为失败          ABSENT   === Done: 0/1 feeds saved (empty: 1) ===
+D8    统计数据与日期不一致               ABSENT   统计已绑定请求日期
+D9    重复执行产生不一致结果              ABSENT   两次执行字节一致
+S2    源码/文档中的硬编码凭据             ABSENT   未发现硬编码凭据
+
 合计 10 项：PRESENT=0  ABSENT=10  BLOCKED=0
 
 结论: 全部 P0 缺陷 ABSENT
 # exit 0
 
 $ .venv/bin/python scripts/mutation_check.py
+#    变异（重新引入缺陷）                       期望                         实际
+------------------------------------------------------------------------------------------------
+D1   DirectFetcher 构造参数不匹配            FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
+      变异后: 1 failed in 0.57s
+      恢复后: 1 passed in 0.57s
+D2   Session 未被关闭                     FAIL -> PASS               mutated_rc=4 restored_rc=0  OK
+      变异后: 1 error in 0.09s
+      恢复后: 1 passed in 0.66s
+D3   保存时忽略 run_date                   FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
+      变异后: 1 failed in 0.56s
+      恢复后: 1 passed in 0.57s
+D4   不校验 fetcher 链名称                  FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
+      变异后: 1 failed, 7 passed in 4.10s
+      恢复后: 8 passed in 4.07s
+D8   统计最新一份 summary 而非请求日期            FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
+      变异后: 1 failed in 0.07s
+      恢复后: 1 passed in 0.06s
+D9   确定性模式下仍用墙钟                       FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
+      变异后: 1 failed in 0.57s
+      恢复后: 1 passed in 0.58s
+D5   损坏 Feed 仍算成功（忽略解析器告警）            FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
+      变异后: 1 failed in 0.03s
+      恢复后: 1 passed in 0.02s
+D6   HTTP 错误响应仍算成功（不看状态码）             FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
+      变异后: 1 failed in 0.58s
+      恢复后: 1 passed in 0.58s
 D7   合法空 Feed 仍算失败                    FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
+      变异后: 1 failed in 0.03s
+      恢复后: 1 passed in 0.02s
 
 变异验证通过：9 项缺陷全部能被对应回归测试捕获
 # exit 0
 
 $ gitleaks dir . --config .gitleaks.toml --redact --exit-code 1
-INF scanned ~3052086 bytes (3.05 MB) in 234ms
-INF no leaks found
+# 节选：省略 gitleaks 的 ASCII banner 与 ANSI 颜色码，保留两条结论行
+12:44PM INF scanned ~3236013 bytes (3.24 MB) in 231ms
+12:44PM INF no leaks found
 # exit 0
 
 $ bash scripts/verify_p0.sh 2>&1 | tail -4
@@ -313,16 +428,41 @@ gate result: PASS
 # exit 0
 ```
 
+`verify_p0.sh` / `verify_p1.sh` 两条命令本身就带 `| tail -4`，所以上面 4 行就是该命令的完整输出。
+完整 stdout 分别是 22 行 `[OK]` + 1 行 `gate result`（23 行）与 24 行 `[OK]` + 1 行 `gate result`（25 行），
+`tail -4` 保留的是最后三条明细与结果行（去掉 `tail` 即可复跑全部）。
+
 注意：`verify_p0.sh` / `verify_p1.sh` 会**重写** `docs/evidence/gate-commands.md` 与
 `regression-results.md`（时间戳/HEAD/耗时字段）。本次采集保留了这两个文件的既有内容不动，
-把门禁的原始尾部输出抄在上面，避免把"刷新证据文件"混进治理证据提交。
+把门禁输出的尾部抄在上面，避免把"刷新证据文件"混进治理证据提交。
 
-**`audit_repository.py` 不是门禁的一部分**（这是刻意设计）：
+**`audit_repository.py` 不是门禁的一部分**（这是刻意设计）。CI 与依赖声明里没有任何引用：
 
 ```bash
-$ grep -rn "audit_repository" scripts/ .github/workflows/ pyproject.toml
-（无命中）
+$ grep -rn "audit_repository" .github/workflows/ pyproject.toml
+# 无输出，退出码 1（grep 无命中）
 ```
+
+`scripts/` 下**有**命中，但一条也不是接线；为了不让读者以为上面的 grep 是挑范围藏结果，把
+那 4 条原样列出来：
+
+```bash
+$ grep -rn "audit_repository" scripts/ --exclude-dir=__pycache__
+scripts/audit_repository.py:12:    python3 scripts/audit_repository.py --json docs/evidence/P2/inventory-before.json
+scripts/audit_repository.py:13:    python3 scripts/audit_repository.py --json /tmp/inv.json --csv /tmp/inv.csv
+scripts/migrate_legacy_assets.py:50:from audit_repository import find_references  # noqa: E402
+scripts/migrate_legacy_assets.py:70:#: 根目录待归档的历史运行期产物范围（与 ``audit_repository._RUNTIME_PATTERNS`` 一致）。
+# exit 0
+```
+
+- `scripts/audit_repository.py:12-13`：脚本自己的 usage 注释；
+- `scripts/migrate_legacy_assets.py:50`：**唯一的真实代码依赖** —— 迁移脚本
+  `from audit_repository import find_references`，复用审计脚本的引用扫描函数；
+  `:70` 是同文件里与 `_RUNTIME_PATTERNS` 保持同步的注释；
+- 两者都是被 `scripts/` 里的人工命令调用，**没有任何 workflow 或 `pyproject.toml` 钩子指向它**。
+
+（`--exclude-dir=__pycache__` 只为去掉本机缓存噪声：不加它时 grep 会额外多打两行
+`Binary file scripts/__pycache__/… .pyc matches`，与仓库内容无关。）
 
 它在门禁里唯一的覆盖是 `tests/test_audit_repository.py` 的 5 个单测（`pytest` 的一部分）。
 只要还有 `UNKNOWN`，`audit_repository.py` 就以 **exit 1** 结束；把它接成 pass/fail 门禁会让
