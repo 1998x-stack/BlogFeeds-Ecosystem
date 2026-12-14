@@ -68,10 +68,18 @@ def test_opml_matches_index_md_except_known_drift() -> None:
     assert url_drift(REPO_ROOT) == KNOWN_URL_DRIFT
 
 
-def test_legacy_crawler_scripts_are_preserved() -> None:
-    """92 个历史 crawler.py 属于受保护资产，不得被顺手删除。"""
-    crawlers = sorted(LEGACY_SOURCES.glob("*/crawler.py"))
-    assert len(crawlers) == EXPECTED_SOURCE_COUNT
+def test_legacy_crawler_scripts_are_gone_and_sources_still_covered() -> None:
+    """重复的 crawler.py 已删除，但 92 个信源仍被注册表完整覆盖。
+
+    P0 阶段"保护 92 个 crawler"的契约已被 P2 需求 §8 明确取代：删除的只是重复的抓取
+    脚本（运行期已由 ``src/blogfeeds`` 提供）。真正需要守住的安全属性是"历史数据与
+    信源覆盖不能跟着少"：92 个信源目录仍各自带有入口 ``index.md``，且与
+    :func:`all_sources` 的信源集合完全一致。
+    """
+    assert sorted(LEGACY_SOURCES.glob("*/crawler.py")) == [], "重复的 crawler.py 应已删除"
+    covered = sorted(path.parent.name for path in LEGACY_SOURCES.glob("*/index.md"))
+    assert covered == sorted(source.folder for source in all_sources(REPO_ROOT))
+    assert len(covered) == EXPECTED_SOURCE_COUNT
 
 
 def test_skip_dirs_do_not_hide_real_sources() -> None:

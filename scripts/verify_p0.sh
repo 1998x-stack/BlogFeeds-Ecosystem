@@ -155,7 +155,9 @@ record "历史数据清点" bash -c '
     exit 1
   fi
   echo "index.md: $(find legacy/sources -maxdepth 2 -name index.md | wc -l | tr -d " ")"
-  echo "crawler.py: $(find legacy/sources -maxdepth 2 -name crawler.py | wc -l | tr -d " ")"
+  # P2-A Task 3 已删除 92 个重复 crawler.py（注册表全覆盖、0 引用，证据见
+  # docs/evidence/P2/crawler-removal.json），因此这里应恒为 0；非 0 说明它们又回流了。
+  echo "crawler.py（P2-A 已删除，应恒为 0）: $(find legacy/sources -maxdepth 2 -name crawler.py | wc -l | tr -d " ")"
   echo "summary_*.md: $(find legacy/sources -name "summary_*.md" | wc -l | tr -d " ")"
   echo "combined_raw_*.md: $(ls legacy/combined_raw_*.md 2>/dev/null | wc -l | tr -d " ")"
   echo "opml outlines: $(grep -c xmlUrl legacy/feeds.opml)"'

@@ -1,0 +1,467 @@
+{
+  "total": 92,
+  "sources_covered_in_registry": 92,
+  "referenced_by": [],
+  "sha256": [
+    {
+      "folder": "abortretry.fail",
+      "path": "legacy/sources/abortretry.fail/crawler.py",
+      "sha256": "434e16abdceaae23ad83a3f31a7179a37bfd685dcefe87b33635c18aa7dc0d33"
+    },
+    {
+      "folder": "anildash.com",
+      "path": "legacy/sources/anildash.com/crawler.py",
+      "sha256": "e725acfe6ea85193b39b1697e3d7fb3e99fa84e01f2a8261b946264fe61c71b1"
+    },
+    {
+      "folder": "antirez.com",
+      "path": "legacy/sources/antirez.com/crawler.py",
+      "sha256": "c7bcd6a5b6aadd1cc2c3b487c1680fd7ebdf5655b3659950b12653de8271c4dc"
+    },
+    {
+      "folder": "aresluna.org",
+      "path": "legacy/sources/aresluna.org/crawler.py",
+      "sha256": "3335d80406027927c63801015595ac6d7ee8864d54c51006a46ddba2effa9a54"
+    },
+    {
+      "folder": "beej.us",
+      "path": "legacy/sources/beej.us/crawler.py",
+      "sha256": "9563f1f8b23f34d45b03a70e6473e841fada5c44ad3d875ae5bd6c8083bc8239"
+    },
+    {
+      "folder": "bernsteinbear.com",
+      "path": "legacy/sources/bernsteinbear.com/crawler.py",
+      "sha256": "052537ddb716dde7519344ebcb22702f4777bee738419ecae3e88ed51c3c7545"
+    },
+    {
+      "folder": "berthub.eu",
+      "path": "legacy/sources/berthub.eu/crawler.py",
+      "sha256": "a22b15b38c50e579f5af73e2f93a911cf06bcf1682b01dabf742e722ad351bbc"
+    },
+    {
+      "folder": "blog.jim-nielsen.com",
+      "path": "legacy/sources/blog.jim-nielsen.com/crawler.py",
+      "sha256": "39b94224ca2b3cddbb8f87769ed09b95bd51d7c3cdcad6f566f7463d12d9f146"
+    },
+    {
+      "folder": "blog.pixelmelt.dev",
+      "path": "legacy/sources/blog.pixelmelt.dev/crawler.py",
+      "sha256": "a39a75e56b335ff952cce25c760c269447a02d05e6bd9db6b0b289f673bbb49c"
+    },
+    {
+      "folder": "bogdanthegeek.github.io",
+      "path": "legacy/sources/bogdanthegeek.github.io/crawler.py",
+      "sha256": "b9eb8bb573121c66c0ac811c3af4e71ac5518909fb543770fcdbdf943d5ff54b"
+    },
+    {
+      "folder": "borretti.me",
+      "path": "legacy/sources/borretti.me/crawler.py",
+      "sha256": "5cbf5069241a3518b62db7044227bf97ec39c65043fe5230c69787bd198af651"
+    },
+    {
+      "folder": "brutecat.com",
+      "path": "legacy/sources/brutecat.com/crawler.py",
+      "sha256": "4f49005d701a52a3cad9da9ac00e426e45bc0be781fd89f5e31099832c31649b"
+    },
+    {
+      "folder": "buttondown.com_hillelwayne",
+      "path": "legacy/sources/buttondown.com_hillelwayne/crawler.py",
+      "sha256": "36b50b50a5a4ae5955041d27ff04421fec4409966f99f1b463ab59b475c16f7d"
+    },
+    {
+      "folder": "chadnauseam.com",
+      "path": "legacy/sources/chadnauseam.com/crawler.py",
+      "sha256": "fbd555d9ba136d1f7792fc5643a23d409f39482fa097c44783ee75370dbc721c"
+    },
+    {
+      "folder": "chiark.greenend.org.uk_~sgtatham",
+      "path": "legacy/sources/chiark.greenend.org.uk_~sgtatham/crawler.py",
+      "sha256": "6b69e21fceee8964fe534e79cac532e71ac95b6ba6c7236406b9bac153cc59d9"
+    },
+    {
+      "folder": "computer.rip",
+      "path": "legacy/sources/computer.rip/crawler.py",
+      "sha256": "06a06cfd6aac021b2acb60dd2d1ee901955eca7ed96ba1618bc9adda9c26a6f3"
+    },
+    {
+      "folder": "construction-physics.com",
+      "path": "legacy/sources/construction-physics.com/crawler.py",
+      "sha256": "5a6d40f255f1930aa73a398a7d533f36fce00852264f052af9ed92e2ff51bb53"
+    },
+    {
+      "folder": "danielchasehooper.com",
+      "path": "legacy/sources/danielchasehooper.com/crawler.py",
+      "sha256": "45cf9ab0911899004ccde70cd0b86c28388108f5100cab9739190933de4974e8"
+    },
+    {
+      "folder": "danieldelaney.net",
+      "path": "legacy/sources/danieldelaney.net/crawler.py",
+      "sha256": "ab54c091fbb5c7dc04a25a4983a0b5274f9bb3a473633d5b5dbb39b1524a80e3"
+    },
+    {
+      "folder": "danielwirtz.com",
+      "path": "legacy/sources/danielwirtz.com/crawler.py",
+      "sha256": "0d36ad5ab82f4e8c116063c0ccf025bacc9765a1406c78851edcca86ff62b68e"
+    },
+    {
+      "folder": "daringfireball.net",
+      "path": "legacy/sources/daringfireball.net/crawler.py",
+      "sha256": "d1cf37272cabdbe81924891a8cd708c1d6b5c1884aba745b43fc772f5fa836ec"
+    },
+    {
+      "folder": "derekthompson.org",
+      "path": "legacy/sources/derekthompson.org/crawler.py",
+      "sha256": "0fb7afac6563567350bccdd96137e01a2ebbf4b1257faa77c0f1c8b1866e850b"
+    },
+    {
+      "folder": "devblogs.microsoft.com_oldnewthing",
+      "path": "legacy/sources/devblogs.microsoft.com_oldnewthing/crawler.py",
+      "sha256": "06926ae864e1f4375b6501d5777c192db6650174925fa8fb2cfc22db2e8858e0"
+    },
+    {
+      "folder": "dfarq.homeip.net",
+      "path": "legacy/sources/dfarq.homeip.net/crawler.py",
+      "sha256": "ccaf0889bc364b40b83a7034b704acd5cc8a6785a44c789e69370f4c03ad0edf"
+    },
+    {
+      "folder": "downtowndougbrown.com",
+      "path": "legacy/sources/downtowndougbrown.com/crawler.py",
+      "sha256": "02b3e7fb65956a451d37734268f69e7dc20bd5644c2b80d9029d74eb8162fa1a"
+    },
+    {
+      "folder": "dwarkesh.com",
+      "path": "legacy/sources/dwarkesh.com/crawler.py",
+      "sha256": "ef779a3ec979dc2d7c70a4e2fb22b552baeee7dedad1d4fee9d01365c82ebd19"
+    },
+    {
+      "folder": "dynomight.net",
+      "path": "legacy/sources/dynomight.net/crawler.py",
+      "sha256": "307d17ed9e1394c4c9d5d25341838f0c1754477036cb71095d7379dcd229a22e"
+    },
+    {
+      "folder": "eli.thegreenplace.net",
+      "path": "legacy/sources/eli.thegreenplace.net/crawler.py",
+      "sha256": "3bf892e83c86e8351f7a9bdb487042efb25be7c8118ea9236443ac61d83495e6"
+    },
+    {
+      "folder": "entropicthoughts.com",
+      "path": "legacy/sources/entropicthoughts.com/crawler.py",
+      "sha256": "cfafb889dbefe5018be17d0f04e385eb2993692c36e360e9e02898e2835a4cf7"
+    },
+    {
+      "folder": "ericmigi.com",
+      "path": "legacy/sources/ericmigi.com/crawler.py",
+      "sha256": "64f42a952291da23cd036c009d231b711d845530113d2363cdad61b8eae868bc"
+    },
+    {
+      "folder": "evanhahn.com",
+      "path": "legacy/sources/evanhahn.com/crawler.py",
+      "sha256": "512067665c9454dc00096ad25d803de3d4beccb95c46c08f9be03febad90510b"
+    },
+    {
+      "folder": "experimental-history.com",
+      "path": "legacy/sources/experimental-history.com/crawler.py",
+      "sha256": "4d312459b77473dd00e6de66c5cd3d1b8d3a08a29373a5baf07c9b9588b3e916"
+    },
+    {
+      "folder": "fabiensanglard.net",
+      "path": "legacy/sources/fabiensanglard.net/crawler.py",
+      "sha256": "1584f583c0cafd4c279e9d9358e443da7b1d4927cd9d239b81584e091e4867f5"
+    },
+    {
+      "folder": "filfre.net",
+      "path": "legacy/sources/filfre.net/crawler.py",
+      "sha256": "1ed93cb4d9d0b11fb4c4a0ef571cb4bc5033c144c9628018ea3e71740dd60d3e"
+    },
+    {
+      "folder": "garymarcus.substack.com",
+      "path": "legacy/sources/garymarcus.substack.com/crawler.py",
+      "sha256": "1645ad953fa7d72e12901643f652443d775551def0c8e5276755ac2bce87c20a"
+    },
+    {
+      "folder": "geoffreylitt.com",
+      "path": "legacy/sources/geoffreylitt.com/crawler.py",
+      "sha256": "ed51f40b508bfe67b050dc13289a104ea445c5a5d33e153c33029e203f47b1ab"
+    },
+    {
+      "folder": "geohot.github.io",
+      "path": "legacy/sources/geohot.github.io/crawler.py",
+      "sha256": "a8cfe12d222c3351b9668536efe0ce869a7cb2cfdb0c78434274dc28cf9f8fc9"
+    },
+    {
+      "folder": "gilesthomas.com",
+      "path": "legacy/sources/gilesthomas.com/crawler.py",
+      "sha256": "da5427b4a485039fedab0c9af98270cd472928551771881f09f1dd85ce2a00a7"
+    },
+    {
+      "folder": "grantslatton.com",
+      "path": "legacy/sources/grantslatton.com/crawler.py",
+      "sha256": "52c8f769e0d3bd264ca611202f3e709c976afe835b06f9cccfecea8cd9dfa4b8"
+    },
+    {
+      "folder": "gwern.net",
+      "path": "legacy/sources/gwern.net/crawler.py",
+      "sha256": "3eef7599cedfd54581e11349741fb739fd697495a517723f4b2f93239fd45b35"
+    },
+    {
+      "folder": "herman.bearblog.dev",
+      "path": "legacy/sources/herman.bearblog.dev/crawler.py",
+      "sha256": "a73e0941806b362bb12b0bd65c1b5a3f18d5d2e9900c67fdc1ed19aa85dda053"
+    },
+    {
+      "folder": "hey.paris",
+      "path": "legacy/sources/hey.paris/crawler.py",
+      "sha256": "3171b5a0b03bb6121521da8aa311f3c5d5f210c8fc74b108909d349503094195"
+    },
+    {
+      "folder": "hugotunius.se",
+      "path": "legacy/sources/hugotunius.se/crawler.py",
+      "sha256": "e2119b79ea6e1200736b8b75006d071eccfa04a95395b4d1c3b908e8ea82f179"
+    },
+    {
+      "folder": "idiallo.com",
+      "path": "legacy/sources/idiallo.com/crawler.py",
+      "sha256": "21c1bc2a4e2212e4124182021a6d9c1aba504b5b4cdf69ae9032e578751982da"
+    },
+    {
+      "folder": "it-notes.dragas.net",
+      "path": "legacy/sources/it-notes.dragas.net/crawler.py",
+      "sha256": "914c11638bea9666c64fa6df417f7b12df462b3a670d865683251afe034044fe"
+    },
+    {
+      "folder": "jayd.ml",
+      "path": "legacy/sources/jayd.ml/crawler.py",
+      "sha256": "c51b06749d6e74f652868d87a973b6b95d75d38125257d0066532c4ab4c1a6de"
+    },
+    {
+      "folder": "jeffgeerling.com",
+      "path": "legacy/sources/jeffgeerling.com/crawler.py",
+      "sha256": "ab4869423a47414b904a325c1202fe2ac7effd558730d5797a54e809801a5636"
+    },
+    {
+      "folder": "joanwestenberg.com",
+      "path": "legacy/sources/joanwestenberg.com/crawler.py",
+      "sha256": "90ce6cb7254666f107487ee5988cbdf2966934359027966c2b21db11c620c10c"
+    },
+    {
+      "folder": "johndcook.com",
+      "path": "legacy/sources/johndcook.com/crawler.py",
+      "sha256": "237675ba646c1a5161fd5382163ad4ba76a52fa7e6f03c6c04156ab2824a1757"
+    },
+    {
+      "folder": "jyn.dev",
+      "path": "legacy/sources/jyn.dev/crawler.py",
+      "sha256": "97783ceee3a64b408232da38c3ef12eb135d31d93a14c7c6494a85950e1883c4"
+    },
+    {
+      "folder": "keygen.sh",
+      "path": "legacy/sources/keygen.sh/crawler.py",
+      "sha256": "6e8b7497c481a18c72c6a53c6c7e0a59a0a7092a1adfe7160283e9c5d162b256"
+    },
+    {
+      "folder": "krebsonsecurity.com",
+      "path": "legacy/sources/krebsonsecurity.com/crawler.py",
+      "sha256": "0bee3d8c4af8898e3e6552af3c545b58364a52dd30dd3d6651175fdee66897c2"
+    },
+    {
+      "folder": "lcamtuf.substack.com",
+      "path": "legacy/sources/lcamtuf.substack.com/crawler.py",
+      "sha256": "76e05e1ccf07404f63c7f56b22a32f4fd604294c2e66691e805d9ab39acdac66"
+    },
+    {
+      "folder": "lucumr.pocoo.org",
+      "path": "legacy/sources/lucumr.pocoo.org/crawler.py",
+      "sha256": "4b041b8de68ddc4352f1364e16a7d85155476c19b5b46f827b53bb8926d74fbc"
+    },
+    {
+      "folder": "martinalderson.com",
+      "path": "legacy/sources/martinalderson.com/crawler.py",
+      "sha256": "4585c32e1bbe5b5deabd1fbdf6043977730ecdbb9850a7c42b8efd749252e2e6"
+    },
+    {
+      "folder": "matduggan.com",
+      "path": "legacy/sources/matduggan.com/crawler.py",
+      "sha256": "2d2f175c0083c8de5485e9bff54de68f3460ebfabc597af061cceee0a7f3fdef"
+    },
+    {
+      "folder": "matklad.github.io",
+      "path": "legacy/sources/matklad.github.io/crawler.py",
+      "sha256": "8a860f438e5080ba4f62a58a33da4815cdf6b0206db3c814714d76f29639c473"
+    },
+    {
+      "folder": "maurycyz.com",
+      "path": "legacy/sources/maurycyz.com/crawler.py",
+      "sha256": "6cb76d6bb52aeb6a28266f148a6578dd06db3630c64012868fd229115f179c05"
+    },
+    {
+      "folder": "micahflee.com",
+      "path": "legacy/sources/micahflee.com/crawler.py",
+      "sha256": "493336b8bee48f515186087467eeab9efa86e66127b46a56cfa77981085d6cc3"
+    },
+    {
+      "folder": "michael.stapelberg.ch",
+      "path": "legacy/sources/michael.stapelberg.ch/crawler.py",
+      "sha256": "c25ea34ccd818eafaa3ee2bebceba6e676e0a3e410b8d810f2fe0b888cd6f658"
+    },
+    {
+      "folder": "miguelgrinberg.com",
+      "path": "legacy/sources/miguelgrinberg.com/crawler.py",
+      "sha256": "ee876fbd9811fe00746cdbb76c1a97bfacd4ab58fa98c7fef170b22b8c2cd4f4"
+    },
+    {
+      "folder": "minimaxir.com",
+      "path": "legacy/sources/minimaxir.com/crawler.py",
+      "sha256": "30bafcf11260f3310edad31bd073676283e47e93aa266dd24a143fe4364d9acd"
+    },
+    {
+      "folder": "mitchellh.com",
+      "path": "legacy/sources/mitchellh.com/crawler.py",
+      "sha256": "a943cd2e50d5aec0b493bc4a1078356a0143651696607ef6266d69b960ab0653"
+    },
+    {
+      "folder": "mjg59.dreamwidth.org",
+      "path": "legacy/sources/mjg59.dreamwidth.org/crawler.py",
+      "sha256": "9019fd0252f9f64ba7c85732911d8610aa9042a733fc38e6b38593f7f4abe20e"
+    },
+    {
+      "folder": "nesbitt.io",
+      "path": "legacy/sources/nesbitt.io/crawler.py",
+      "sha256": "71fda5fa9fcb711bd9cce208789e0b0f28749dfd45549ca528de3afd95c392b4"
+    },
+    {
+      "folder": "oldvcr.blogspot.com",
+      "path": "legacy/sources/oldvcr.blogspot.com/crawler.py",
+      "sha256": "c29ef49de5f45b13c2754682fc203a555e69721a4a7920586a529650c03791a7"
+    },
+    {
+      "folder": "overreacted.io",
+      "path": "legacy/sources/overreacted.io/crawler.py",
+      "sha256": "9708e568fc99aab2478d57cd34b828353081ba28e3d7384fa6c75d64ab8f1fae"
+    },
+    {
+      "folder": "paulgraham.com",
+      "path": "legacy/sources/paulgraham.com/crawler.py",
+      "sha256": "fee26cce9e32a5383bc3287010f9fb423af87f986338d3db3a0dd7ccbc7dfbb8"
+    },
+    {
+      "folder": "philiplaine.com",
+      "path": "legacy/sources/philiplaine.com/crawler.py",
+      "sha256": "5202a3889d3d002acebd34793ab1e7c486c750370f93a87f74afc33ef2470268"
+    },
+    {
+      "folder": "pluralistic.net",
+      "path": "legacy/sources/pluralistic.net/crawler.py",
+      "sha256": "44cdf2b0878d7001e91d235170e8d2c2afe3a7080bb92b05200a2ed3f76e098f"
+    },
+    {
+      "folder": "rachelbythebay.com",
+      "path": "legacy/sources/rachelbythebay.com/crawler.py",
+      "sha256": "10c1c9da7c948d13ce16f25929a03b7f8ec6b895eeac7af15eb26bd38ad57940"
+    },
+    {
+      "folder": "rakhim.exotext.com",
+      "path": "legacy/sources/rakhim.exotext.com/crawler.py",
+      "sha256": "7ef509a18ac755f2827365589c3a27cad2b5d3d918f13c0c09ad2afd2657fe1b"
+    },
+    {
+      "folder": "refactoringenglish.com",
+      "path": "legacy/sources/refactoringenglish.com/crawler.py",
+      "sha256": "63cd84c05b801d3abbf803eb66d3e7e918c9cb8770c5c44fd2a83f3db7efb013"
+    },
+    {
+      "folder": "righto.com",
+      "path": "legacy/sources/righto.com/crawler.py",
+      "sha256": "04d97132dc626e16d471671f8ea9ebf7ae40360961d8c44785eea911f907d4bc"
+    },
+    {
+      "folder": "seangoedecke.com",
+      "path": "legacy/sources/seangoedecke.com/crawler.py",
+      "sha256": "c85bf76a4b318b151c6e329ca502869f2cdc857d0b9627f527ee1000bed231b7"
+    },
+    {
+      "folder": "shkspr.mobi",
+      "path": "legacy/sources/shkspr.mobi/crawler.py",
+      "sha256": "064954d23fb5b048f0f9ee81c39f0ba2de7cb9e99f66d97c6e3018623b687ad3"
+    },
+    {
+      "folder": "simone.org",
+      "path": "legacy/sources/simone.org/crawler.py",
+      "sha256": "719d9a1039f16839fcf472382c69e1f77eeaa7391ebaa623ad34bfd5d703d959"
+    },
+    {
+      "folder": "simonwillison.net",
+      "path": "legacy/sources/simonwillison.net/crawler.py",
+      "sha256": "9800e7e8d53ec93d24d239ce0a7627a809787628b310dbe3cee11fd8f2f08603"
+    },
+    {
+      "folder": "skyfall.dev",
+      "path": "legacy/sources/skyfall.dev/crawler.py",
+      "sha256": "b93538803b1805b2cd5eb6b55b2f0ac34d9b7c62f148ad6b8f67ca2dd1043563"
+    },
+    {
+      "folder": "steveblank.com",
+      "path": "legacy/sources/steveblank.com/crawler.py",
+      "sha256": "d8cd2d3c09651f546f10403a47e3ba648b14c8c697e14959e9ee5f69cb5f606d"
+    },
+    {
+      "folder": "susam.net",
+      "path": "legacy/sources/susam.net/crawler.py",
+      "sha256": "1c45eedfc06970932ce74b929524caa88d28a5a9c762fab389e9aea269204051"
+    },
+    {
+      "folder": "tedium.co",
+      "path": "legacy/sources/tedium.co/crawler.py",
+      "sha256": "2c964b3561bed0569271c3cbfb8331572dbbf9d9597f67ee53427bbef43cc9cd"
+    },
+    {
+      "folder": "tedunangst.com",
+      "path": "legacy/sources/tedunangst.com/crawler.py",
+      "sha256": "7a89c1c16b12ea514b393aee6c37725753cd415846489703b377e1f95c8e93d4"
+    },
+    {
+      "folder": "terriblesoftware.org",
+      "path": "legacy/sources/terriblesoftware.org/crawler.py",
+      "sha256": "8aa0e84cdcdc0d6b22f9dab3cb4fd0d64e9185401e6e70a6623fac46916f0bf7"
+    },
+    {
+      "folder": "timsh.org",
+      "path": "legacy/sources/timsh.org/crawler.py",
+      "sha256": "bc2b01ded775fb9a2aa8ee6e9b010215dc31e3c0bba56d0dccb51112a4f8caac"
+    },
+    {
+      "folder": "tomrenner.com",
+      "path": "legacy/sources/tomrenner.com/crawler.py",
+      "sha256": "27cf35c9698dc0c62e2232489268e7b7941de6db715f3a63c3764db10e55ba4b"
+    },
+    {
+      "folder": "troyhunt.com",
+      "path": "legacy/sources/troyhunt.com/crawler.py",
+      "sha256": "5d1efa95787b3f2f2bd761b5e5fce9d281c0d088124a7592292b74b9ad73ce0e"
+    },
+    {
+      "folder": "utcc.utoronto.ca_~cks",
+      "path": "legacy/sources/utcc.utoronto.ca_~cks/crawler.py",
+      "sha256": "e45235f0f4974586281e58535d25955a0f54254f69fc053bb6702fadebb2bbb9"
+    },
+    {
+      "folder": "wheresyoured.at",
+      "path": "legacy/sources/wheresyoured.at/crawler.py",
+      "sha256": "e3b5429a879788bbb68587cb2b19f8089c310b58debcafaf223e6a26c0ad9aa5"
+    },
+    {
+      "folder": "worksonmymachine.substack.com",
+      "path": "legacy/sources/worksonmymachine.substack.com/crawler.py",
+      "sha256": "326f740a5c9a192659db58b3d11b819f7169d213ecc624cce7d8a0cdf853f7a5"
+    },
+    {
+      "folder": "xania.org",
+      "path": "legacy/sources/xania.org/crawler.py",
+      "sha256": "ef7e783846f1a166147aa343566177ad999dc47dfc612ec563078fc9256d880b"
+    },
+    {
+      "folder": "xeiaso.net",
+      "path": "legacy/sources/xeiaso.net/crawler.py",
+      "sha256": "5991e4640eeb7c51ec02f6ff2805bdb91af9957c8ac73fa41d9dd25550b615c0"
+    }
+  ]
+}

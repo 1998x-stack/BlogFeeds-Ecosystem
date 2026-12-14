@@ -5,9 +5,9 @@
 
 | 项 | 值 |
 |---|---|
-| 采集时间 (UTC) | 2026-12-14T02:27:00Z |
+| 采集时间 (UTC) | 2026-12-14T02:43:18Z |
 | 分支 | p2a/repository-governance |
-| HEAD | `c43dfdb9c202b632f53933f2504ecaac2f0b9ce8` |
+| HEAD | `ff93c08b1a64d68fe971053c10d72c88822012c0` |
 | 基线 | `811a86a5b405a0810f44086cf605667536e1c4d3` |
 | 工作树 | dirty |
 | 操作系统 | Darwin 27.3.0 arm64 |
@@ -64,12 +64,12 @@ $ ./.venv/bin/python -m pytest -q
 ```
 
 ```text
-........................................................................ [ 23%]
-........................................................................ [ 46%]
-........................................................................ [ 69%]
-........................................................................ [ 92%]
-........................                                                 [100%]
-312 passed in 56.17s
+........................................................................ [ 22%]
+........................................................................ [ 45%]
+........................................................................ [ 68%]
+........................................................................ [ 91%]
+...........................                                              [100%]
+315 passed in 56.56s
 ```
 
 **exit code: 0**
@@ -81,12 +81,12 @@ $ /tmp/bf39/bin/python -m pytest -q
 ```
 
 ```text
-........................................................................ [ 23%]
-........................................................................ [ 46%]
-........................................................................ [ 69%]
-........................................................................ [ 92%]
-........................                                                 [100%]
-312 passed in 56.46s
+........................................................................ [ 22%]
+........................................................................ [ 45%]
+........................................................................ [ 68%]
+........................................................................ [ 91%]
+...........................                                              [100%]
+315 passed in 56.53s
 ```
 
 **exit code: 0**
@@ -259,7 +259,7 @@ $ ./.venv/bin/python -m pytest tests/test_date_and_stats.py tests/test_idempoten
 
 ```text
 ............                                                             [100%]
-12 passed in 4.75s
+12 passed in 4.66s
 ```
 
 **exit code: 0**
@@ -272,7 +272,7 @@ $ ./.venv/bin/python -m pytest tests/test_cli_contract.py tests/test_feed_valida
 
 ```text
 ...........................................                              [100%]
-43 passed in 13.95s
+43 passed in 14.00s
 ```
 
 **exit code: 0**
@@ -285,16 +285,16 @@ $ ./.venv/bin/python scripts/mutation_check.py
 
 ```text
       变异后: 1 error in 0.08s
-      恢复后: 1 passed in 0.58s
+      恢复后: 1 passed in 0.61s
 D3   保存时忽略 run_date                   FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
-      变异后: 1 failed in 0.57s
+      变异后: 1 failed in 0.58s
       恢复后: 1 passed in 0.57s
 D4   不校验 fetcher 链名称                  FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
-      变异后: 1 failed, 7 passed in 4.06s
-      恢复后: 8 passed in 4.06s
+      变异后: 1 failed, 7 passed in 4.08s
+      恢复后: 8 passed in 4.05s
 D8   统计最新一份 summary 而非请求日期            FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
       变异后: 1 failed in 0.07s
-      恢复后: 1 passed in 0.06s
+      恢复后: 1 passed in 0.07s
 D9   确定性模式下仍用墙钟                       FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
       变异后: 1 failed in 0.57s
       恢复后: 1 passed in 0.56s
@@ -322,8 +322,8 @@ $ gitleaks dir . --config .gitleaks.toml --redact --no-banner --exit-code 1
 ```
 
 ```text
-[90m10:29AM[0m [32mINF[0m [1mscanned ~2320088 bytes (2.32 MB) in 187ms[0m
-[90m10:29AM[0m [32mINF[0m [1mno leaks found[0m
+[90m10:45AM[0m [32mINF[0m [1mscanned ~2363596 bytes (2.36 MB) in 188ms[0m
+[90m10:45AM[0m [32mINF[0m [1mno leaks found[0m
 ```
 
 **exit code: 0**
@@ -336,7 +336,7 @@ $ ./.venv/bin/python -m pytest tests/test_secrets.py -q
 
 ```text
 ......                                                                   [100%]
-6 passed in 0.11s
+6 passed in 0.08s
 ```
 
 **exit code: 0**
@@ -353,7 +353,7 @@ $ ./.venv/bin/python -m pytest tests/test_registry_inventory.py -q
 
 ```text
 ..........                                                               [100%]
-10 passed in 0.02s
+10 passed in 0.03s
 ```
 
 **exit code: 0**
@@ -369,7 +369,9 @@ $ bash -c
     exit 1
   fi
   echo "index.md: $(find legacy/sources -maxdepth 2 -name index.md | wc -l | tr -d " ")"
-  echo "crawler.py: $(find legacy/sources -maxdepth 2 -name crawler.py | wc -l | tr -d " ")"
+  # P2-A Task 3 已删除 92 个重复 crawler.py（注册表全覆盖、0 引用，证据见
+  # docs/evidence/P2/crawler-removal.json），因此这里应恒为 0；非 0 说明它们又回流了。
+  echo "crawler.py（P2-A 已删除，应恒为 0）: $(find legacy/sources -maxdepth 2 -name crawler.py | wc -l | tr -d " ")"
   echo "summary_*.md: $(find legacy/sources -name "summary_*.md" | wc -l | tr -d " ")"
   echo "combined_raw_*.md: $(ls legacy/combined_raw_*.md 2>/dev/null | wc -l | tr -d " ")"
   echo "opml outlines: $(grep -c xmlUrl legacy/feeds.opml)"
@@ -377,7 +379,7 @@ $ bash -c
 
 ```text
 index.md: 92
-crawler.py: 92
+crawler.py（P2-A 已删除，应恒为 0）: 0
 summary_*.md: 21
 combined_raw_*.md: 1
 opml outlines: 92
@@ -424,10 +426,10 @@ $ bash -c
 ```
 
 ```text
-2026-12-14T10:29:36+0800 INFO    combined.written date=2026-06-19 sources=21
-2026-12-14T10:29:36+0800 INFO    index.written date=2026-06-19 blogs=92 entries_on_date=208
-2026-12-14T10:29:36+0800 INFO    combined.written date=2026-06-19 sources=21
-2026-12-14T10:29:36+0800 INFO    index.written date=2026-06-19 blogs=92 entries_on_date=208
+2026-12-14T10:45:54+0800 INFO    combined.written date=2026-06-19 sources=21
+2026-12-14T10:45:54+0800 INFO    index.written date=2026-06-19 blogs=92 entries_on_date=208
+2026-12-14T10:45:54+0800 INFO    combined.written date=2026-06-19 sources=21
+2026-12-14T10:45:54+0800 INFO    index.written date=2026-06-19 blogs=92 entries_on_date=208
 OK  index.json 两次构建逐字节一致
 OK  combined 两次构建逐字节一致
 OK  与 legacy/ 中已提交版本一致（可复现）

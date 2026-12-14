@@ -1,10 +1,12 @@
-"""``legacy/`` 历史资产的完整性守卫（P2-A Task 2：零丢失迁移）。
+"""``legacy/`` 历史资产的完整性守卫（P2-A Task 2 零丢失迁移 + Task 3 crawler 删除）。
 
 本文件锁定**真实仓库**的迁移结果，而不是临时 fixture：
 
-* ``legacy/MANIFEST.json`` 是迁移后重算的 sha256 清单，92 份 ``index.md`` 与
+* ``legacy/MANIFEST.json`` 是迁移当时重算的 sha256 快照（209 条），92 份 ``index.md`` 与
   全部 ``Daily/summary_*.md`` 必须一个不少；
-* 清单里的每个文件都必须仍在工作树里、内容未被改动、且仍受 git 跟踪；
+* 清单里的每个文件：仍在工作树里则内容必须未被改动且仍受 git 跟踪；已不在工作树里的
+  **只允许**是 Task 3 有意删除的 92 个 ``crawler.py``，且摘要必须与
+  ``docs/evidence/P2/crawler-removal.json`` 逐条一致（清单本身不改写，删除另立证据）；
 * 迁移脚本本身必须可重入（``--dry-run`` 不动文件，第二次 ``--write`` 是 no-op）。
 """
 
@@ -16,9 +18,11 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any, Dict
+from typing import Any, Dict, Set
 
 import pytest
+
+from blogfeeds.sources import DEFAULT_CONFIG_RELPATH, SourceRegistry
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 # ``scripts/`` 不是包，按文件名直接导入迁移脚本（与 tests/test_audit_repository.py 同法）
@@ -29,28 +33,97 @@ from migrate_legacy_assets import LEGACY_ROOT, legacy_manifest, main  # noqa: E4
 #: 归档目录的绝对路径（``LEGACY_ROOT`` 是相对仓库根目录的常量）
 LEGACY_DIR = REPO_ROOT / LEGACY_ROOT
 
+#: Task 3 删除 92 个 crawler 时留下的证据（与清单里的 crawler 条目逐条对应）
+CRAWLER_REMOVAL_REPORT = REPO_ROOT / "docs" / "evidence" / "P2" / "crawler-removal.json"
+
+#: 迁移当时的信源数（仓库所有者确认的资产规模）
+EXPECTED_SOURCE_COUNT = 92
+
+
+def _manifest() -> Dict[str, str]:
+    """读取 ``legacy/MANIFEST.json``（迁移当时的 sha256 快照）。"""
+    payload: Dict[str, str] = json.loads((LEGACY_DIR / "MANIFEST.json").read_text(encoding="utf-8"))
+    return payload
+
+
+def _removed_crawlers() -> Dict[str, str]:
+    """读取 crawler 删除证据，返回仓库相对路径 → sha256。"""
+    payload = json.loads(CRAWLER_REMOVAL_REPORT.read_text(encoding="utf-8"))
+    return {entry["path"]: entry["sha256"] for entry in payload["sha256"]}
+
 
 def test_all_legacy_summaries_preserved() -> None:
     """92 份 index.md 与全部 summary 必须仍在版本控制下。"""
-    manifest = json.loads((LEGACY_DIR / "MANIFEST.json").read_text(encoding="utf-8"))
+    manifest = _manifest()
     index_md = [p for p in manifest if p.endswith("/index.md")]
     summaries = [p for p in manifest if "/Daily/" in p]
-    assert len(index_md) == 92
+    assert len(index_md) == EXPECTED_SOURCE_COUNT
     assert len(summaries) == 21  # 迁移前实测值；若数据增加需显式更新
 
 
 def test_legacy_files_are_tracked_and_unmodified() -> None:
-    manifest = json.loads((LEGACY_DIR / "MANIFEST.json").read_text(encoding="utf-8"))
-    for rel, digest in manifest.items():
-        assert hashlib.sha256((LEGACY_DIR / rel).read_bytes()).hexdigest() == digest, rel
-    tracked = subprocess.run(
-        ["git", "ls-files", "legacy"],
+    """清单里的文件：在则内容未变且受 git 跟踪；不在则必须是有证据的 crawler 删除。"""
+    removed = _removed_crawlers()
+    tracked: Set[str] = set(
+        subprocess.run(
+            ["git", "ls-files", "legacy"],
+            cwd=str(REPO_ROOT),
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.splitlines()
+    )
+    present: Set[str] = set()
+    for rel, digest in _manifest().items():
+        repo_relative = (LEGACY_ROOT / rel).as_posix()
+        path = LEGACY_DIR / rel
+        if path.is_file():
+            assert hashlib.sha256(path.read_bytes()).hexdigest() == digest, rel
+            present.add(repo_relative)
+            continue
+        # 清单是迁移当时的快照，不随 Task 3 改写：唯一允许消失的文件是有证据的 crawler.py
+        assert rel.endswith("/crawler.py"), "清单文件缺失且不是 crawler.py: %s" % rel
+        assert removed.get(repo_relative) == digest, rel
+    assert present <= tracked, "清单里的现存文件必须全部受 git 跟踪: %s" % sorted(present - tracked)
+
+
+def test_no_legacy_crawler_remains_and_all_sources_covered() -> None:
+    """Task 3：重复的 crawler.py 全部删除，但注册表里的 92 个信源一个不少。"""
+    crawlers = sorted(LEGACY_DIR.glob("sources/*/crawler.py"))
+    assert crawlers == [], f"仍有 {len(crawlers)} 个重复 crawler.py"
+    registry = SourceRegistry.load(REPO_ROOT / DEFAULT_CONFIG_RELPATH)
+    assert len(registry.all()) == EXPECTED_SOURCE_COUNT  # 删除前后信源数不变
+
+
+def test_deleted_crawlers_match_removal_report() -> None:
+    """清单里的 92 条 crawler 记录必须与删除证据逐条一致（摘要不得被改写）。"""
+    recorded = _removed_crawlers()
+    crawler_entries = {
+        (LEGACY_ROOT / rel).as_posix(): digest
+        for rel, digest in _manifest().items()
+        if rel.endswith("/crawler.py")
+    }
+    report = json.loads(CRAWLER_REMOVAL_REPORT.read_text(encoding="utf-8"))
+    assert report["total"] == len(crawler_entries) == EXPECTED_SOURCE_COUNT
+    assert report["sources_covered_in_registry"] == EXPECTED_SOURCE_COUNT
+    assert report["referenced_by"] == []
+    assert recorded == crawler_entries
+
+
+def test_legacy_crawler_code_is_not_referenced() -> None:
+    """生产代码不得引用 legacy crawler。
+
+    只扫 ``src/`` 与 ``feed.py``：``tests/`` 里出现的 "crawler" 正是守卫本项删除的断言，
+    把它们算作违规会让测试自相矛盾。
+    """
+    hits = subprocess.run(
+        ["grep", "-rn", "--include=*.py", "-e", "crawler", "src/", "feed.py"],
         cwd=str(REPO_ROOT),
         capture_output=True,
         text=True,
-        check=True,
+        check=False,
     ).stdout
-    assert len(tracked.splitlines()) >= len(manifest)
+    assert "crawler" not in hits.lower()
 
 
 def _git(root: Path, *args: str) -> None:

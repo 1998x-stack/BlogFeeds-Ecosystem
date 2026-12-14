@@ -17,7 +17,7 @@ from blogfeeds.config import legacy_sources_dir
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
-#: P2-A 之后 92 个历史 crawler.py 在 ``legacy/sources/`` 下
+#: P2-A Task 3 已删除 92 个历史 ``crawler.py``；此处守住"确实全没了"，防止它们随历史数据回流
 LEGACY_CRAWLERS = legacy_sources_dir(REPO_ROOT)
 
 #: 需要扫描的文本类型
@@ -69,8 +69,6 @@ def _iter_files() -> Iterator[Path]:
             continue
         if path.name in SKIP_FILES:
             continue
-        if path.name == "crawler.py":  # 92 个历史脚本单独在下面校验
-            continue
         yield path
 
 
@@ -94,15 +92,14 @@ def test_no_hardcoded_credentials_in_working_tree() -> None:
     ]
 
 
-def test_legacy_crawlers_have_no_credentials() -> None:
-    offenders = []
-    for path in sorted(LEGACY_CRAWLERS.glob("*/crawler.py")):
-        text = path.read_text(encoding="utf-8", errors="replace")
-        for pattern in _PATTERNS:
-            if pattern.search(text):
-                offenders.append(str(path.relative_to(REPO_ROOT)))
-                break
-    assert offenders == []
+def test_legacy_crawlers_are_gone() -> None:
+    """P2-A Task 3 删除了 92 个历史 ``crawler.py``：不再存在按文件名豁免的未扫描语料。
+
+    ``_iter_files`` 曾为这些脚本留一个 ``path.name == "crawler.py"`` 的跳过分支（改走
+    单独的凭据校验）；crawler 删除后该豁免已成为"整份文件不进扫描却没人发现"的隐患，
+    因此一并移除，并在这里守住删除结果。
+    """
+    assert sorted(LEGACY_CRAWLERS.glob("*/crawler.py")) == []
 
 
 def test_env_file_is_not_tracked() -> None:
