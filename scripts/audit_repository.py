@@ -18,10 +18,19 @@
 --------
 ``status`` 按以下顺序判定（先命中者生效）：
 
+* ``LEGACY``：位于 ``legacy/`` 归档目录，或属于仓库根目录下的**信源数据目录**
+  （直接含 ``index.md`` 的顶层目录，如 ``antirez.com/``）—— 历史数据，只读保留。
+  这两个目录整体迁移，即使被历史文档提及也仍是历史数据，因此先于 ``ACTIVE`` 判定。
 * ``ACTIVE``：至少 1 处 import 或文本引用。
-* ``LEGACY``：位于 ``legacy/`` 归档目录（历史数据，只读保留）。
 * ``UNUSED``：0 字节空文件。
-* ``UNKNOWN``：以上都不成立 —— 无法证明可删，**绝不**默认 ``UNUSED``。
+* ``UNKNOWN``：以上都不成立 —— 归属无法确定，**绝不**默认 ``UNUSED``。
+
+信源数据目录不写死列表：判定时读取根目录下哪些顶层目录含 ``index.md``。迁移前数据位于
+``{blog}/…``，迁移后位于 ``legacy/…``，两条分支都判 ``LEGACY``，因此迁移前后的 inventory
+可以对照。
+
+本脚本自己生成的 inventory 报告（``docs/evidence/inventory-*.json|csv``）不参与盘点，
+而是列在报告的 ``excluded_generated`` 中，保证重复采集幂等。
 
 ``recommended_action`` 取值：``keep`` / ``archive`` / ``delete_candidate`` / ``manual_review``。
 
@@ -79,6 +88,13 @@ _SKIP_FILE_PATTERNS = (
     "*.db-wal",
     "*.db-shm",
 )
+
+#: 本脚本自身产出的 inventory 报告：``docs/evidence/`` 下 basename 命中 ``inventory-*`` 的
+#: ``.json`` / ``.csv``。这些文件正文里含树内每一个文件路径，若参与扫描就会“给自己作证”：
+#: 一次采集后全部文件都被文本引用命中而变成 ``ACTIVE``，基线因此失真且无法重现。
+#: 它们不静默消失，而是列入报告的 ``excluded_generated``。
+_GENERATED_REPORT_DIR = "docs/evidence/"
+_GENERATED_REPORT_PATTERNS = ("inventory-*.json", "inventory-*.csv")
 
 #: 前缀 → category。顺序即优先级（``docs/evidence`` 必须先于 ``docs/``）。
 _PREFIX_CATEGORIES = (
@@ -223,20 +239,48 @@ def _classify_by_name(name: str) -> str:
     return "ROOT_FILE"
 
 
-def _iter_files(root: Path) -> list[str]:
-    """按字典序返回 ``root`` 下的普通文件相对 POSIX 路径（跳过本地缓存目录与本地产物）。"""
-    paths: list[str] = []
+def _is_generated_report(path: str) -> bool:
+    """判断路径是否为本脚本自己生成的 inventory 报告。
+
+    这类报告不参与盘点，只列在报告的 ``excluded_generated``。
+    """
+    if not path.startswith(_GENERATED_REPORT_DIR):
+        return False
+    name = path.rsplit("/", 1)[-1]
+    return any(fnmatch(name, pattern) for pattern in _GENERATED_REPORT_PATTERNS)
+
+
+def _walk_files(root: Path) -> tuple[list[str], list[str]]:
+    """把 ``root`` 下的文件分成 (参与盘点的路径, 被排除的自生成报告路径)，均按字典序排列。
+
+    两者都跳过缓存目录（``_SKIP_DIR_NAMES``）、本地生产物（``_SKIP_FILE_PATTERNS``）
+    和非普通文件（如断链符号链接）。
+    """
+    included: list[str] = []
+    excluded: list[str] = []
     for dirpath, dirnames, filenames in os.walk(root):
         dirnames[:] = sorted(name for name in dirnames if name not in _SKIP_DIR_NAMES)
         directory = Path(dirpath)
         for name in filenames:
-            if any(fnmatch(name, pattern) for pattern in _SKIP_FILE_PATTERNS):
-                continue
             absolute = directory / name
             if not absolute.is_file():  # 断链符号链接等
                 continue
-            paths.append(absolute.relative_to(root).as_posix())
-    return sorted(paths)
+            rel_path = absolute.relative_to(root).as_posix()
+            if _is_generated_report(rel_path):
+                excluded.append(rel_path)
+            elif not any(fnmatch(name, pattern) for pattern in _SKIP_FILE_PATTERNS):
+                included.append(rel_path)
+    return sorted(included), sorted(excluded)
+
+
+def _iter_files(root: Path) -> list[str]:
+    """按字典序返回 ``root`` 下参与盘点的文件路径（跳过缓存目录、本地产物、自生成报告）。"""
+    return _walk_files(root)[0]
+
+
+def find_generated_reports(root: Path) -> list[str]:
+    """返回被排除、但需要写进 ``excluded_generated`` 的自生成 inventory 报告路径（升序）。"""
+    return _walk_files(root)[1]
 
 
 def _sha256_file(path: Path) -> str:
@@ -356,12 +400,30 @@ def find_references(root: Path) -> dict[str, int]:
     return counts
 
 
-def _judge_status(path: str, size_bytes: int, references: int) -> tuple[str, str]:
-    """按 ``ACTIVE`` → ``LEGACY`` → ``UNUSED`` → ``UNKNOWN`` 的顺序判定状态与理由。"""
-    if references > 0:
-        return "ACTIVE", f"被引用 {references} 次（import 或文本）"
+def _blog_data_dirs(root: Path) -> frozenset[str]:
+    """返回仓库根目录下信源数据目录的名字：直接包含 ``index.md`` 的顶层目录。
+
+    ``index.md`` 是每个信源的入口文档（当前 92 个信源各 1 个），据此可确定整个目录
+    （含 ``Daily/summary_*.md``、``crawler.py``）的历史数据归属。
+    """
+    return frozenset(
+        entry.name for entry in root.iterdir() if entry.is_dir() and (entry / "index.md").is_file()
+    )
+
+
+def _judge_status(
+    path: str, size_bytes: int, references: int, blog_data_dirs: frozenset[str]
+) -> tuple[str, str]:
+    """按 ``LEGACY`` → ``ACTIVE`` → ``UNUSED`` → ``UNKNOWN`` 的顺序判定状态与理由。"""
     if path.startswith("legacy/"):
         return "LEGACY", "位于 legacy/ 归档目录，只读保留"
+    if "/" in path and path.split("/", 1)[0] in blog_data_dirs:
+        # 迁移前信源数据仍在根目录的 ``{blog}/``；迁移后整棵目录移入 ``legacy/``，
+        # 由上一条 legacy/ 规则命中。两条规则并存才能让迁移前后同为 LEGACY。
+        # 先于 ACTIVE 判定：整目录迁移的历史数据，被历史文档提一句也不算“在用代码”。
+        return "LEGACY", "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
+    if references > 0:
+        return "ACTIVE", f"被引用 {references} 次（import 或文本）"
     if size_bytes == 0:
         return "UNUSED", "0 字节空文件，无内容可保留"
     return "UNKNOWN", "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
@@ -387,6 +449,7 @@ def scan(root: Path) -> list[FileRecord]:
         ``FileRecord`` 列表，按 ``path`` 字典序排列（保证两次运行结果一致）。
     """
     references = find_references(root)
+    blog_data_dirs = _blog_data_dirs(root)
     records: list[FileRecord] = []
     for rel_path in _iter_files(root):
         absolute = root / rel_path
@@ -396,7 +459,7 @@ def scan(root: Path) -> list[FileRecord]:
             continue
         category = classify(rel_path)
         reference_count = references.get(rel_path, 0)
-        status, reason = _judge_status(rel_path, size_bytes, reference_count)
+        status, reason = _judge_status(rel_path, size_bytes, reference_count, blog_data_dirs)
         records.append(
             FileRecord(
                 path=rel_path,
@@ -413,15 +476,20 @@ def scan(root: Path) -> list[FileRecord]:
     return records
 
 
-def build_report(records: list[FileRecord], refs: dict[str, int]) -> dict[str, object]:
-    """汇总 inventory：``totals``、``by_category``、``duplicates``、``empty_files``、``unknown``。
+def build_report(
+    records: list[FileRecord], refs: dict[str, int], excluded_generated: list[str] | None = None
+) -> dict[str, object]:
+    """汇总 inventory：``totals``、``by_category``、``duplicates``、``empty_files``、``unknown``、
+    ``excluded_generated``。
 
     重复文件按 sha256 分组（只列成员数 ≥ 2 的组）；空文件单独列在 ``empty_files``，
-    不参与重复分组，否则所有空文件都会被算成一个巨大的"重复组"。
+    不参与重复分组，否则所有空文件都会被算成一个巨大的“重复组”。
 
     Args:
         records: ``scan()`` 产生的记录。
         refs: ``find_references()`` 的结果（用于统计有引用文件数）。
+        excluded_generated: ``find_generated_reports()`` 的结果：被排除的自生成报告路径，
+            让读者看到本次审计到底排除了什么；为 ``None`` 时输出空列表。
 
     Returns:
         JSON 可序列化的报告字典。
@@ -453,6 +521,7 @@ def build_report(records: list[FileRecord], refs: dict[str, int]) -> dict[str, o
         "duplicates": duplicates,
         "empty_files": empty_files,
         "unknown": unknown,
+        "excluded_generated": list(excluded_generated or []),
     }
 
 
@@ -483,7 +552,7 @@ def main(argv: list[str] | None = None) -> int:
     records = scan(REPO_ROOT)
     # scan() 内部已算过引用，这里直接从记录还原映射，避免再扫一遍文件树
     references = {record.path: record.references for record in records}
-    report = build_report(records, references)
+    report = build_report(records, references, find_generated_reports(REPO_ROOT))
     payload: dict[str, object] = {**report, "records": [asdict(record) for record in records]}
 
     _write_json(Path(arguments.json_out), payload)

@@ -1,15 +1,16 @@
 {
   "totals": {
     "files": 336,
-    "size_bytes": 2043743,
+    "size_bytes": 2050025,
     "referenced_files": 111,
     "duplicate_groups": 0,
     "duplicate_files": 0,
     "empty_files": 0,
-    "unknown_files": 225,
+    "unknown_files": 21,
     "by_status": {
-      "ACTIVE": 111,
-      "UNKNOWN": 225
+      "ACTIVE": 110,
+      "LEGACY": 205,
+      "UNKNOWN": 21
     }
   },
   "by_category": {
@@ -28,63 +29,6 @@
   "duplicates": [],
   "empty_files": [],
   "unknown": [
-    "abortretry.fail/Daily/summary_2026-06-19.md",
-    "abortretry.fail/crawler.py",
-    "abortretry.fail/index.md",
-    "anildash.com/Daily/summary_2026-06-19.md",
-    "anildash.com/crawler.py",
-    "anildash.com/index.md",
-    "antirez.com/crawler.py",
-    "aresluna.org/Daily/summary_2026-06-19.md",
-    "aresluna.org/crawler.py",
-    "aresluna.org/index.md",
-    "beej.us/Daily/summary_2026-06-19.md",
-    "beej.us/crawler.py",
-    "beej.us/index.md",
-    "bernsteinbear.com/Daily/summary_2026-06-19.md",
-    "bernsteinbear.com/crawler.py",
-    "bernsteinbear.com/index.md",
-    "berthub.eu/crawler.py",
-    "berthub.eu/index.md",
-    "blog.jim-nielsen.com/Daily/summary_2026-06-19.md",
-    "blog.jim-nielsen.com/crawler.py",
-    "blog.jim-nielsen.com/index.md",
-    "blog.pixelmelt.dev/crawler.py",
-    "blog.pixelmelt.dev/index.md",
-    "bogdanthegeek.github.io/Daily/summary_2026-06-19.md",
-    "bogdanthegeek.github.io/crawler.py",
-    "bogdanthegeek.github.io/index.md",
-    "borretti.me/crawler.py",
-    "borretti.me/index.md",
-    "brutecat.com/crawler.py",
-    "brutecat.com/index.md",
-    "buttondown.com_hillelwayne/crawler.py",
-    "buttondown.com_hillelwayne/index.md",
-    "chadnauseam.com/crawler.py",
-    "chadnauseam.com/index.md",
-    "chiark.greenend.org.uk_~sgtatham/crawler.py",
-    "chiark.greenend.org.uk_~sgtatham/index.md",
-    "computer.rip/crawler.py",
-    "computer.rip/index.md",
-    "construction-physics.com/crawler.py",
-    "construction-physics.com/index.md",
-    "danielchasehooper.com/Daily/summary_2026-06-19.md",
-    "danielchasehooper.com/crawler.py",
-    "danielchasehooper.com/index.md",
-    "danieldelaney.net/crawler.py",
-    "danieldelaney.net/index.md",
-    "danielwirtz.com/Daily/summary_2026-06-19.md",
-    "danielwirtz.com/crawler.py",
-    "danielwirtz.com/index.md",
-    "daringfireball.net/crawler.py",
-    "daringfireball.net/index.md",
-    "derekthompson.org/crawler.py",
-    "derekthompson.org/index.md",
-    "devblogs.microsoft.com_oldnewthing/Daily/summary_2026-06-19.md",
-    "devblogs.microsoft.com_oldnewthing/crawler.py",
-    "devblogs.microsoft.com_oldnewthing/index.md",
-    "dfarq.homeip.net/crawler.py",
-    "dfarq.homeip.net/index.md",
     "docs/adr/ADR-002-async-http-client.md",
     "docs/adr/ADR-003-sqlite-persistence.md",
     "docs/evidence/baseline.md",
@@ -103,156 +47,13 @@
     "docs/superpowers/plans/2026-12-11-p3b-intelligence-pipeline.md",
     "docs/superpowers/plans/2026-12-11-p3c-application-api.md",
     "docs/superpowers/plans/2026-12-11-p3d-web-workspace.md",
-    "downtowndougbrown.com/crawler.py",
-    "downtowndougbrown.com/index.md",
-    "dwarkesh.com/crawler.py",
-    "dwarkesh.com/index.md",
-    "dynomight.net/Daily/summary_2026-06-19.md",
-    "dynomight.net/crawler.py",
-    "dynomight.net/index.md",
-    "eli.thegreenplace.net/crawler.py",
-    "eli.thegreenplace.net/index.md",
-    "entropicthoughts.com/crawler.py",
-    "entropicthoughts.com/index.md",
-    "ericmigi.com/crawler.py",
-    "ericmigi.com/index.md",
-    "evanhahn.com/crawler.py",
-    "evanhahn.com/index.md",
-    "experimental-history.com/crawler.py",
-    "experimental-history.com/index.md",
-    "fabiensanglard.net/crawler.py",
-    "fabiensanglard.net/index.md",
-    "filfre.net/crawler.py",
-    "filfre.net/index.md",
-    "garymarcus.substack.com/crawler.py",
-    "garymarcus.substack.com/index.md",
-    "geoffreylitt.com/crawler.py",
-    "geoffreylitt.com/index.md",
-    "geohot.github.io/crawler.py",
-    "geohot.github.io/index.md",
-    "gilesthomas.com/Daily/summary_2026-06-19.md",
-    "gilesthomas.com/crawler.py",
-    "gilesthomas.com/index.md",
-    "grantslatton.com/crawler.py",
-    "grantslatton.com/index.md",
-    "gwern.net/crawler.py",
-    "gwern.net/index.md",
-    "herman.bearblog.dev/crawler.py",
-    "herman.bearblog.dev/index.md",
-    "hey.paris/crawler.py",
-    "hey.paris/index.md",
-    "hugotunius.se/crawler.py",
-    "hugotunius.se/index.md",
-    "idiallo.com/Daily/summary_2026-06-19.md",
-    "idiallo.com/crawler.py",
-    "idiallo.com/index.md",
-    "it-notes.dragas.net/crawler.py",
-    "it-notes.dragas.net/index.md",
-    "jayd.ml/Daily/summary_2026-06-19.md",
-    "jayd.ml/crawler.py",
-    "jayd.ml/index.md",
-    "jeffgeerling.com/Daily/summary_2026-06-19.md",
-    "jeffgeerling.com/crawler.py",
-    "jeffgeerling.com/index.md",
-    "joanwestenberg.com/crawler.py",
-    "joanwestenberg.com/index.md",
-    "johndcook.com/crawler.py",
-    "johndcook.com/index.md",
-    "jyn.dev/crawler.py",
-    "jyn.dev/index.md",
-    "keygen.sh/crawler.py",
-    "keygen.sh/index.md",
-    "krebsonsecurity.com/crawler.py",
-    "krebsonsecurity.com/index.md",
-    "lcamtuf.substack.com/crawler.py",
-    "lcamtuf.substack.com/index.md",
-    "lucumr.pocoo.org/crawler.py",
-    "lucumr.pocoo.org/index.md",
-    "martinalderson.com/crawler.py",
-    "martinalderson.com/index.md",
-    "matduggan.com/crawler.py",
-    "matduggan.com/index.md",
-    "matklad.github.io/crawler.py",
-    "matklad.github.io/index.md",
-    "maurycyz.com/crawler.py",
-    "maurycyz.com/index.md",
-    "micahflee.com/crawler.py",
-    "micahflee.com/index.md",
-    "michael.stapelberg.ch/Daily/summary_2026-06-19.md",
-    "michael.stapelberg.ch/crawler.py",
-    "michael.stapelberg.ch/index.md",
-    "miguelgrinberg.com/crawler.py",
-    "miguelgrinberg.com/index.md",
-    "minimaxir.com/crawler.py",
-    "minimaxir.com/index.md",
-    "mitchellh.com/Daily/summary_2026-06-19.md",
-    "mitchellh.com/crawler.py",
-    "mitchellh.com/index.md",
-    "mjg59.dreamwidth.org/crawler.py",
-    "mjg59.dreamwidth.org/index.md",
-    "nesbitt.io/crawler.py",
-    "nesbitt.io/index.md",
-    "oldvcr.blogspot.com/crawler.py",
-    "oldvcr.blogspot.com/index.md",
-    "overreacted.io/crawler.py",
-    "overreacted.io/index.md",
-    "paulgraham.com/crawler.py",
-    "paulgraham.com/index.md",
-    "philiplaine.com/crawler.py",
-    "philiplaine.com/index.md",
-    "pluralistic.net/crawler.py",
-    "pluralistic.net/index.md",
-    "rachelbythebay.com/crawler.py",
-    "rachelbythebay.com/index.md",
-    "rakhim.exotext.com/Daily/summary_2026-06-19.md",
-    "rakhim.exotext.com/crawler.py",
-    "rakhim.exotext.com/index.md",
-    "refactoringenglish.com/Daily/summary_2026-06-19.md",
-    "refactoringenglish.com/crawler.py",
-    "refactoringenglish.com/index.md",
-    "righto.com/crawler.py",
-    "righto.com/index.md",
-    "seangoedecke.com/Daily/summary_2026-06-19.md",
-    "seangoedecke.com/crawler.py",
-    "seangoedecke.com/index.md",
-    "shkspr.mobi/crawler.py",
-    "shkspr.mobi/index.md",
-    "simone.org/crawler.py",
-    "simone.org/index.md",
-    "simonwillison.net/crawler.py",
-    "simonwillison.net/index.md",
-    "skyfall.dev/crawler.py",
-    "skyfall.dev/index.md",
     "src/blogfeeds/__main__.py",
-    "steveblank.com/crawler.py",
-    "steveblank.com/index.md",
-    "susam.net/crawler.py",
-    "susam.net/index.md",
-    "tedium.co/crawler.py",
-    "tedium.co/index.md",
-    "tedunangst.com/crawler.py",
-    "tedunangst.com/index.md",
-    "terriblesoftware.org/crawler.py",
-    "terriblesoftware.org/index.md",
     "tests/test_config.py",
-    "tests/test_storage.py",
-    "timsh.org/crawler.py",
-    "timsh.org/index.md",
-    "tomrenner.com/Daily/summary_2026-06-19.md",
-    "tomrenner.com/crawler.py",
-    "tomrenner.com/index.md",
-    "troyhunt.com/crawler.py",
-    "troyhunt.com/index.md",
-    "utcc.utoronto.ca_~cks/crawler.py",
-    "utcc.utoronto.ca_~cks/index.md",
-    "wheresyoured.at/crawler.py",
-    "wheresyoured.at/index.md",
-    "worksonmymachine.substack.com/crawler.py",
-    "worksonmymachine.substack.com/index.md",
-    "xania.org/crawler.py",
-    "xania.org/index.md",
-    "xeiaso.net/crawler.py",
-    "xeiaso.net/index.md"
+    "tests/test_storage.py"
+  ],
+  "excluded_generated": [
+    "docs/evidence/P2/inventory-before.csv",
+    "docs/evidence/P2/inventory-before.json"
   ],
   "records": [
     {
@@ -370,407 +171,407 @@
       "category": "LEGACY_DATA",
       "size_bytes": 902,
       "sha256": "12464428592ed0f9744115973665b98b84896e5f9d4abdccccba4571caafef45",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "abortretry.fail/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1668,
       "sha256": "434e16abdceaae23ad83a3f31a7179a37bfd685dcefe87b33635c18aa7dc0d33",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "abortretry.fail/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 106,
       "sha256": "4a5de8cff92d305f4a3b6b228d9ed75a382601290e814ffaced173d6e8a6f4a1",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "anildash.com/Daily/summary_2026-06-19.md",
       "category": "LEGACY_DATA",
       "size_bytes": 896,
       "sha256": "0530cb13529ebec233e1382dfe7e0515922c0444bc9728e3d7da0a3e19411c21",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "anildash.com/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1662,
       "sha256": "e725acfe6ea85193b39b1697e3d7fb3e99fa84e01f2a8261b946264fe61c71b1",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "anildash.com/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 97,
       "sha256": "eee40e546dfd459ad182dd34768ce5d51e9e119a8a5d653c2abff7a2f707d45e",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "antirez.com/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1654,
       "sha256": "c7bcd6a5b6aadd1cc2c3b487c1680fd7ebdf5655b3659950b12653de8271c4dc",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "antirez.com/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 88,
       "sha256": "26e57c75714d7b58da0d4e5c9b3dea9cb28515de19414597d8199aa3a7b0f592",
-      "status": "ACTIVE",
+      "status": "LEGACY",
       "references": 1,
       "migration_target": "legacy/sources/",
-      "recommended_action": "keep",
-      "reason": "被引用 1 次（import 或文本）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "aresluna.org/Daily/summary_2026-06-19.md",
       "category": "LEGACY_DATA",
       "size_bytes": 749,
       "sha256": "77f9ab65f2f69d1772ab724d41708e22693406b63e851c8cccb3043ad7025962",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "aresluna.org/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1662,
       "sha256": "3335d80406027927c63801015595ac6d7ee8864d54c51006a46ddba2effa9a54",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "aresluna.org/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 97,
       "sha256": "2419083db6f98d7b12327d8c050a728c568745664dab9440df57f0b644a3fa0d",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "beej.us/Daily/summary_2026-06-19.md",
       "category": "LEGACY_DATA",
       "size_bytes": 785,
       "sha256": "ba42f78c95c87750b07d2c81d39acf9c9effa20eca769d16a2ca1e45284d6194",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "beej.us/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1656,
       "sha256": "9563f1f8b23f34d45b03a70e6473e841fada5c44ad3d875ae5bd6c8083bc8239",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "beej.us/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 86,
       "sha256": "27797cb8d4e6febaeca5cb696396c4613a7efb86344892945be895955fe4b442",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "bernsteinbear.com/Daily/summary_2026-06-19.md",
       "category": "LEGACY_DATA",
       "size_bytes": 997,
       "sha256": "c00712e15fbf75ddccbecf0d9c8447673d30ed67fad487e4542682a576f5d36b",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "bernsteinbear.com/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1672,
       "sha256": "052537ddb716dde7519344ebcb22702f4777bee738419ecae3e88ed51c3c7545",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "bernsteinbear.com/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 112,
       "sha256": "5331ebd6a74c8a783f473d9dcc10a68a7c8bb31c3f9a5da8fc2c29c408316e6d",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "berthub.eu/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1668,
       "sha256": "a22b15b38c50e579f5af73e2f93a911cf06bcf1682b01dabf742e722ad351bbc",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "berthub.eu/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 101,
       "sha256": "18b30b0ae678ac8c991fa374e8532ad4998f75e2eeb4bec3e5d60cd1d899998b",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "blog.jim-nielsen.com/Daily/summary_2026-06-19.md",
       "category": "LEGACY_DATA",
       "size_bytes": 1140,
       "sha256": "50b93d7dc1ff122d7ae8b9e802e8fb2352493f9d0ff68e54f504547f2b971507",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "blog.jim-nielsen.com/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1678,
       "sha256": "39b94224ca2b3cddbb8f87769ed09b95bd51d7c3cdcad6f566f7463d12d9f146",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "blog.jim-nielsen.com/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 121,
       "sha256": "84534047dfc70d9f5d08face097873e09f18b4644c9489e16bd355dde263b972",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "blog.pixelmelt.dev/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1670,
       "sha256": "a39a75e56b335ff952cce25c760c269447a02d05e6bd9db6b0b289f673bbb49c",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "blog.pixelmelt.dev/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 111,
       "sha256": "92b52ec40d8a18ce2cca36ea277a5c10e710e0610d5c67b2ed3b3db40b090b67",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "bogdanthegeek.github.io/Daily/summary_2026-06-19.md",
       "category": "LEGACY_DATA",
       "size_bytes": 734,
       "sha256": "3f67a72c2beac3e50bc9ed97a2ddbbe2ef9aebbb34a139e8e4d6a64266e05df1",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "bogdanthegeek.github.io/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1690,
       "sha256": "b9eb8bb573121c66c0ac811c3af4e71ac5518909fb543770fcdbdf943d5ff54b",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "bogdanthegeek.github.io/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 136,
       "sha256": "fd4f451a367ce5b98dbb09a1dfbbe417683769b17387c3d9dcae0ebed4392598",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "borretti.me/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1660,
       "sha256": "5cbf5069241a3518b62db7044227bf97ec39c65043fe5230c69787bd198af651",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "borretti.me/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 94,
       "sha256": "4e626ac5674ab7fe084d228253b6e21cd062b8c579b58da33221a3ac4dd9d046",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "brutecat.com/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1661,
       "sha256": "4f49005d701a52a3cad9da9ac00e426e45bc0be781fd89f5e31099832c31649b",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "brutecat.com/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 96,
       "sha256": "29a79927e475f34baa252c800d2710735cd24dfc0d64d1b0d812693f8fe7ea5d",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "buttondown.com_hillelwayne/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1685,
       "sha256": "36b50b50a5a4ae5955041d27ff04421fec4409966f99f1b463ab59b475c16f7d",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "buttondown.com_hillelwayne/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 134,
       "sha256": "903155a33c5d51c99f65ceab4e835be055177127d8705052a948ce96154e1f49",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "chadnauseam.com/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1667,
       "sha256": "fbd555d9ba136d1f7792fc5643a23d409f39482fa097c44783ee75370dbc721c",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "chadnauseam.com/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 105,
       "sha256": "14393210d26587b58a1de6e39eee87331be6e246cea95e8b477c294ec4a802b5",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "chiark.greenend.org.uk_~sgtatham/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1716,
       "sha256": "6b69e21fceee8964fe534e79cac532e71ac95b6ba6c7236406b9bac153cc59d9",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "chiark.greenend.org.uk_~sgtatham/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 171,
       "sha256": "9935f672cc59d9dffa8a6c36b9fc65acd2a1e6636f608bffac54028b582c5186",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "combined_raw_2026-06-19.md",
@@ -788,22 +589,22 @@
       "category": "LEGACY_DATA",
       "size_bytes": 1661,
       "sha256": "06a06cfd6aac021b2acb60dd2d1ee901955eca7ed96ba1618bc9adda9c26a6f3",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "computer.rip/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 96,
       "sha256": "4717a11085723ed3dbb687b2538fccc341cd68af1fe2185d2ea91fe04c20c9c5",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "config/acquisition.yaml",
@@ -832,209 +633,209 @@
       "category": "LEGACY_DATA",
       "size_bytes": 1686,
       "sha256": "5a6d40f255f1930aa73a398a7d533f36fce00852264f052af9ed92e2ff51bb53",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "construction-physics.com/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 133,
       "sha256": "040ea2bd2adacf6a8f439fb7bf3ece54260c83381975a25eb1e2e05974939e03",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "danielchasehooper.com/Daily/summary_2026-06-19.md",
       "category": "LEGACY_DATA",
       "size_bytes": 1058,
       "sha256": "acdce781a555079854238082244295bd34194861654e0fa6b1096cfa4ec01d5c",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "danielchasehooper.com/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1680,
       "sha256": "45cf9ab0911899004ccde70cd0b86c28388108f5100cab9739190933de4974e8",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "danielchasehooper.com/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 124,
       "sha256": "1e3b1b44cb5cf35eefdc827e673d770a50c22141636307b8681c11fd1bff81ac",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "danieldelaney.net/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1668,
       "sha256": "ab54c091fbb5c7dc04a25a4983a0b5274f9bb3a473633d5b5dbb39b1524a80e3",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "danieldelaney.net/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 108,
       "sha256": "68946351c6ab735e4195ec794cd4d2adee00f30a3ece455706e47cb1a86afe30",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "danielwirtz.com/Daily/summary_2026-06-19.md",
       "category": "LEGACY_DATA",
       "size_bytes": 988,
       "sha256": "9108ebabeaeb23f2671888f5732dc92a1f973bf8e0e66d17467f6dccdf3f53b6",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "danielwirtz.com/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1667,
       "sha256": "0d36ad5ab82f4e8c116063c0ccf025bacc9765a1406c78851edcca86ff62b68e",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "danielwirtz.com/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 105,
       "sha256": "9ce1dab3723813df862418d593a4c37ae4feca8c4e5c361053ddccc6fec21a99",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "daringfireball.net/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1676,
       "sha256": "d1cf37272cabdbe81924891a8cd708c1d6b5c1884aba745b43fc772f5fa836ec",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "daringfireball.net/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 117,
       "sha256": "0c3e5cb57331fcd9901fc0cf1fb45b111e89db8eb5cf851e098f08c1215bb5f4",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "derekthompson.org/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1693,
       "sha256": "0fb7afac6563567350bccdd96137e01a2ebbf4b1257faa77c0f1c8b1866e850b",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "derekthompson.org/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 133,
       "sha256": "7ce0b689656f3da6c873f4d183fcccf63318f9652f8459e28ab5e273c290c3ac",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "devblogs.microsoft.com_oldnewthing/Daily/summary_2026-06-19.md",
       "category": "LEGACY_DATA",
       "size_bytes": 1503,
       "sha256": "c8375c583207daa6dc920ac2f13d0402a7110a85a4bb209d2401d1453c7389fa",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "devblogs.microsoft.com_oldnewthing/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1702,
       "sha256": "06926ae864e1f4375b6501d5777c192db6650174925fa8fb2cfc22db2e8858e0",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "devblogs.microsoft.com_oldnewthing/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 159,
       "sha256": "10f690a8202007e9baa5f9943f781dda202f5a9bb9f7a5680449844098e760b0",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "dfarq.homeip.net/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1667,
       "sha256": "ccaf0889bc364b40b83a7034b704acd5cc8a6785a44c789e69370f4c03ad0edf",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "dfarq.homeip.net/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 106,
       "sha256": "a10f2af9b2288a3f1be9de80e7943d7e5e647591762bf5f9d70cbc6eaa85df73",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "docs/ACQUISITION_SPEC.md",
@@ -1525,209 +1326,209 @@
       "category": "LEGACY_DATA",
       "size_bytes": 1681,
       "sha256": "02b3e7fb65956a451d37734268f69e7dc20bd5644c2b80d9029d74eb8162fa1a",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "downtowndougbrown.com/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 125,
       "sha256": "aeec0ad58d497f6f4263e75e167c89d88a298c8b55a57878c8ca15cb1b231de8",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "dwarkesh.com/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1667,
       "sha256": "ef779a3ec979dc2d7c70a4e2fb22b552baeee7dedad1d4fee9d01365c82ebd19",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "dwarkesh.com/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 102,
       "sha256": "efd2a8f0774a93a448b3994142ebf77ee6432d2f5fd1f4ada71ded24c1d46f64",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "dynomight.net/Daily/summary_2026-06-19.md",
       "category": "LEGACY_DATA",
       "size_bytes": 840,
       "sha256": "ea3d7c0f2bb3c9dfe326eed35254b229cc815916751884aac4edca718f2683de",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "dynomight.net/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1664,
       "sha256": "307d17ed9e1394c4c9d5d25341838f0c1754477036cb71095d7379dcd229a22e",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "dynomight.net/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 100,
       "sha256": "df735126d6de1c1078818a5812e6fb9258673ec7c1db75cee07e4ceb5e68df28",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "eli.thegreenplace.net/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1690,
       "sha256": "3bf892e83c86e8351f7a9bdb487042efb25be7c8118ea9236443ac61d83495e6",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "eli.thegreenplace.net/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 134,
       "sha256": "7e37e885ca74f3a4e2d65e5dd0b46c76cec1465328015d59d4e39ff01fa4ae5a",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "entropicthoughts.com/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1678,
       "sha256": "cfafb889dbefe5018be17d0f04e385eb2993692c36e360e9e02898e2835a4cf7",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "entropicthoughts.com/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 121,
       "sha256": "3c982b8de9448008bd4b025e929fd67b6fa672e6cb43a256e0374d3e0cd2f9a6",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "ericmigi.com/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1661,
       "sha256": "64f42a952291da23cd036c009d231b711d845530113d2363cdad61b8eae868bc",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "ericmigi.com/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 96,
       "sha256": "3270959f50d5ec870610879c8c65e238f1630aa64ddac2a907a8265667cd97dc",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "evanhahn.com/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1662,
       "sha256": "512067665c9454dc00096ad25d803de3d4beccb95c46c08f9be03febad90510b",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "evanhahn.com/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 97,
       "sha256": "e5dc059873ce8ff6c6f551067591df073eef27b2d78d979ec88dd40ddc3d08b0",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "experimental-history.com/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1686,
       "sha256": "4d312459b77473dd00e6de66c5cd3d1b8d3a08a29373a5baf07c9b9588b3e916",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "experimental-history.com/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 133,
       "sha256": "ca03ccc3de684b88a0aeb50c03f7019b36d570f150581050f1c3ec233a61cfe5",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "fabiensanglard.net/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1673,
       "sha256": "1584f583c0cafd4c279e9d9358e443da7b1d4927cd9d239b81584e091e4867f5",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "fabiensanglard.net/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 114,
       "sha256": "3a5b992904fd9d0c48efc06ea058a1bba683d4af27dc77dd08e1826cbdad91ba",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "feed.py",
@@ -1756,264 +1557,264 @@
       "category": "LEGACY_DATA",
       "size_bytes": 1659,
       "sha256": "1ed93cb4d9d0b11fb4c4a0ef571cb4bc5033c144c9628018ea3e71740dd60d3e",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "filfre.net/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 92,
       "sha256": "28bd59aff7a64cdaa689bd732041e592a2e9cbb658f5573bb80656be247933a7",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "garymarcus.substack.com/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1680,
       "sha256": "1645ad953fa7d72e12901643f652443d775551def0c8e5276755ac2bce87c20a",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "garymarcus.substack.com/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 126,
       "sha256": "e6a34a6e4802ccc65f0efa2c32fcf430301e893f8d042d4a29d03ebb8a1ac12d",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "geoffreylitt.com/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1674,
       "sha256": "ed51f40b508bfe67b050dc13289a104ea445c5a5d33e153c33029e203f47b1ab",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "geoffreylitt.com/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 113,
       "sha256": "1a7bd9e1ba7148f32347b9e01f9f44488872a5d0a551bfca994cc87fd0b64232",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "geohot.github.io/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1675,
       "sha256": "a8cfe12d222c3351b9668536efe0ce869a7cb2cfdb0c78434274dc28cf9f8fc9",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "geohot.github.io/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 114,
       "sha256": "c81d9533fda3ee23ecec2906bb53cd5512bc7db77ee86b9438e45e3e9c56f69d",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "gilesthomas.com/Daily/summary_2026-06-19.md",
       "category": "LEGACY_DATA",
       "size_bytes": 1231,
       "sha256": "3055b7ddb74b318e0e6b14ee457d0f7ba4bb3cb35e24bab5160cc46ecb403499",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "gilesthomas.com/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1672,
       "sha256": "da5427b4a485039fedab0c9af98270cd472928551771881f09f1dd85ce2a00a7",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "gilesthomas.com/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 110,
       "sha256": "72c1543414723ac767ff5740a35f4dfef8651ffa507be393281e4491c32b17c6",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "grantslatton.com/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1669,
       "sha256": "52c8f769e0d3bd264ca611202f3e709c976afe835b06f9cccfecea8cd9dfa4b8",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "grantslatton.com/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 108,
       "sha256": "a9838c445c8981eaf24ffc6831ca50aec306bc6d5f81ea383f1eab482a3c59fb",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "gwern.net/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1661,
       "sha256": "3eef7599cedfd54581e11349741fb739fd697495a517723f4b2f93239fd45b35",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "gwern.net/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 93,
       "sha256": "920547470c04e4e2b322d1c7e6c3a5b5a9b650e00a44bf905013172fc2704dc4",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "herman.bearblog.dev/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1673,
       "sha256": "a73e0941806b362bb12b0bd65c1b5a3f18d5d2e9900c67fdc1ed19aa85dda053",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "herman.bearblog.dev/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 115,
       "sha256": "bb52324d656f159c3d3ac55083a3a9cc94343b2785e51bc2d5f17f923e0f4466",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "hey.paris/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1657,
       "sha256": "3171b5a0b03bb6121521da8aa311f3c5d5f210c8fc74b108909d349503094195",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "hey.paris/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 89,
       "sha256": "3f2963d2d5c5b6dcde96fcdea0e7e1157a58631222e614708247d14ea5356652",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "hugotunius.se/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1664,
       "sha256": "e2119b79ea6e1200736b8b75006d071eccfa04a95395b4d1c3b908e8ea82f179",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "hugotunius.se/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 100,
       "sha256": "79bcdf5f52a464a5ea5fad954e08b7872b46a3631f629810acf55d1b94ea572d",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "idiallo.com/Daily/summary_2026-06-19.md",
       "category": "LEGACY_DATA",
       "size_bytes": 1002,
       "sha256": "f64d3de2bd98447e81f66da3a25b8e1a81c908026aa8e814a1e61ab24da0a097",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "idiallo.com/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1660,
       "sha256": "21c1bc2a4e2212e4124182021a6d9c1aba504b5b4cdf69ae9032e578751982da",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "idiallo.com/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 94,
       "sha256": "3efa6fc3cbbaf462c618eb4ba2377d49feaadac401dfe7bab339a5975ec119a2",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "index.json",
@@ -2042,616 +1843,616 @@
       "category": "LEGACY_DATA",
       "size_bytes": 1673,
       "sha256": "914c11638bea9666c64fa6df417f7b12df462b3a670d865683251afe034044fe",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "it-notes.dragas.net/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 115,
       "sha256": "0b130e8cf41545f8f71907fe7b49ae226276cf3caf7647e36c23e9e0b2e045e2",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "jayd.ml/Daily/summary_2026-06-19.md",
       "category": "LEGACY_DATA",
       "size_bytes": 1120,
       "sha256": "53b0939a84f6c0967e1f27a4cbb257c34b701b6e2af01cc24a2509ca4f6eff18",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "jayd.ml/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1652,
       "sha256": "c51b06749d6e74f652868d87a973b6b95d75d38125257d0066532c4ab4c1a6de",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "jayd.ml/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 82,
       "sha256": "ec7f931c8a221176baf2424f0ac7fadb44ba3f6e7fa5d25708c3dbdc210bd39b",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "jeffgeerling.com/Daily/summary_2026-06-19.md",
       "category": "LEGACY_DATA",
       "size_bytes": 1404,
       "sha256": "9c75364e421e95257d45151e237420ae060cc75c14888f1c2e93da35332312d1",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "jeffgeerling.com/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1674,
       "sha256": "ab4869423a47414b904a325c1202fe2ac7effd558730d5797a54e809801a5636",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "jeffgeerling.com/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 113,
       "sha256": "632baca75c3969a71a37cd5f32dd1b086a90bb73c250a7f066872289ecd885b1",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "joanwestenberg.com/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1669,
       "sha256": "90ce6cb7254666f107487ee5988cbdf2966934359027966c2b21db11c620c10c",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "joanwestenberg.com/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 110,
       "sha256": "e1486e4b44eb1136021452b6062e2c8be7cbdad094b654e460fedd46ffd1fc11",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "johndcook.com/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1670,
       "sha256": "237675ba646c1a5161fd5382163ad4ba76a52fa7e6f03c6c04156ab2824a1757",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "johndcook.com/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 106,
       "sha256": "767a3c7351f5031a4e0b7ccaf646a39b46218a49a7ed97dd0a19b42ac24bf11d",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "jyn.dev/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1652,
       "sha256": "97783ceee3a64b408232da38c3ef12eb135d31d93a14c7c6494a85950e1883c4",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "jyn.dev/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 82,
       "sha256": "9a9aa66eb1b3cdc42c4a44c0df6d0402aa6e3ada8d1bb662e17bb9e85df069d4",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "keygen.sh/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1661,
       "sha256": "6e8b7497c481a18c72c6a53c6c7e0a59a0a7092a1adfe7160283e9c5d162b256",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "keygen.sh/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 93,
       "sha256": "d790382813a0f697f1c78dacfa31d4bc5fabb4e3f79f75884772df6be3211539",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "krebsonsecurity.com/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1673,
       "sha256": "0bee3d8c4af8898e3e6552af3c545b58364a52dd30dd3d6651175fdee66897c2",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "krebsonsecurity.com/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 115,
       "sha256": "84d4fc11aaeda544595bdd16fef7200c64325dfc65e37c22132a60cb511f298a",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "lcamtuf.substack.com/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1674,
       "sha256": "76e05e1ccf07404f63c7f56b22a32f4fd604294c2e66691e805d9ab39acdac66",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "lcamtuf.substack.com/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 117,
       "sha256": "198ae522cb50700aba128c06d19e3907975fb49e6ec72a9e226f9cf72710ef56",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "lucumr.pocoo.org/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1671,
       "sha256": "4b041b8de68ddc4352f1364e16a7d85155476c19b5b46f827b53bb8926d74fbc",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "lucumr.pocoo.org/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 110,
       "sha256": "456942cc79ab6d36e1743562af88d38f0f15c73539af3084d7eb06db65141eaf",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "martinalderson.com/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1674,
       "sha256": "4585c32e1bbe5b5deabd1fbdf6043977730ecdbb9850a7c42b8efd749252e2e6",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "martinalderson.com/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 115,
       "sha256": "28697693fcd0b53685971b2c559d4a8c467dd7eda4e7b78a1f167aabd85df68b",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "matduggan.com/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1660,
       "sha256": "2d2f175c0083c8de5485e9bff54de68f3460ebfabc597af061cceee0a7f3fdef",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "matduggan.com/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 96,
       "sha256": "bd7bb9fce741b21c6684f86ddd599ea93fe776802966655a742bfc20ea73605f",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "matklad.github.io/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1672,
       "sha256": "8a860f438e5080ba4f62a58a33da4815cdf6b0206db3c814714d76f29639c473",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "matklad.github.io/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 112,
       "sha256": "ed6b0c8d8517f901d88e06dc859c42a59762bfbd0129d9f44cdeacc2c58e5564",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "maurycyz.com/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1663,
       "sha256": "6cb76d6bb52aeb6a28266f148a6578dd06db3630c64012868fd229115f179c05",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "maurycyz.com/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 98,
       "sha256": "b517944653fd3a97926a00d4cae0e332c7c0949dad7b2c53a965be26eed220b9",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "micahflee.com/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1661,
       "sha256": "493336b8bee48f515186087467eeab9efa86e66127b46a56cfa77981085d6cc3",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "micahflee.com/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 97,
       "sha256": "e1763907ea875bc3c15aaf4d5769f202c58c8923252960b822b63d2cef91b0bc",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "michael.stapelberg.ch/Daily/summary_2026-06-19.md",
       "category": "LEGACY_DATA",
       "size_bytes": 1333,
       "sha256": "6e7081035ca61fe61f13b026697670932d8694b4eaa6d058e05622771fde9325",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "michael.stapelberg.ch/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1680,
       "sha256": "c25ea34ccd818eafaa3ee2bebceba6e676e0a3e410b8d810f2fe0b888cd6f658",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "michael.stapelberg.ch/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 124,
       "sha256": "61e59410093b458ce62d0120c125b7a5b571c7d403bf185ab09ad25c22f620cc",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "miguelgrinberg.com/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1675,
       "sha256": "ee876fbd9811fe00746cdbb76c1a97bfacd4ab58fa98c7fef170b22b8c2cd4f4",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "miguelgrinberg.com/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 116,
       "sha256": "5e8bda48e882269aa8770f23218859685418af54e64566b2fccd434230180441",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "minimaxir.com/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1665,
       "sha256": "30bafcf11260f3310edad31bd073676283e47e93aa266dd24a143fe4364d9acd",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "minimaxir.com/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 101,
       "sha256": "1b28d10ac37a0b20663b4fd34e6ba2191fd7ee0be75be8a9289fec67413f6832",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "mitchellh.com/Daily/summary_2026-06-19.md",
       "category": "LEGACY_DATA",
       "size_bytes": 947,
       "sha256": "d4be5532ba6e5584a4da1484ac3e1ce7a203a02a4e06394007ac1f7d39c51838",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "mitchellh.com/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1664,
       "sha256": "a943cd2e50d5aec0b493bc4a1078356a0143651696607ef6266d69b960ab0653",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "mitchellh.com/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 100,
       "sha256": "8ba79ac18d982298e43fa7c679990b871f034f5a2db3bc9163ca95b2e4e4f3ef",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "mjg59.dreamwidth.org/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1678,
       "sha256": "9019fd0252f9f64ba7c85732911d8610aa9042a733fc38e6b38593f7f4abe20e",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "mjg59.dreamwidth.org/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 121,
       "sha256": "227ea6bde39773962ad83a2d33c826a4b96d2fe9a1feb21f0151e475df68360e",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "nesbitt.io/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1658,
       "sha256": "71fda5fa9fcb711bd9cce208789e0b0f28749dfd45549ca528de3afd95c392b4",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "nesbitt.io/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 91,
       "sha256": "85209b052ffb32997b15010524b1b813aeed56ea4bf7c9a18918a32819c4c01d",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "oldvcr.blogspot.com/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1687,
       "sha256": "c29ef49de5f45b13c2754682fc203a555e69721a4a7920586a529650c03791a7",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "oldvcr.blogspot.com/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 129,
       "sha256": "a5df87f3a97eea74ea91d59f162928b447ed001392649db1cb02596e4a1998e9",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "overreacted.io/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1665,
       "sha256": "9708e568fc99aab2478d57cd34b828353081ba28e3d7384fa6c75d64ab8f1fae",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "overreacted.io/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 102,
       "sha256": "f49154234c3823b454601649822e49dd5d7b6582ef471dd35a4a05ff863440e5",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "paulgraham.com/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1681,
       "sha256": "fee26cce9e32a5383bc3287010f9fb423af87f986338d3db3a0dd7ccbc7dfbb8",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "paulgraham.com/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 118,
       "sha256": "5c9ef38123ca4da6950594a975b428c1562bb72e19001060f483e33f3c750f66",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "philiplaine.com/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1669,
       "sha256": "5202a3889d3d002acebd34793ab1e7c486c750370f93a87f74afc33ef2470268",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "philiplaine.com/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 107,
       "sha256": "2d4242bc0e0b26aa56e6f1b1abb9ae9b7a3db94bb7f71792e6ab3a1ad8d6245b",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "pluralistic.net/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1665,
       "sha256": "44cdf2b0878d7001e91d235170e8d2c2afe3a7080bb92b05200a2ed3f76e098f",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "pluralistic.net/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 103,
       "sha256": "56eb62066491228408d8f0c1033b8b41f8ba4bf2ed51183c1f5171f0a507afeb",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "pyproject.toml",
@@ -2669,88 +2470,88 @@
       "category": "LEGACY_DATA",
       "size_bytes": 1676,
       "sha256": "10c1c9da7c948d13ce16f25929a03b7f8ec6b895eeac7af15eb26bd38ad57940",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "rachelbythebay.com/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 117,
       "sha256": "ad4592e24ec9e4bd5e68f9fd96c231e8550731c93afa67383464b7205f378334",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "rakhim.exotext.com/Daily/summary_2026-06-19.md",
       "category": "LEGACY_DATA",
       "size_bytes": 1280,
       "sha256": "8d1b83103cb2f415a4cb256e7ca8d4a7de186bebcf8e8d707935af940beb241e",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "rakhim.exotext.com/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1673,
       "sha256": "7ef509a18ac755f2827365589c3a27cad2b5d3d918f13c0c09ad2afd2657fe1b",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "rakhim.exotext.com/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 114,
       "sha256": "533c31cbaabb8667e1d1d57b97ff509dc913611e42db62fec48bd2bdc0f979b1",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "refactoringenglish.com/Daily/summary_2026-06-19.md",
       "category": "LEGACY_DATA",
       "size_bytes": 1193,
       "sha256": "3b43d3f00e57012d8629c8bfd163e62e1dae58c376c06419ba7208ee9cb53fe1",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "refactoringenglish.com/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1683,
       "sha256": "63cd84c05b801d3abbf803eb66d3e7e918c9cb8770c5c44fd2a83f3db7efb013",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "refactoringenglish.com/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 128,
       "sha256": "75851c970e3bca238f52ce41e8ea6d4b7ff1a094a0e11071f2d7acf66ebc494a",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "requirements.txt",
@@ -2768,28 +2569,28 @@
       "category": "LEGACY_DATA",
       "size_bytes": 1673,
       "sha256": "04d97132dc626e16d471671f8ea9ebf7ae40360961d8c44785eea911f907d4bc",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "righto.com/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 106,
       "sha256": "1958945254ea72534d9a8b5b98884f5b093d11732b1fbf696e9461da54474b07",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "scripts/audit_repository.py",
       "category": "SCRIPT",
-      "size_bytes": 18673,
-      "sha256": "3077dd93eaa0c9c0ca7ec8dd74a9ac386e03a11a09fefd550dbbf9742c425df9",
+      "size_bytes": 22513,
+      "sha256": "ceb46efc807d156bb0eb7e2382db1fcd9ee43f9d0e5660b33977e6fb5093c079",
       "status": "ACTIVE",
       "references": 11,
       "migration_target": "",
@@ -2878,33 +2679,33 @@
       "category": "LEGACY_DATA",
       "size_bytes": 1031,
       "sha256": "4ba492c732828d03e255c9dabb8e80de29faf5a313d6f51cef510290db223c52",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "seangoedecke.com/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1673,
       "sha256": "c85bf76a4b318b151c6e329ca502869f2cdc857d0b9627f527ee1000bed231b7",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "seangoedecke.com/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 112,
       "sha256": "8a44d92393b51be5292e660aa24eb2264eb35fa60094b667dec44e6f3926edd5",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "setup.sh",
@@ -2922,88 +2723,88 @@
       "category": "LEGACY_DATA",
       "size_bytes": 1662,
       "sha256": "064954d23fb5b048f0f9ee81c39f0ba2de7cb9e99f66d97c6e3018623b687ad3",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "shkspr.mobi/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 96,
       "sha256": "e060c54c1bf30b47a2249c23de590329d402f683f525b0ccbc4b75bb15baf853",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "simone.org/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1655,
       "sha256": "719d9a1039f16839fcf472382c69e1f77eeaa7391ebaa623ad34bfd5d703d959",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "simone.org/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 88,
       "sha256": "611b8bf24d0237c664d7c90dc4c42a13ef23ec6cb88f0f1c223f32fba0462bf1",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "simonwillison.net/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1680,
       "sha256": "9800e7e8d53ec93d24d239ce0a7627a809787628b310dbe3cee11fd8f2f08603",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "simonwillison.net/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 120,
       "sha256": "894fd7cfe6e5b46862b490fb190b1e18b6b766c2f4bd4c6a3ad5119280ffa63d",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "skyfall.dev/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1659,
       "sha256": "b93538803b1805b2cd5eb6b55b2f0ac34d9b7c62f148ad6b8f67ca2dd1043563",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "skyfall.dev/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 93,
       "sha256": "438032d8ca1b04dd6e0f085390ca270dae8a4669f07c1595810c1a7cbeafa392",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "src/blogfeeds/__init__.py",
@@ -3406,110 +3207,110 @@
       "category": "LEGACY_DATA",
       "size_bytes": 1663,
       "sha256": "d8cd2d3c09651f546f10403a47e3ba648b14c8c697e14959e9ee5f69cb5f606d",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "steveblank.com/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 100,
       "sha256": "a4b373a4d81ce23a1c9eaad4cfde88f904bacf6f4c805fe63d08ccf3c5ea6b23",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "susam.net/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1656,
       "sha256": "1c45eedfc06970932ce74b929524caa88d28a5a9c762fab389e9aea269204051",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "susam.net/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 88,
       "sha256": "77417019f5dfec29ca91c2813d168b3cf53e0f03aaec4aa0a5f919ca26b96c8d",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "tedium.co/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1653,
       "sha256": "2c964b3561bed0569271c3cbfb8331572dbbf9d9597f67ee53427bbef43cc9cd",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "tedium.co/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 85,
       "sha256": "e92ca55bb7e6956ce7e87452f9e4900f7b0d80bb1887112d954486fbeb167361",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "tedunangst.com/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1670,
       "sha256": "7a89c1c16b12ea514b393aee6c37725753cd415846489703b377e1f95c8e93d4",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "tedunangst.com/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 107,
       "sha256": "6b1458c4f262dc27588394e357d47d821406fd22f15c67cdfa60f49038870d4d",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "terriblesoftware.org/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1675,
       "sha256": "8aa0e84cdcdc0d6b22f9dab3cb4fd0d64e9185401e6e70a6623fac46916f0bf7",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "terriblesoftware.org/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 118,
       "sha256": "db1e06c50367e1be056735772dd9e1d795cfbf1f688da40c9505a757adf6c222",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "tests/acq_server.py",
@@ -3547,8 +3348,8 @@
     {
       "path": "tests/test_audit_repository.py",
       "category": "TEST",
-      "size_bytes": 1329,
-      "sha256": "488022b797a0b0d67eff48b31eebd1f3fea4f366fbc82a3b007e225ed8afd7e0",
+      "size_bytes": 3771,
+      "sha256": "7d8b0b37395dc7c052dae0ade4fe1d8cee50a8154377e70c0ea552d66a2ba437",
       "status": "ACTIVE",
       "references": 4,
       "migration_target": "",
@@ -3747,99 +3548,99 @@
       "category": "LEGACY_DATA",
       "size_bytes": 1652,
       "sha256": "bc2b01ded775fb9a2aa8ee6e9b010215dc31e3c0bba56d0dccb51112a4f8caac",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "timsh.org/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 84,
       "sha256": "700023f970746cafc282e0d79c8ded7885a7fbaf223a0a7b188965d0e66b2beb",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "tomrenner.com/Daily/summary_2026-06-19.md",
       "category": "LEGACY_DATA",
       "size_bytes": 1090,
       "sha256": "98f001953417a6fd466c8d1a5bbd48ddebbd0dc387fc0c94580a35699aaf4fc8",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "tomrenner.com/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1665,
       "sha256": "27cf35c9698dc0c62e2232489268e7b7941de6db715f3a63c3764db10e55ba4b",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "tomrenner.com/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 101,
       "sha256": "a0c34b7d8ad8c1d3fb00db2bb094783aca5c1c0f9fed84c22bf026c1ff504252",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "troyhunt.com/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1662,
       "sha256": "5d1efa95787b3f2f2bd761b5e5fce9d281c0d088124a7592292b74b9ad73ce0e",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "troyhunt.com/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 97,
       "sha256": "53a286bf18cdbf06a257fba11a307df157623c1d5357ba0569e7c0ebf780dac8",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "utcc.utoronto.ca_~cks/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1688,
       "sha256": "e45235f0f4974586281e58535d25955a0f54254f69fc053bb6702fadebb2bbb9",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "utcc.utoronto.ca_~cks/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 132,
       "sha256": "3b86291d6a5ab5e31492079d5132d915c45c066f926bfea8c5e6e99ced3bcb61",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "uv.lock",
@@ -3857,88 +3658,88 @@
       "category": "LEGACY_DATA",
       "size_bytes": 1668,
       "sha256": "e3b5429a879788bbb68587cb2b19f8089c310b58debcafaf223e6a26c0ad9aa5",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "wheresyoured.at/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 106,
       "sha256": "9d467c43926c8ddb94c993c60eb021fbbcfb4d48fd5b8a0b3a1f121a519e9d08",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "worksonmymachine.substack.com/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1692,
       "sha256": "326f740a5c9a192659db58b3d11b819f7169d213ecc624cce7d8a0cdf853f7a5",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "worksonmymachine.substack.com/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 144,
       "sha256": "f590a7da5ebaa32af4b05f62a791b629194ed24fb5ed9823f7848174f573f7d5",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "xania.org/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1652,
       "sha256": "ef7e783846f1a166147aa343566177ad999dc47dfc612ec563078fc9256d880b",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "xania.org/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 84,
       "sha256": "d58e87007ffe1cd10cda4ada142e419120e593057d8663eb3a646d2a869437cd",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "xeiaso.net/crawler.py",
       "category": "LEGACY_DATA",
       "size_bytes": 1658,
       "sha256": "5991e4640eeb7c51ec02f6ff2805bdb91af9957c8ac73fa41d9dd25550b615c0",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "xeiaso.net/index.md",
       "category": "LEGACY_DATA",
       "size_bytes": 91,
       "sha256": "bd4290367015f2dcb067643ae5e82dd4aa0551e5184d855660b29b11a4fe201b",
-      "status": "UNKNOWN",
+      "status": "LEGACY",
       "references": 0,
       "migration_target": "legacy/sources/",
-      "recommended_action": "manual_review",
-      "reason": "无引用、非 legacy、非空文件，需人工判定（禁止自动删除）"
+      "recommended_action": "archive",
+      "reason": "位于信源数据目录（含 index.md），随该目录整体归档，只读保留"
     },
     {
       "path": "开发记录_2026-06-19.md",
