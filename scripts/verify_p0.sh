@@ -144,7 +144,21 @@ record_note "> 注：\`gitleaks dir\` 只扫描当前文件；历史扫描依赖
 
 record_note "## 8. 历史信源与数据清点"
 record "信源清单指纹校验（92 个）" ./.venv/bin/python -m pytest tests/test_registry_inventory.py -q
-record "历史数据清点" bash -c 'echo "index.md: $(find . -maxdepth 2 -name index.md | wc -l | tr -d " ")"; echo "crawler.py: $(find . -maxdepth 2 -name crawler.py | wc -l | tr -d " ")"; echo "summary_*.md: $(find . -name "summary_*.md" | wc -l | tr -d " ")"; echo "combined_raw_*.md: $(ls combined_raw_*.md 2>/dev/null | wc -l | tr -d " ")"; echo "opml outlines: $(grep -c xmlUrl feeds.opml)"'
+# P2-A 起历史数据归档：信源目录在 legacy/sources/，根目录产物在 legacy/。
+# 显式写 legacy/sources 而不是 find .，否则 -maxdepth 2 只到 legacy/sources（
+# {folder}/index.md 是第 3 层）会数成 0。
+record "历史数据清点" bash -c '
+  set -eu
+  # 路径不存在时 find 仍会输出 0 行（只是退出码非 0），显式挡一道避免"静默数成 0"
+  if [ ! -d legacy/sources ]; then
+    echo "legacy/sources 不存在（历史数据未归档？）"
+    exit 1
+  fi
+  echo "index.md: $(find legacy/sources -maxdepth 2 -name index.md | wc -l | tr -d " ")"
+  echo "crawler.py: $(find legacy/sources -maxdepth 2 -name crawler.py | wc -l | tr -d " ")"
+  echo "summary_*.md: $(find legacy/sources -name "summary_*.md" | wc -l | tr -d " ")"
+  echo "combined_raw_*.md: $(ls legacy/combined_raw_*.md 2>/dev/null | wc -l | tr -d " ")"
+  echo "opml outlines: $(grep -c xmlUrl legacy/feeds.opml)"'
 record "index.json 可复现（同日两次构建逐字节一致）" bash -c '
   set -eu
   # 注意：不要用 `cmd && echo` 形式作断言——set -e 对 && 左侧失败不生效，
@@ -157,19 +171,27 @@ record "index.json 可复现（同日两次构建逐字节一致）" bash -c '
       exit 1
     fi
   }
-  cp index.json /tmp/p0-index-before.json
-  cp combined_raw_2026-06-19.md /tmp/p0-combined-before.md
-  BLOG_FEEDS_DETERMINISTIC=1 ./.venv/bin/python feed.py --build-raw --date 2026-06-19 >/dev/null
-  cp index.json /tmp/p0-index-1.json
-  cp combined_raw_2026-06-19.md /tmp/p0-combined-1.md
-  BLOG_FEEDS_DETERMINISTIC=1 ./.venv/bin/python feed.py --build-raw --date 2026-06-19 >/dev/null
-  assert_same /tmp/p0-index-1.json index.json "index.json 两次构建逐字节一致"
-  assert_same /tmp/p0-combined-1.md combined_raw_2026-06-19.md "combined 两次构建逐字节一致"
-  assert_same /tmp/p0-index-before.json index.json "与仓库中已提交版本一致（可复现）"
-  assert_same /tmp/p0-combined-before.md combined_raw_2026-06-19.md "combined 与已提交版本一致"
-  cp /tmp/p0-index-before.json index.json
-  cp /tmp/p0-combined-before.md combined_raw_2026-06-19.md
-  echo "已复原工作树"'
+  # P2-A 起已提交的产物在 legacy/ 下，而 index/combined 生成器只扫描
+  # base_dir 下的 {folder}/Daily/summary_*.md，所以用一份临时工作区把
+  # legacy/sources/ 还原成"信源目录在根"的旧布局再构建 —— 构建目标始终是
+  # 临时目录，legacy/ 里的历史产物只读。
+  WORK=/tmp/p0-index-repro
+  rm -rf "$WORK"
+  mkdir -p "$WORK"
+  cp -a legacy/sources/. "$WORK/"
+  cp legacy/index.json /tmp/p0-index-before.json
+  cp legacy/combined_raw_2026-06-19.md /tmp/p0-combined-before.md
+  BLOG_FEEDS_DETERMINISTIC=1 BLOG_FEEDS_BASE_DIR="$WORK" ./.venv/bin/python feed.py --build-raw --date 2026-06-19 >/dev/null
+  cp "$WORK/index.json" /tmp/p0-index-1.json
+  cp "$WORK/combined_raw_2026-06-19.md" /tmp/p0-combined-1.md
+  BLOG_FEEDS_DETERMINISTIC=1 BLOG_FEEDS_BASE_DIR="$WORK" ./.venv/bin/python feed.py --build-raw --date 2026-06-19 >/dev/null
+  assert_same /tmp/p0-index-1.json "$WORK/index.json" "index.json 两次构建逐字节一致"
+  assert_same /tmp/p0-combined-1.md "$WORK/combined_raw_2026-06-19.md" "combined 两次构建逐字节一致"
+  assert_same /tmp/p0-index-before.json "$WORK/index.json" "与 legacy/ 中已提交版本一致（可复现）"
+  assert_same /tmp/p0-combined-before.md "$WORK/combined_raw_2026-06-19.md" "combined 与 legacy/ 中已提交版本一致"
+  cp /tmp/p0-index-before.json legacy/index.json
+  cp /tmp/p0-combined-before.md legacy/combined_raw_2026-06-19.md
+  echo "legacy/ 中已提交版本已复原"'
 
 record_note "## 9. 真实网络测试"
 record_note "> **NOT RUN**。Phase 0 的验收环境不保证 92 个真实站点可达（且 GFW/限流会造成不确定结果）。"
