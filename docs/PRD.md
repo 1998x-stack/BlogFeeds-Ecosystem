@@ -1,8 +1,9 @@
 # PRD — BlogFeeds-Ecosystem
 
-> 文档状态：Phase 0（工程基线）定稿
-> 最近更新：Phase 0 `p0/ci-docs`
+> 文档状态：Phase 0 定稿；P1 落地后已校正“非目标/存储”陈述（存储层与并发已在 P1 交付）
+> 最近更新：P2-A（仓库治理）
 > 基线提交：`811a86a5b405a0810f44086cf605667536e1c4d3`
+> 阶段与现状见 [`ROADMAP.md`](ROADMAP.md)；数据契约见 [`DATA_MODEL.md`](DATA_MODEL.md)。
 
 ## 1. 问题与目标
 
@@ -21,18 +22,20 @@
 | G5 | 日期/统计/退出码语义一致且可重复 | 幂等测试 + `--deterministic` |
 | G6 | 另一个 Agent 能从零接手 | `docs/AGENT_HANDOFF.md` |
 
-### 1.3 非目标（明确不做）
-* 多用户、鉴权、权限模型。
-* Web UI / API 服务。
-* LLM 摘要管线（P3）。
-* 数据库化存储（P4）；Phase 0 仍以 Markdown 文件为唯一事实来源。
-* 并发抓取（P1）：Phase 0 为保证确定性刻意串行。
+### 1.3 非目标（Phase 0 当时明确不做）
+* 多用户、鉴权、权限模型。（至今仍不做）
+* Web UI / API 服务。（仍未开始，归属 P3-C / P3-D）
+* LLM 摘要管线。（仍未开始，归属 P3-A / P3-B）
+* 数据库化存储：**已在 P1 交付**（SQLite：`data/blogfeeds.db`，契约见 `DATA_MODEL.md` §6b）；
+  Markdown 产物降为 legacy 路径，历史产物归档在 `legacy/`。
+* 并发抓取：**已在 P1 交付**（有界并发 + 退避，见 `ACQUISITION_SPEC.md`）；
+  Phase 0 为保证确定性刻意串行，那条串行路径现由 `legacy_pipeline/` 承担。
 
 ## 2. 用户与场景
 
 | 用户 | 场景 | 关心什么 |
 |------|------|----------|
-| 仓库所有者（主用户） | 每天早上跑一次，读 `combined_raw_{date}.md` | 结果可信、失败可解释、能补跑历史 |
+| 仓库所有者（主用户） | 每天早上跑一次 `feed.py fetch`，看新文章/导出 | 结果可信、失败可解释、能补跑历史 |
 | 定时任务（cron） | 无人值守执行 | 退出码可靠、日志可机器解析、不破坏历史数据 |
 | 后续 Agent / 开发者 | 改代码、加 fetcher、加信源 | 契约清晰、测试能抓住回归 |
 
@@ -41,15 +44,17 @@
 ### FR-1 抓取
 * 支持可插拔 fetcher 链，按优先级自动降级。
 * 每个 fetcher 必须回报**显式状态**（`ok/empty/malformed/not_a_feed/http_error/timeout/network_error/disabled`）。
-* 失败必须可解释：日志与 `index.json` 之外的报告要能说清"为什么失败"。
+* 失败必须可解释：日志与运行/尝试记录（`crawl_runs` / `fetch_attempts`）要能说清"为什么失败"。
 
 ### FR-2 摘要与聚合
-* 每个信源每天最多 10 条（可配置）写入 `{blog}/Daily/summary_{date}.md`。
-* 汇总为 `combined_raw_{date}.md`。
+* 采集结果入库（`articles` / `article_versions`），这是 P1 起的主路径。
+* legacy 路径：每个信源每天最多 10 条（可配置）写入
+  `data/exports/<folder>/Daily/summary_{date}.md`，再汇总为 `data/exports/combined_raw_{date}.md`。
+  产物落在 gitignored 的 `data/` 下，**不再往仓库根写文件**。
 * 合法空 Feed 视为**成功**，并记录"当天已检查"。
 
 ### FR-3 索引
-* `index.json` 必须如实反映**请求日期**的统计，而不是"最新一份"的统计。
+* `data/exports/index.json` 必须如实反映**请求日期**的统计，而不是"最新一份"的统计。
 * 统计字段必须可复现：同一输入 → 同一字节（`--deterministic`）。
 
 ### FR-4 命令行

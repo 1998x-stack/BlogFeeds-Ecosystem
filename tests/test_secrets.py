@@ -120,9 +120,9 @@ def test_gitignore_protects_env_files() -> None:
     assert "!.env.example" in gitignore
 
 
-def test_security_model_documents_rotation() -> None:
+def test_security_doc_documents_rotation() -> None:
     """已泄露凭据的处置状态必须被文档化（否则等于没处理）。"""
-    doc = (REPO_ROOT / "docs" / "SECURITY_MODEL.md").read_text(encoding="utf-8")
+    doc = (REPO_ROOT / "docs" / "SECURITY.md").read_text(encoding="utf-8")
     assert "轮换" in doc
     assert "filter-repo" in doc
     assert "git log -S" in doc

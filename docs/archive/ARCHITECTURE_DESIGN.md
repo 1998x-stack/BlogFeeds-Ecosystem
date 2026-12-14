@@ -1,3 +1,7 @@
+> **Historical only** — 不再作为当前实现规格。
+> Original date: 2026-06-19。
+> Superseded by: [`docs/ARCHITECTURE.md`](../ARCHITECTURE.md)（现行分层与依赖方向）。
+
 # BlogFeeds-Ecosystem: File System Architecture Design
 
 ## 0. Modern Toolchain Standards

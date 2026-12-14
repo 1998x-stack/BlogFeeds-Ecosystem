@@ -140,7 +140,7 @@ record "变异验证（9/9）" ./.venv/bin/python scripts/mutation_check.py
 record_note "## 7. Secret 扫描"
 record "gitleaks（工作树 + 历史）" gitleaks dir . --config .gitleaks.toml --redact --no-banner --exit-code 1
 record "pytest 安全断言" ./.venv/bin/python -m pytest tests/test_secrets.py -q
-record_note "> 注：\`gitleaks dir\` 只扫描当前文件；历史扫描依赖 CI 的 \`fetch-depth: 0\` + gitleaks-action（见 .github/workflows/ci.yml）。历史中的旧凭据仍存在，处置见 docs/SECURITY_MODEL.md §4。"
+record_note "> 注：\`gitleaks dir\` 只扫描当前文件；历史扫描依赖 CI 的 \`fetch-depth: 0\` + gitleaks-action（见 .github/workflows/ci.yml）。历史中的旧凭据仍存在，处置见 docs/SECURITY.md §4。"
 
 record_note "## 8. 历史信源与数据清点"
 record "信源清单指纹校验（92 个）" ./.venv/bin/python -m pytest tests/test_registry_inventory.py -q

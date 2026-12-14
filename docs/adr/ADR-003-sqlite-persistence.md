@@ -2,7 +2,7 @@
 
 * 状态：**Accepted**（P1-C）
 * 基线：`eaf22be9937f18480aeef16ff4fa193d51dcc69c`
-* 相关：`docs/DATA_MODEL.md`、`src/blogfeeds/db/migrations/0001_initial.sql`
+* 相关：`docs/DATA_MODEL.md`、`src/blogfeeds/storage/migrations/0001_initial.sql`
 
 ## 背景
 

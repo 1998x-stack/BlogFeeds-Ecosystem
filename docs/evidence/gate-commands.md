@@ -5,9 +5,9 @@
 
 | 项 | 值 |
 |---|---|
-| 采集时间 (UTC) | 2026-12-14T03:42:24Z |
+| 采集时间 (UTC) | 2026-12-14T04:03:56Z |
 | 分支 | p2a/repository-governance |
-| HEAD | `d3377cadf5deaa8cf2e08e8073c71864dd02ceff` |
+| HEAD | `efb73b58331b503c0dff638d6612aec78d6b17b0` |
 | 基线 | `811a86a5b405a0810f44086cf605667536e1c4d3` |
 | 工作树 | dirty |
 | 操作系统 | Darwin 27.3.0 arm64 |
@@ -38,7 +38,7 @@ $ ./.venv/bin/ruff format --check .
 ```
 
 ```text
-71 files already formatted
+72 files already formatted
 ```
 
 **exit code: 0**
@@ -65,11 +65,11 @@ $ ./.venv/bin/python -m pytest -q
 
 ```text
 ........................................................................ [ 22%]
-........................................................................ [ 45%]
+........................................................................ [ 44%]
 ........................................................................ [ 67%]
-........................................................................ [ 90%]
-...............................                                          [100%]
-319 passed in 70.19s (0:01:10)
+........................................................................ [ 89%]
+..................................                                       [100%]
+322 passed in 56.51s
 ```
 
 **exit code: 0**
@@ -82,11 +82,11 @@ $ /tmp/bf39/bin/python -m pytest -q
 
 ```text
 ........................................................................ [ 22%]
-........................................................................ [ 45%]
+........................................................................ [ 44%]
 ........................................................................ [ 67%]
-........................................................................ [ 90%]
-...............................                                          [100%]
-319 passed in 58.83s
+........................................................................ [ 89%]
+..................................                                       [100%]
+322 passed in 56.76s
 ```
 
 **exit code: 0**
@@ -272,7 +272,7 @@ $ ./.venv/bin/python -m pytest tests/test_cli_contract.py tests/test_feed_valida
 
 ```text
 ...........................................                              [100%]
-43 passed in 14.01s
+43 passed in 13.96s
 ```
 
 **exit code: 0**
@@ -284,29 +284,29 @@ $ ./.venv/bin/python scripts/mutation_check.py
 ```
 
 ```text
-      变异后: 1 error in 0.13s
-      恢复后: 1 passed in 0.60s
+      变异后: 1 error in 0.09s
+      恢复后: 1 passed in 0.59s
 D3   保存时忽略 run_date                   FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
       变异后: 1 failed in 0.57s
       恢复后: 1 passed in 0.57s
 D4   不校验 fetcher 链名称                  FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
-      变异后: 1 failed, 7 passed in 4.05s
-      恢复后: 8 passed in 4.05s
+      变异后: 1 failed, 7 passed in 4.07s
+      恢复后: 8 passed in 4.06s
 D8   统计最新一份 summary 而非请求日期            FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
       变异后: 1 failed in 0.08s
-      恢复后: 1 passed in 0.07s
+      恢复后: 1 passed in 0.06s
 D9   确定性模式下仍用墙钟                       FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
-      变异后: 1 failed in 0.58s
+      变异后: 1 failed in 0.57s
       恢复后: 1 passed in 0.56s
 D5   损坏 Feed 仍算成功（忽略解析器告警）            FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
-      变异后: 1 failed in 0.03s
+      变异后: 1 failed in 0.04s
       恢复后: 1 passed in 0.02s
 D6   HTTP 错误响应仍算成功（不看状态码）             FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
-      变异后: 1 failed in 0.64s
-      恢复后: 1 passed in 0.59s
+      变异后: 1 failed in 0.58s
+      恢复后: 1 passed in 0.58s
 D7   合法空 Feed 仍算失败                    FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
       变异后: 1 failed in 0.03s
-      恢复后: 1 passed in 0.03s
+      恢复后: 1 passed in 0.02s
 
 变异验证通过：9 项缺陷全部能被对应回归测试捕获
 ```
@@ -322,8 +322,8 @@ $ gitleaks dir . --config .gitleaks.toml --redact --no-banner --exit-code 1
 ```
 
 ```text
-[90m11:45AM[0m [32mINF[0m [1mscanned ~2781088 bytes (2.78 MB) in 273ms[0m
-[90m11:45AM[0m [32mINF[0m [1mno leaks found[0m
+[90m12:06PM[0m [32mINF[0m [1mscanned ~2863364 bytes (2.86 MB) in 227ms[0m
+[90m12:06PM[0m [32mINF[0m [1mno leaks found[0m
 ```
 
 **exit code: 0**
@@ -336,12 +336,12 @@ $ ./.venv/bin/python -m pytest tests/test_secrets.py -q
 
 ```text
 ......                                                                   [100%]
-6 passed in 0.18s
+6 passed in 0.08s
 ```
 
 **exit code: 0**
 
-> 注：`gitleaks dir` 只扫描当前文件；历史扫描依赖 CI 的 `fetch-depth: 0` + gitleaks-action（见 .github/workflows/ci.yml）。历史中的旧凭据仍存在，处置见 docs/SECURITY_MODEL.md §4。
+> 注：`gitleaks dir` 只扫描当前文件；历史扫描依赖 CI 的 `fetch-depth: 0` + gitleaks-action（见 .github/workflows/ci.yml）。历史中的旧凭据仍存在，处置见 docs/SECURITY.md §4。
 
 ## 8. 历史信源与数据清点
 
@@ -353,7 +353,7 @@ $ ./.venv/bin/python -m pytest tests/test_registry_inventory.py -q
 
 ```text
 ..........                                                               [100%]
-10 passed in 0.03s
+10 passed in 0.02s
 ```
 
 **exit code: 0**
@@ -426,10 +426,10 @@ $ bash -c
 ```
 
 ```text
-2026-12-14T11:45:19+0800 INFO    combined.written date=2026-06-19 sources=21
-2026-12-14T11:45:19+0800 INFO    index.written date=2026-06-19 blogs=92 entries_on_date=208
-2026-12-14T11:45:20+0800 INFO    combined.written date=2026-06-19 sources=21
-2026-12-14T11:45:20+0800 INFO    index.written date=2026-06-19 blogs=92 entries_on_date=208
+2026-12-14T12:06:33+0800 INFO    combined.written date=2026-06-19 sources=21
+2026-12-14T12:06:33+0800 INFO    index.written date=2026-06-19 blogs=92 entries_on_date=208
+2026-12-14T12:06:33+0800 INFO    combined.written date=2026-06-19 sources=21
+2026-12-14T12:06:33+0800 INFO    index.written date=2026-06-19 blogs=92 entries_on_date=208
 OK  index.json 两次构建逐字节一致
 OK  combined 两次构建逐字节一致
 OK  与 legacy/ 中已提交版本一致（可复现）

@@ -27,7 +27,7 @@ P0 阶段发现仓库存在硬编码的 ClashX external-controller API secret，
 
 | 移除项 | 位置（移除前） |
 |--------|----------------|
-| `node_rotate` fetcher（节点轮换） | `src/blogfeeds/fetchers/node_rotate.py`（整文件删除） |
+| `node_rotate` fetcher（节点轮换） | `src/blogfeeds/fetchers/node_rotate.py`（整文件删除）。路径是 P2-A 子包化**之前**的布局，当时的 `fetchers/` 现已并入 `acquisition/fetchers/` |
 | 4 个配置项 | `Settings.clash_api_url/api_secret/group/nodes`、`clash_configured` |
 | 4 个环境变量 | `BLOG_FEEDS_CLASH_API_URL/API_SECRET/GROUP/NODES` |
 | 注册与链路顺序 | `fetchers/__init__.py` |
@@ -68,7 +68,7 @@ blogfeeds: 用法错误: 参数已废弃 —— node_rotate: node_rotate 已在 
 
 * 工作树：已无任何凭据（`gitleaks dir` = 0）。
 * **Git 历史**：旧提交仍含该 secret。是否已轮换**不由本仓库推断**——需要仓库所有者确认。
-  详见 `docs/SECURITY_MODEL.md` §4 与 `docs/evidence/security-audit.md`。
+  详见 `docs/SECURITY.md` §4 与 `docs/evidence/security-audit.md`。
 * 未执行、也不得自动执行：`git filter-repo` 历史重写、`git push --force`。
 
 ## 验证

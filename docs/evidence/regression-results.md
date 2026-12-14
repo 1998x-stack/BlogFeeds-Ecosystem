@@ -4,9 +4,9 @@
 
 | 项 | 值 |
 |---|---|
-| 采集时间 (UTC) | 2026-12-14T03:45:20Z |
+| 采集时间 (UTC) | 2026-12-14T04:06:33Z |
 | 分支 | p2a/repository-governance |
-| HEAD | `d3377cadf5deaa8cf2e08e8073c71864dd02ceff` |
+| HEAD | `efb73b58331b503c0dff638d6612aec78d6b17b0` |
 | P1 基线 | `eaf22be9937f18480aeef16ff4fa193d51dcc69c` |
 | OS | Darwin 27.3.0 arm64 |
 | Python | Python 3.11.18 |
@@ -36,7 +36,7 @@ $ ./.venv/bin/ruff format --check .
 ```
 
 ```text
-71 files already formatted
+72 files already formatted
 ```
 
 **exit code: 0**
@@ -63,11 +63,11 @@ $ ./.venv/bin/python -m pytest -q
 
 ```text
 ........................................................................ [ 22%]
-........................................................................ [ 45%]
+........................................................................ [ 44%]
 ........................................................................ [ 67%]
-........................................................................ [ 90%]
-...............................                                          [100%]
-319 passed in 57.50s
+........................................................................ [ 89%]
+..................................                                       [100%]
+322 passed in 56.43s
 ```
 
 **exit code: 0**
@@ -80,11 +80,11 @@ $ /tmp/bf39/bin/python -m pytest -q
 
 ```text
 ........................................................................ [ 22%]
-........................................................................ [ 45%]
+........................................................................ [ 44%]
 ........................................................................ [ 67%]
-........................................................................ [ 90%]
-...............................                                          [100%]
-319 passed in 57.21s
+........................................................................ [ 89%]
+..................................                                       [100%]
+322 passed in 56.66s
 ```
 
 **exit code: 0**
@@ -126,20 +126,20 @@ $ ./.venv/bin/python scripts/mutation_check.py
 
 ```text
 D4   不校验 fetcher 链名称                  FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
-      变异后: 1 failed, 7 passed in 4.07s
-      恢复后: 8 passed in 4.19s
+      变异后: 1 failed, 7 passed in 4.06s
+      恢复后: 8 passed in 4.07s
 D8   统计最新一份 summary 而非请求日期            FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
       变异后: 1 failed in 0.07s
-      恢复后: 1 passed in 0.06s
+      恢复后: 1 passed in 0.07s
 D9   确定性模式下仍用墙钟                       FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
-      变异后: 1 failed in 0.58s
+      变异后: 1 failed in 0.57s
       恢复后: 1 passed in 0.57s
 D5   损坏 Feed 仍算成功（忽略解析器告警）            FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
       变异后: 1 failed in 0.03s
       恢复后: 1 passed in 0.02s
 D6   HTTP 错误响应仍算成功（不看状态码）             FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
-      变异后: 1 failed in 0.59s
-      恢复后: 1 passed in 0.57s
+      变异后: 1 failed in 0.57s
+      恢复后: 1 passed in 0.58s
 D7   合法空 Feed 仍算失败                    FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
       变异后: 1 failed in 0.03s
       恢复后: 1 passed in 0.02s
@@ -170,7 +170,7 @@ $ ./.venv/bin/python -m pytest tests/test_acquisition.py tests/test_ingestion_e2
 
 ```text
 ............................................                             [100%]
-44 passed in 19.87s
+44 passed in 19.83s
 ```
 
 **exit code: 0**
@@ -183,7 +183,7 @@ $ ./.venv/bin/python -m pytest tests/test_db.py -q
 
 ```text
 ....................                                                     [100%]
-20 passed in 0.16s
+20 passed in 0.15s
 ```
 
 **exit code: 0**
@@ -278,7 +278,7 @@ $ ./.venv/bin/python feed.py doctor --json
       "detail": "/Users/x/Desktop/codes/BlogFeeds-Ecosystem/data/raw"
     }
   ],
-  "generated_at": "2026-12-14T03:47:59.920165+00:00"
+  "generated_at": "2026-12-14T04:09:10.285961+00:00"
 }
 ```
 
@@ -414,8 +414,8 @@ $ gitleaks dir . --config .gitleaks.toml --redact --no-banner --exit-code 1
 ```
 
 ```text
-[90m11:48AM[0m [32mINF[0m [1mscanned ~2781088 bytes (2.78 MB) in 210ms[0m
-[90m11:48AM[0m [32mINF[0m [1mno leaks found[0m
+[90m12:09PM[0m [32mINF[0m [1mscanned ~2863364 bytes (2.86 MB) in 202ms[0m
+[90m12:09PM[0m [32mINF[0m [1mno leaks found[0m
 ```
 
 **exit code: 0**
@@ -428,7 +428,7 @@ $ ./.venv/bin/python -m pytest tests/test_secrets.py tests/test_clashx_removed.p
 
 ```text
 ..............................................................           [100%]
-62 passed in 0.27s
+62 passed in 0.21s
 ```
 
 **exit code: 0**

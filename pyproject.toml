@@ -50,9 +50,8 @@ include = ["src/blogfeeds", "feed.py", "tests", "README.md"]
 target-version = "py39"
 line-length = 100
 src = ["src", "tests", "scripts"]
-# 92 个历史 crawler.py 属于受保护的 legacy 资产，不参与 lint；
-# Markdown 中的代码块不参与 format（避免改写历史文档正文）
-extend-exclude = ["**/crawler.py", "docs", "**/*.md"]
+# Markdown 不参与 format（避免改写历史文档正文）
+extend-exclude = ["docs", "**/*.md"]
 
 [tool.ruff.lint]
 select = [
@@ -130,7 +129,6 @@ strict = true
 warn_unreachable = true
 show_error_codes = true
 pretty = true
-exclude = ['(^|/)crawler\.py$']
 
 [[tool.mypy.overrides]]
 module = ["feedparser.*"]

@@ -2,24 +2,58 @@
 
 > 本文档定义仓库中**所有**数据契约。改动任何格式前必须同步更新本文件与对应回归测试。
 
-## 0. 数据资产总览（Phase 0 基线）
+## 0. 数据资产总览
 
-| 资产 | 数量 | 是否事实来源 | 说明 |
-|------|------|--------------|------|
-| `feeds.opml` | 92 outline | 交换格式 | 与 `index.md` 应一一对应 |
-| `{folder}/index.md` | 92 | ✅ **是** | 运行期真正读取的信源元数据 |
-| `{folder}/crawler.py` | 92 | ❌ 遗留 | 历史脚本，不再调用 |
-| `{folder}/Daily/summary_*.md` | 21（全部 `2026-06-19`） | ✅ **是** | 每日摘要 |
-| `combined_raw_*.md` | 1（`2026-06-19`） | ❌ 派生 | 由 summary 合并 |
-| `index.json` | 1 | ❌ 派生 | 由 summary 统计 |
-| `index.json.bak-2026-06-19` | 1 | ❌ 历史证据 | Phase 0 归档的**不可复现**旧索引，见 §5 |
-| `Daily_Brief_*.md` | 0 | — | 历史报告中提到的 17 期**不在仓库内** |
+**运行期唯一权威信源配置是 `config/sources.yaml`**（P1 起）。三类位置不要混淆：
+`config/` 是权威配置，`data/` 是运行期产物（gitignored），`legacy/` 是历史资产与旧派生
+产物（受版本控制、只读、不被运行期读取）。
+
+| 资产 | 位置 | 数量 | 是否事实来源 | 说明 |
+|------|------|------|--------------|------|
+| `sources.yaml` | `config/` | 92 条 | ✅ **是** | 运行期真正读取的信源配置 |
+| `acquisition.yaml` | `config/` | 1 | ✅ **是** | 并发/超时/重试/上限参数 |
+| `feeds.opml` | `legacy/` | 92 outline | 交换格式 | 仅导入/导出用 |
+| `index.md` | `legacy/sources/<folder>/` | 92 | ❌ 历史资产 | 信源元数据的历史记录（含 RSS/Website） |
+| `crawler.py` | — | **0（已删除）** | — | 92 份重复脚本已在 P2-A 删除，见 `docs/evidence/P2/crawler-removal.json` |
+| `Daily/summary_*.md` | `legacy/sources/<folder>/` | 21（全部 `2026-06-19`） | ❌ 历史资产 | 迁移前的每日摘要 |
+| `combined_raw_*.md` | `legacy/` | 1（`2026-06-19`） | ❌ 派生 | 由 summary 合并 |
+| `index.json` | `legacy/` | 1 | ❌ 派生 | 由 summary 统计 |
+| `index.json.bak-2026-06-19` | `legacy/` | 1 | ❌ 历史证据 | Phase 0 归档的**不可复现**旧索引，见 §5 |
+| `blogfeeds.db` | `data/` | 1 | ✅ **是** | SQLite（gitignored，运行期产物） |
+| `raw/<h[:2]>/<sha256>.xml` | `data/` | 0+ | ✅ **是** | 原始响应，内容寻址（gitignored） |
+| `index.json`、`combined_raw_*.md`、`<folder>/Daily/summary_*.md` | `data/exports/` | 0+ | ❌ 派生 | **legacy 路径的运行期产物**（gitignored）。`legacy/` 里同名文件是 2026-06-19 的归档副本 |
+| `Daily_Brief_*.md` | — | 0 | — | 历史报告中提到的 17 期**不在仓库内** |
+
+`legacy/MANIFEST.json` 记录全部历史文件的 sha256；`tests/test_legacy_assets.py`
+逐文件重算比对，任何修改都会被发现。
 
 **信源清单指纹**（防止无声丢源）：
 `sha256("\n".join("{folder}\t{rss_url}"))` = `c88f7e18ae6570858c709290f1d25ad4b34d64e62c612e1f426b630f60d89e9d`
 由 `tests/test_registry_inventory.py::test_source_digest_is_unchanged` 锁定。
 
-## 1. 信源元数据：`{folder}/index.md`
+## 1. 信源注册表：`config/sources.yaml`
+
+```yaml
+version: 1
+sources:
+- id: abortretry.fail          # 唯一键；默认由 name 派生
+  name: abortretry.fail
+  feed_url: https://www.abortretry.fail/feed   # 唯一键
+  website_url: https://abortretry.fail
+  enabled: true
+  folder: abortretry.fail       # 与 legacy/sources/<folder> 对应，便于回溯历史资产
+```
+
+| 规则 | 说明 |
+|------|------|
+| `feed_url` / `id` | 全局唯一；重复会让 `sources validate` **报错**（不静默去重） |
+| `feed_url` | 必须过 `UrlPolicy`（scheme / 凭据 / 私网 / 元数据地址） |
+| 缺省 `enabled` | 视为 `true`；`enabled: false` 的源参与校验但 `fetch` 会跳过 |
+| 编码 | UTF-8 |
+
+契约定义在 `src/blogfeeds/domain/sources.py`（`FeedSource` / `SourceRegistry`）。
+
+## 1b. 历史信源元数据：`legacy/sources/<folder>/index.md`
 
 ```markdown
 # {Title}
@@ -30,7 +64,7 @@
 
 | 规则 | 说明 |
 |------|------|
-| `folder` | 目录名，排序后即运行顺序；80 个 `*.com` 域名 + 12 个特殊形态（如 `devblogs.microsoft.com_oldnewthing`、`utcc.utoronto.ca_~cks`） |
+| `folder` | 目录名；legacy 路径按它排序后作为运行顺序（`config/sources.yaml` 的 `folder` 字段与此一致）；80 个 `*.com` 域名 + 12 个特殊形态（如 `devblogs.microsoft.com_oldnewthing`、`utcc.utoronto.ca_~cks`） |
 | `# ` 行 | 标题，缺省回退为目录名 |
 | `- **RSS URL**:` | **必需**；缺失时该目录被忽略并记 `warning source.missing_rss_url` |
 | `- **Website**:` | 可选 |
@@ -39,9 +73,10 @@
 **不变量**
 * 每个含 `index.md` 且带 RSS URL 的目录 = 一个信源。
 * `src/`、`tests/`、`docs/`、`scripts/`、`Daily/`、`archives/`、`tools/`、`07-Future/`
-  不参与扫描（`registry.SKIP_DIRS`，**唯一定义处**）。
+  不参与扫描（`acquisition/registry.py` 的 `SKIP_DIRS`，**唯一定义处**）。
+* 该扫描器现在只服务于**历史资产**与迁移脚本；运行期采集读 `config/sources.yaml`。
 
-## 2. 每日摘要：`{folder}/Daily/summary_{YYYY-MM-DD}.md`
+## 2. 每日摘要：`data/exports/<folder>/Daily/summary_{YYYY-MM-DD}.md`
 
 ```markdown
 # {Folder Title} Daily Summary - 2026-06-19
@@ -60,7 +95,7 @@
 
 **不变量**：一个 `(folder, run_date)` 至多一份文件；重复执行结果相同（幂等）。
 
-## 3. 合并产物：`combined_raw_{YYYY-MM-DD}.md`
+## 3. 合并产物：`data/exports/combined_raw_{YYYY-MM-DD}.md`
 
 ```
 # Combined Raw Feed Summary - {date}
@@ -81,7 +116,7 @@
 * 只包含**同一天**的 summary，按目录名升序。
 * 当天没有任何 summary 时**不写文件**（防止用空内容覆盖历史），并记 WARNING。
 
-## 4. 索引：`index.json`
+## 4. 索引：`data/exports/index.json`
 
 ```json
 {
@@ -135,7 +170,7 @@
 | （无） | `schema_version` | 结构演进 |
 | （无） | `generated_at_source` | 区分墙钟与确定性 |
 
-## 5. 历史归档：`index.json.bak-2026-06-19`
+## 5. 历史归档：`legacy/index.json.bak-2026-06-19`
 
 Phase 0 审计发现**已提交的 `index.json` 无法由仓库数据复现**：
 
@@ -169,7 +204,7 @@ SUCCESS_STATUSES = frozenset({OK, EMPTY})   # 唯一成功集合
 
 ## 6b. SQLite 契约（P1-C）
 
-DDL 唯一来源：`src/blogfeeds/db/migrations/0001_initial.sql`。表与关键约束：
+DDL 唯一来源：`src/blogfeeds/storage/migrations/0001_initial.sql`。表与关键约束：
 
 | 表 | 关键列 | 唯一/外键约束 |
 |----|--------|----------------|
@@ -204,4 +239,4 @@ DDL 唯一来源：`src/blogfeeds/db/migrations/0001_initial.sql`。表与关键
 | 5 | 全部失败 | 所有信源失败 |
 | 6 | 内部错误 | 存储失败、未预期异常 |
 
-由 `errors.exit_code_for(report)` 唯一派生；`tests/test_cli_contract.py` 锁定。
+由 `blogfeeds.domain.errors.exit_code_for(report)` 唯一派生；`tests/test_cli_contract.py` 锁定。

@@ -81,7 +81,7 @@ def test_no_proxy_controller_endpoint_in_source() -> None:
 
 
 def test_setup_script_has_no_clash_dependency() -> None:
-    script = (REPO_ROOT / "setup.sh").read_text(encoding="utf-8")
+    script = (REPO_ROOT / "scripts" / "setup.sh").read_text(encoding="utf-8")
     assert "clash" not in script.lower()
     assert "defaults read" not in script
 

@@ -381,8 +381,14 @@ git commit -m "refactor(p2a): 源码子包化（domain/acquisition/storage/appli
 - Rename: `docs/SECURITY_MODEL.md` → `docs/SECURITY.md`（`git mv`），并同步**当前有效文档**中的
   全部引用（README、gotchas、AGENT_HANDOFF、adr/*、spec、plans）；历史文档不追改（见链接测试的范围注释）
 - Move: `setup.sh` → `scripts/setup.sh`；`requirements.txt` 删除（pyproject 为权威）
-- Modify: `README.md`、`docs/ROADMAP.md`、`docs/AGENT_HANDOFF.md`
+- Modify: `README.md`、`docs/ROADMAP.md`、`docs/AGENT_HANDOFF.md`、`docs/ARCHITECTURE.md`、
+  `docs/DATA_MODEL.md`、`docs/gotchas.md`、`pyproject.toml`（删除已失效的 `**/crawler.py`
+  lint/mypy 排除与其注释——92 个 crawler 已在 Task 3 删除）
 - Test: `tests/test_docs_governance.py`
+
+> 覆盖范围由 Task 3 审查补齐：`docs/ARCHITECTURE.md:170` 与 `docs/AGENT_HANDOFF.md:83` 里的
+> **规范性禁令**（"不得删除 92 个 crawler.py"）在 Task 3 之后已与事实相反，必须改写，
+> 否则文档仍教下一个人违反当前仓库状态。
 
 - [ ] **Step 1: 写失败测试**
 

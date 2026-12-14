@@ -1,4 +1,4 @@
-# SECURITY_MODEL
+# SECURITY
 
 > 状态：Phase 0 初版
 > 适用范围：BlogFeeds-Ecosystem 全部源码、配置、文档与 Git 历史
@@ -15,16 +15,16 @@
 |------|------|----------|------|
 | ~~ClashX API secret / 控制器地址~~ | **已移除（P0.5）** | — | 见 `docs/adr/ADR-001-remove-clashx.md` |
 | 出站代理地址 | 环境变量 `BLOG_FEEDS_HTTP_PROXY`（默认空=直连） | 低 | 不含凭据 |
-| 信源清单（92 个 RSS URL） | `feeds.opml`、`{blog}/index.md` | 公开 | 全部为公网可访问的博客 |
-| 抓取数据（summary / combined_raw / index.json） | 仓库根与 `{blog}/Daily/` | 公开 | 公开博客的标题与链接 |
+| 信源清单（92 个 RSS URL） | `config/sources.yaml`（权威）；`legacy/feeds.opml`、`legacy/sources/*/index.md`（历史资产） | 公开 | 全部为公网可访问的博客 |
+| 抓取数据（summary / combined_raw / index.json） | `legacy/`（历史产物）；`data/`（运行期，gitignored） | 公开 | 公开博客的标题与链接 |
 
 ## 2. 信任边界
 
 ```
 ┌──────────────────────────── 本机（可信） ────────────────────────────┐
-│  feed.py / src  ──env──►  ClashX external-controller (127.0.0.1)     │
+│  feed.py / src  ──env──►  出站代理（可选，BLOG_FEEDS_HTTP_PROXY）      │
 │         │                        │                                   │
-│         │ curl / aiohttp         │ 切换节点                          │
+│         │ curl / aiohttp         │ 转发 HTTPS                        │
 └─────────┼────────────────────────┼───────────────────────────────────┘
           ▼                        ▼
    ┌──────────────┐        ┌───────────────┐
@@ -32,7 +32,8 @@
    └──────────────┘        └───────────────┘
 ```
 
-* 凭据只跨越"进程环境 → 本机回环"这一条边界，**不允许写入磁盘文件**。
+* 系统当前**不需要任何凭据**（P0.5 起 ClashX 集成整体移除）；代理地址若含认证信息，
+  只来自环境变量，**不允许写入磁盘文件**。
 * 抓取到的 RSS 内容一律视为**不可信输入**：必须按 Feed 契约校验（`docs/DATA_MODEL.md`），
   不得直接拼进 shell 命令或路径（目录名来自 `index.md`/OPML，非来自远端内容）。
 
@@ -56,7 +57,7 @@
 | 项 | 内容 |
 |----|------|
 | 凭据类型 | ClashX external-controller API secret（Bearer token） |
-| 泄露位置（工作树，已在 `p0/security` 修复） | `src/fetchers/node_rotate.py`（硬编码常量）；`开发记录_2026-06-19.md`（正文与示例命令） |
+| 泄露位置（工作树，已在 `p0/security` 修复） | `src/fetchers/node_rotate.py`（硬编码常量）；`docs/archive/开发记录_2026-06-19.md`（正文与示例命令，已归档） |
 | 泄露位置（Git 历史） | `f9ca789` 与 `811a86a` 两个提交均包含该凭据；`git log -S` 可定位 |
 | 暴露面 | 仓库为 **public**（GitHub API `private=false`），凭据已公开可见 |
 | 影响面 | ClashX external-controller 默认仅监听 `127.0.0.1`，**无法被远程直接利用**；但本机任意进程/本地用户可借此读取并切换全部代理配置，属于本地权限提升与流量劫持前置条件 |
@@ -107,7 +108,7 @@ git push --force --all && git push --force --tags
 
 ## 4b. P1 新增：出站请求安全（SSRF）
 
-采集引擎对所有出站 URL 执行统一策略（`src/blogfeeds/url_policy.py`），
+采集引擎对所有出站 URL 执行统一策略（`src/blogfeeds/domain/url_policy.py`），
 适用点：Feed URL、**每一跳重定向**、OPML/配置导入、导出后的文章 URL。
 
 | 拒绝类别 | 例子 |
@@ -131,7 +132,8 @@ git push --force --all && git push --force --tags
 
 ## 5. 运行环境安全要求
 
-* Python ≥ 3.9，依赖由 `uv.lock` 锁定。
+* Python ≥ 3.9，依赖由 `uv.lock` 锁定（`uv sync --locked`）。
 * 抓取进程只需出站网络；不需要入站端口。
-* `node_rotate` fetcher 在缺少 `BLOG_FEEDS_CLASH_*` 配置时**自动禁用**，
-  不会以默认凭据发起任何请求（防止"配置文件缺失但仍带默认值运行"）。
+* 源码中不存在任何读取凭据的路径；未配置的 fetcher 经 `is_available()` 返回 `False`
+  被链路跳过，不会以默认值发起请求（防止"配置缺失但仍带默认值运行"）。
+  `tests/test_clashx_removed.py` 守住这一状态。

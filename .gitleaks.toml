@@ -43,7 +43,7 @@ regexes = [
   '''(?i)example\.invalid''',
 ]
 paths = [
-  '''docs/SECURITY_MODEL\.md''',
+  '''docs/SECURITY\.md''',
   # 需求输入文档（未跟踪，永不提交）。已人工核对该文件全部凭据类赋值：
   # 3 处，其中 LLM_API_KEY= 为空占位符，另两处为数值型 token 上限（4096/300000）。
   # 无真实凭据；此处仅为消除 `generic-api-key` 对空赋值的误报。

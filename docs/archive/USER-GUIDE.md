@@ -1,3 +1,7 @@
+> **Historical only** — 不再作为当前实现规格。
+> Original date: 2026-06-19。
+> Superseded by: [`docs/DEVELOPMENT.md`](../DEVELOPMENT.md)（内容已并入该文档）。
+
 # BlogFeeds-Ecosystem 用户手册
 
 > 当前版本：v3.0（P0.5：ClashX 已移除；默认直连）

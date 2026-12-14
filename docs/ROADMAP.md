@@ -1,90 +1,70 @@
 # ROADMAP
 
-> 原则：**Better, not bigger.** 每个阶段都要有可验证的 exit gate；
-> Gate 未通过不得进入下一阶段。
+> 原则：**Better, not bigger.** 每个阶段都要有可验证的 exit gate；Gate 未通过不得进入下一阶段。
+> 每个"已完成"都必须有对应的证据文件；没有证据的项写"未开始"。
 
-## Phase 0 — 工程基线（当前，已完成）
+## Phase 0 — 工程基线（已完成）
 
-**目标**：让系统"可运行、可复现、可测试、可交接"。
+可复现构建（`pyproject.toml` + `uv.lock`）、强类型配置与稳定退出码、统一 Feed 状态判定、
+原子写、结构化日志、缺陷探针、变异验证、CI（secret-scan / ruff / mypy / pytest / CLI 契约）。
+9 个 P0 缺陷全部修复并留下红-绿证据。
 
-交付物：
-* 可复现构建（`pyproject.toml` + `uv.lock`）、强类型配置、显式异常与退出码
-* Feed 状态模型 + 统一判定（`feedparse`）、原子写、结构化日志
-* 109 个离线回归测试、缺陷探针、变异验证、CI（ruff/mypy/pytest/gitleaks）
-* 9 个 P0 缺陷全部修复并有红-绿证据
+证据：`docs/phases/P0.md`、`docs/evidence/gate-commands.md`、`scripts/reproduce_p0.py`。
 
-Exit gate：见 `docs/phases/P0.md` §DoD 与 `docs/evidence/gate-commands.md`。
+## Phase 0.5 — 移除 ClashX（已完成）
 
----
+节点轮换能力连同凭据读取路径整体下线，默认网络模式为 DIRECT。
 
-## Phase 1 — 抓取可靠性与并发（已完成）
+证据：`docs/phases/P0.5.md`、`docs/adr/ADR-001-remove-clashx.md`、`docs/SECURITY.md` §4。
 
-> 交付记录见 `docs/phases/P1.md`；规范见 `docs/ACQUISITION_SPEC.md`。
-> 实测：并发 8 下 200ms 延迟场景 7.8× 加速；真实 92 源覆盖率 76/92（DIRECT）。
+## Phase 1 — 采集引擎与持久化（已完成）
 
-**动机**：Phase 0 刻意串行（92 源串行 ≈ 分钟级），且没有重试/退避。
+有界并发（全局 8 / 每主机 2）+ 指数退避 + ETag/304 条件请求 + 逐跳 SSRF 校验；
+文章以 `articles`/`article_versions` 增量入库（单写者事务）；`blogfeeds fetch` 等子命令。
 
-计划
-1. 有界并发（`asyncio.Semaphore`），同时保证 `RunReport.outcomes` 顺序稳定。
-2. 重试与退避：区分可重试（`timeout`/`network_error`/`5xx`）与不可重试（`4xx`/`not_a_feed`）。
-3. `--dry-run` 与 `--limit N`，便于调试与低成本验证。
-4. 每源独立超时 + 全局运行预算。
-5. 真实网络冒烟：在有代理的环境跑全量，记录成功率基线（Phase 0 未执行，见 NOT RUN 项）。
+实测：并发 8 下 200ms 延迟场景 7.8× 加速；真实 92 源覆盖率 **76/92**（DIRECT）。
 
-Exit gate：并发模式下产物与串行模式**逐字节一致**；真实网络基线成功率被记录。
+证据：`docs/phases/P1.md`、`docs/evidence/{live-source-audit,benchmark-results}.json`、
+`docs/evidence/regression-results.md`、`docs/ACQUISITION_SPEC.md`。
 
-**P1 实际结果**：见 `docs/evidence/{live-source-audit,benchmark-results}.json`。
-**遗留到 P2**：熔断/退避上限、raw 保留策略、正文抓取、Retry-After HTTP-date。
+## Phase 2 — 知识基础与检索可靠性（计划中）
 
----
+| 子阶段 | 范围 | 状态 |
+|--------|------|------|
+| P2-A | 仓库治理 + 历史资产安全迁移（`legacy/` 受版本控制、子包化、文档收敛） | **进行中** |
+| P2-B | 身份/版本完善、正文提取（Trafilatura + 降级链）、legacy Markdown 导入、冻结评测集 | 未开始 |
+| P2-C | Job Queue、FTS5 检索、备份/恢复、G2 证据 | 未开始 |
 
-## Phase 2 / 3 的详细计划
+Exit gate **G2**：治理前后对照、历史数据零丢失、迁移幂等、身份/版本正确、中英文 FTS 通过、
+Job 恢复、备份恢复、完整性。证据写入 `docs/evidence/P2/`。
 
-规格：`docs/superpowers/specs/2026-12-11-p2-p3-design.md`
-计划：`docs/superpowers/plans/`（P2-A/B/C + P3-A/B/C/D，共 50 个任务，带 Gate G2/G3）
-需求原文：`docs/rasks-p2-p3.prompt`
+证据（P2-A 已产出部分）：`docs/evidence/P2/inventory-before.json`、
+`docs/evidence/P2/crawler-removal.json`。计划：`docs/superpowers/plans/`。
 
-## Phase 2 — 抓取能力补全
+## Phase 3 — LLM 情报流水线（未开始）
 
-1. `rsshub` 实装（Cloudflare 站点）。
-2. `html_parse` 实装（无 Feed 的站点，从 `<link rel=alternate>` 发现）。
-3. Feed 去重（同一 URL 多次出现）与"新增条目"识别（对比前一日）。
-4. 站点级配置（每源单独指定 fetcher 顺序/超时）。
+| 子阶段 | 范围 | 状态 |
+|--------|------|------|
+| P3-A | LLM Provider 抽象、配置、Prompt 安全、真实连通性证据 | 未开始 |
+| P3-B | 情报流水线与简报（确定性证据门 + Reviewer） | 未开始 |
+| P3-C | FastAPI + Jobs API + SSE（`blogfeeds serve` 在这一阶段才有） | 未开始 |
+| P3-D | Web Workspace + 设计系统 + 18 项浏览器 E2E | 未开始 |
 
-Exit gate：至少 3 个原本失败的源被新策略救回，且有回归测试。
+Exit gate **G3**：真实 iagent/standard 调用、证据可追溯、中文 Brief、API 契约、浏览器 E2E、
+无 secret 泄漏。若真实 LLM 不可用，判 **NOT COMPLETE** 并标注 `REAL_LLM_TEST_NOT_RUN`，
+不用假数据充数。证据写入 `docs/evidence/P3/`。
 
----
+## 现在明确**没有**的东西
 
-## Phase 3 — LLM Intelligence Pipeline
+| 能力 | 现状 | 归属 |
+|------|------|------|
+| LLM 摘要 / 简报生成 | 不存在（只有确定性 Markdown 产物） | P3-B |
+| HTTP API / `blogfeeds serve` | 不存在 | P3-C |
+| Web UI | 不存在（无 `web/` 目录） | P3-D |
+| 全文检索（FTS5） | 不存在（只有 SQLite 结构化查询） | P2-C |
+| Job Queue / 后台 worker | 不存在（`fetch` 是前台一次性进程） | P2-C |
+| 正文提取（Trafilatura） | 不存在（只存 Feed 摘要） | P2-B |
+| 多用户 / 鉴权 / 移动端 | 明确不做 | — |
 
-1. `Daily_Brief_{date}.md` 生成（基于 `combined_raw`）。
-2. 提示词版本化、输出 schema 校验、成本上限与超时。
-3. 缓存与幂等（同一 `combined_raw` 不重复付费）。
-
-Exit gate：brief 生成可复现（固定输入 + 固定提示词 → 结构一致），成本有上限。
-
----
-
-## Phase 4 — 存储演进（仅在 Phase 0–3 数据量证明必要时）
-
-1. 引入 SQLite（`articles` / `fetches` / `runs`），Markdown 保留为导出格式。
-2. 迁移脚本 + 双向校验（文件 ↔ DB 条数、URL 集合一致）。
-3. `index.json` 由 DB 派生（保持 schema 兼容）。
-
-**约束**：迁移前必须证明文件方案已到瓶颈（例如全量重建耗时 > 5 分钟）。
-
-Exit gate：迁移脚本可重复执行、可回滚，且文件方案仍可产出同样的产物。
-
----
-
-## Phase 5 — Web UI / API（暂不启动）
-
-仅在 Phase 0–4 全部通过后评估。优先只读检索，不做多用户鉴权。
-
----
-
-## 明确暂不做
-
-* 多用户与权限模型
-* 移动端
-* 全文搜索索引（除非 Phase 4 的 DB 已经存在）
+规格：`docs/superpowers/specs/2026-12-11-p2-p3-design.md`；计划与强制顺序：
+`docs/superpowers/plans/README.md`。

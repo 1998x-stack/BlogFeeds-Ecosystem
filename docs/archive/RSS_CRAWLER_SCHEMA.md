@@ -1,3 +1,7 @@
+> **Historical only** — 不再作为当前实现规格。
+> Original date: 2026-06-19。
+> Superseded by: [`docs/ARCHITECTURE.md`](../ARCHITECTURE.md) 与 [`docs/DATA_MODEL.md`](../DATA_MODEL.md)（每个信源一个 `crawler.py` 的形态已在 P2-A 删除）。
+
 # RSS Crawler System Schema & Progress
 
 ## 1. Project Structure

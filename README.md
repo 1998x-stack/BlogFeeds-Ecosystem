@@ -9,7 +9,8 @@
 
 ```bash
 # 1) 安装（锁定依赖，含开发工具）
-uv sync --extra dev
+uv sync --locked --extra dev
+#    或一键初始化：bash scripts/setup.sh
 
 # 2) 自检
 .venv/bin/python feed.py doctor --json
@@ -54,29 +55,31 @@ uv sync --extra dev
 config/sources.yaml                # 唯一权威信源配置（92 源）
 config/acquisition.yaml            # 并发/超时/重试参数
 data/blogfeeds.db                  # SQLite（运行/尝试/文章/版本，gitignored）
-data/raw/<sha256>.xml              # 原始响应（内容寻址，gitignored）
+data/raw/<h[:2]>/<sha256>.xml      # 原始响应（内容寻址，gitignored）
+data/exports/                      # legacy 路径产物：index.json/combined_raw/<folder>/Daily（gitignored）
 
-{blog}/
-├── index.md                       # 历史信源元数据
-├── Daily/summary_{date}.md        # legacy：每源每日摘要
-└── crawler.py                     # 历史遗留脚本，不再被调用
-combined_raw_{date}.md             # legacy：当天摘要合并
-index.json                         # legacy：元数据索引
+legacy/                            # 历史数据（受版本控制，只读）
+├── MANIFEST.json                  # 迁移前 sha256 清单
+├── feeds.opml index.json combined_raw_2026-06-19.md
+└── sources/<folder>/{index.md,Daily/summary_*.md}
 ```
+
+仓库根目录**不再**有 `{blog}/` 目录、`index.json` 或 `combined_raw_*.md`；
+92 个重复的 `crawler.py` 已在 P2-A 删除（证据见 `docs/evidence/P2/crawler-removal.json`）。
 
 数据契约（含 SQLite schema）见 [docs/DATA_MODEL.md](docs/DATA_MODEL.md)。
 
 ## 架构
 
 ```
-feed.py → blogfeeds.cli ─┬─ fetch  → ingest.IngestionRunner
-                         │              ├─ sources.SourceRegistry (config/sources.yaml)
-                         │              ├─ acquisition.AcquisitionService（并发/预算/重试）
-                         │              │     ├─ async_http.AsyncHttpClient（单 session，逐跳 SSRF）
-                         │              │     ├─ url_policy / retry / feedparse / normalize
-                         │              │     └─ state.StateStore → db/sqlite_state
-                         │              └─ db.Repository（文章身份/版本/观察，单写者事务）
-                         └─ legacy → core → fetchers/direct|proxy_curl → combined/index
+feed.py → blogfeeds.cli ─┬─ fetch  → application.fetch_service.IngestionRunner
+                         │              ├─ domain.sources.SourceRegistry (config/sources.yaml)
+                         │              ├─ acquisition.service.AcquisitionService（并发/预算/重试）
+                         │              │     ├─ acquisition.async_http.AsyncHttpClient（逐跳 SSRF）
+                         │              │     ├─ domain.url_policy / acquisition.{retry,feedparse,normalize}
+                         │              │     └─ acquisition.state → storage.sqlite_state
+                         │              └─ storage.repository（文章身份/版本/观察，单写者事务）
+                         └─ legacy → legacy_pipeline.core → acquisition/fetchers → combined/index
 ```
 
 * 默认网络模式 **DIRECT**，不依赖任何代理软件（`docs/adr/ADR-001`）。
@@ -106,7 +109,7 @@ feed.py → blogfeeds.cli ─┬─ fetch  → ingest.IngestionRunner
 ```bash
 .venv/bin/ruff check . && .venv/bin/ruff format --check .
 .venv/bin/mypy
-.venv/bin/python -m pytest -q               # 300 个用例，全离线（本地 HTTP server）
+.venv/bin/python -m pytest -q               # 322 个用例，全离线（本地 HTTP server）
 .venv/bin/python scripts/reproduce_p0.py    # P0 缺陷探针（期望 10/10 ABSENT）
 .venv/bin/python scripts/mutation_check.py  # 变异验证（期望 9/9）
 bash scripts/verify_p1.sh --clean           # 完整验收 → docs/evidence/regression-results.md
@@ -127,7 +130,7 @@ CI：`.github/workflows/ci.yml`（secret-scan / lint / mypy / pytest 3.9+3.11+3.
 | uv | 最新 | 依赖锁定与安装 |
 | curl | 系统（可选） | 仅 `proxy_curl` 使用；`direct` 不需要 |
 
-`requirements.txt` 为遗留文件，仅作兼容；依赖以 `pyproject.toml` + `uv.lock` 为准。
+依赖唯一权威是 `pyproject.toml` + `uv.lock`（`requirements.txt` 已在 P2-A 删除）。
 
 ## 文档
 
@@ -136,18 +139,20 @@ CI：`.github/workflows/ci.yml`（secret-scan / lint / mypy / pytest 3.9+3.11+3.
 | [docs/PRD.md](docs/PRD.md) | 需求、目标、验收标准 |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 分层、设计决策 |
 | [docs/DATA_MODEL.md](docs/DATA_MODEL.md) | 全部数据契约 |
-| [docs/ROADMAP.md](docs/ROADMAP.md) | P0–P5 规划与 exit gate |
-| [docs/SECURITY_MODEL.md](docs/SECURITY_MODEL.md) | 威胁模型、凭据处置 |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | P0–P3 阶段、现状与 exit gate |
+| [docs/SECURITY.md](docs/SECURITY.md) | 威胁模型、凭据处置 |
+| [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | 安装/运行/测试/数据目录/故障排查 |
 | [docs/ACQUISITION_SPEC.md](docs/ACQUISITION_SPEC.md) | 采集行为规范（状态机/并发/重试/SSRF） |
 | [docs/phases/P0.md](docs/phases/P0.md) | P0 交付报告 |
 | [docs/phases/P0.5.md](docs/phases/P0.5.md) | ClashX 移除交付报告 |
 | [docs/phases/P1.md](docs/phases/P1.md) | P1 交付报告 + Gate G1 核对 |
-| [docs/gotchas.md](docs/gotchas.md) | 21 条已知陷阱 |
+| [docs/gotchas.md](docs/gotchas.md) | 34 条已知陷阱 |
 | [docs/AGENT_HANDOFF.md](docs/AGENT_HANDOFF.md) | 交接说明（新 Agent 从这里开始） |
 | [docs/evidence/](docs/evidence/) | 真实命令与退出码证据 |
 
-历史资料（保留，不再作为运行期依据）：`ARCHITECTURE_DESIGN.md`、`RSS_CRAWLER_SCHEMA.md`、
-`BlogFeeds-系统分析报告.md`、`开发记录_2026-06-19.md`、`AI_ERA_TOOLCHAIN.md`、`USER-GUIDE.md`。
+历史资料已移入 [docs/archive/](docs/archive/)（每份带"已取代"banner，不追改）：
+`ARCHITECTURE_DESIGN.md`、`RSS_CRAWLER_SCHEMA.md`、`BlogFeeds-系统分析报告.md`、
+`开发记录_2026-06-19.md`、`AI_ERA_TOOLCHAIN.md`、`USER-GUIDE.md`。
 
 ## License
 

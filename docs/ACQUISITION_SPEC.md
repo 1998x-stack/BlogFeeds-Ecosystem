@@ -1,22 +1,22 @@
 # ACQUISITION_SPEC
 
-> P1 采集引擎的行为规范。实现：`src/blogfeeds/acquisition.py`、`async_http.py`、
-> `feedparse.py`、`normalize.py`、`url_policy.py`、`retry.py`。
+> P1 采集引擎的行为规范。实现：`src/blogfeeds/acquisition/{service,async_http,feedparse,
+> normalize,retry,state,fetcher}.py`、`src/blogfeeds/domain/url_policy.py`。
 > 任何行为变更都必须先改本文件，再改代码与测试。
 
 ## 1. 组件与职责
 
 | 组件 | 文件 | 唯一职责 |
 |------|------|----------|
-| `AcquisitionService` | `acquisition.py` | 并发编排、预算、单源重试循环、**唯一的响应→状态判定** |
-| `AcquisitionPolicy` | `acquisition.py` | 并发/超时/重试/大小上限的强类型配置（`config/acquisition.yaml`） |
-| `AsyncHttpClient` | `async_http.py` | 单 session、逐跳 URL 校验、大小上限、错误分类、条件请求头 |
-| `UrlPolicy` | `url_policy.py` | scheme/凭据/私网/元数据地址判定（SSRF 防线） |
-| `RetryPolicy` | `retry.py` | 是否重试 + 退避时长（可注入随机源） |
-| `feedparse` | `feedparse.py` | Feed 解析与合法性判定（`FeedStatus` 唯一来源） |
-| `normalize` | `normalize.py` | `FeedEntry` → `ArticleCandidate`，URL/时间规范化 |
-| `StateStore` | `state.py` / `db/sqlite_state.py` | ETag/Last-Modified/失败计数的持久化 |
-| `IngestionRunner` | `ingest.py` | 采集 + 入库的编排（运行记录、尝试记录、增量写入） |
+| `AcquisitionService` | `acquisition/service.py` | 并发编排、预算、单源重试循环、**唯一的响应→状态判定** |
+| `AcquisitionPolicy` | `acquisition/service.py` | 并发/超时/重试/大小上限的强类型配置（`config/acquisition.yaml`） |
+| `AsyncHttpClient` | `acquisition/async_http.py` | 单 session、逐跳 URL 校验、大小上限、错误分类、条件请求头 |
+| `UrlPolicy` | `domain/url_policy.py` | scheme/凭据/私网/元数据地址判定（SSRF 防线） |
+| `RetryPolicy` | `acquisition/retry.py` | 是否重试 + 退避时长（可注入随机源） |
+| `feedparse` | `acquisition/feedparse.py` | Feed 解析与合法性判定（`FeedStatus` 唯一来源） |
+| `normalize` | `acquisition/normalize.py` | `FeedEntry` → `ArticleCandidate`，URL/时间规范化 |
+| `StateStore` | `acquisition/state.py` / `storage/sqlite_state.py` | ETag/Last-Modified/失败计数的持久化 |
+| `IngestionRunner` | `application/fetch_service.py` | 采集 + 入库的编排（运行记录、尝试记录、增量写入） |
 
 **禁止**：任何其他地方重新实现"成功/失败"判定，或跳过多带一层 `UrlPolicy` 直接发请求。
 

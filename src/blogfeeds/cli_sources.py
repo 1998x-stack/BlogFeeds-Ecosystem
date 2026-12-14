@@ -57,7 +57,7 @@ def _policy(allow_private: bool) -> UrlPolicy:
     """构造 URL 策略。
 
     生产路径恒为 ``allow_private=False``；本地测试服务器必须通过显式参数放行
-    （见 docs/SECURITY_MODEL.md），不得通过环境变量全局削弱。
+    （见 docs/SECURITY.md），不得通过环境变量全局削弱。
     """
     return UrlPolicy(allow_private_networks=allow_private)
 

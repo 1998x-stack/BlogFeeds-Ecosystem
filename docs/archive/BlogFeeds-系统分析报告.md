@@ -1,3 +1,7 @@
+> **Historical only** — 不再作为当前实现规格。
+> Original date: 2026-06-19。
+> Superseded by: [`docs/ARCHITECTURE.md`](../ARCHITECTURE.md) 与 [`docs/DATA_MODEL.md`](../DATA_MODEL.md)（文中统计的是迁移前根目录布局）。
+
 # BlogFeeds-Ecosystem 系统性分析报告
 
 > 生成于：2026-06-19 15:40 CST

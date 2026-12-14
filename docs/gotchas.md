@@ -4,22 +4,23 @@
 
 ## 1. 必须知道的三件事
 
-### G1. 92 个 `{blog}/crawler.py` 是**受保护的历史资产**
-* 现象：每个信源目录里都有一个 `crawler.py`，能独立跑，会写"本地当天"的 summary。
-* 风险：直接运行它会破坏 date 语义（写入的是机器当前日期，而不是你要回填的日期）；
-  删除它会让 `tests/test_registry_inventory.py` 失败。
-* 正确做法：用 `python feed.py --date YYYY-MM-DD`；`crawler.py` 只作为历史保留，
-  且已被排除在 lint 之外。
+### G1. 92 个 `crawler.py` **已在 P2-A 删除**，不得加回来
+* 现象：历史上每个信源目录里都有一个能独立跑的 `crawler.py`，写"本地当天"的 summary。
+* 已处置：它们与旧流水线逻辑重复、0 引用，P2-A 一次性删除，证据见
+  `docs/evidence/P2/crawler-removal.json`；`tests/test_legacy_assets.py` 断言不再存在。
+* 正确做法：用 `python3 feed.py fetch`（入库）或 `python3 feed.py --date YYYY-MM-DD`
+  （旧 Markdown 产物）。想把 crawler 当工具用 = 重建一道平行实现，不要这么做。
 
 ### G2. `import blogfeeds` 不会自动注册 fetcher
-* 现象：`list_fetchers()` 在未导入 `blogfeeds.fetchers` 时返回空 dict。
+* 现象：`list_fetchers()` 在未导入 `blogfeeds.acquisition.fetchers` 时返回空 dict。
 * 处理：`list_fetchers()`/`get_fetcher()` 内部会惰性调用 `ensure_fetchers_loaded()`。
   自己写脚本时直接调用这两个函数即可，**不要**假设 `import blogfeeds` 已注册。
 
-### G3. `core.run()` 不能在已有事件循环里调用
+### G3. `legacy_pipeline.core.run()` 不能在已有事件循环里调用
 * 现象：`RuntimeError: asyncio.run() cannot be called from a running event loop`。
 * 原因：`run()` 是同步兼容包装，内部 `asyncio.run`。
-* 处理：在 async 上下文（pytest-asyncio、Jupyter、FastAPI）里改用 `await core.run_async(...)`。
+* 处理：在 async 上下文（Jupyter、FastAPI）里改用 `await core.run_async(...)`；
+  新代码优先走 `fetch`（`application/fetch_service.py`），它已经是 async 的。
 
 ## 2. 数据与语义陷阱
 
@@ -39,9 +40,10 @@
 
 ### G7. `index.json` 里 `latest_date` 与 `run_date` 是两个东西
 `run_date` 是**统计口径**（你请求的日期）；`latest_date` 是该信源**实际最新**的 summary 日期。
-不要用 `latest_date` 判断"今天有没有抓到"。
+不要用 `latest_date` 判断"今天有没有抓到"。（legacy 路径的索引写在 `data/exports/index.json`，
+`legacy/index.json` 是 2026-06-19 的归档副本。）
 
-### G8. 没有当天 summary 时 `combined_raw` 不会生成
+### G8. 没有当天 summary 时 `combined_raw` 不会生成（产物在 `data/exports/`）
 这是**保护行为**：避免用空内容覆盖历史产物。日志会有
 `WARNING combined.skipped reason=no_summaries`。
 
@@ -65,9 +67,10 @@
 因此：禁止使用 3.10+ 才有的**运行期**语法（`match`、`X | Y` 注解以外的运行期用法、
 `asyncio.timeout`、`tomllib`）。
 
-### G13. `requirements.txt` 是遗留文件
-依赖以 `pyproject.toml` + `uv.lock` 为准。改依赖必须 `uv lock` 并提交 `uv.lock`，
-否则 CI 的 `uv sync --frozen` 会失败。
+### G13. 依赖唯一权威是 `pyproject.toml` + `uv.lock`
+`requirements.txt` 已在 P2-A 删除（与 pyproject 重复）。改依赖必须 `uv lock` 并提交
+`uv.lock`，否则 CI 的 `uv sync --locked` 会失败。安装用 `uv sync --locked --extra dev`
+（不加 `--extra dev` 会把 ruff/mypy/pytest 从 `.venv` 里裁掉）。
 
 ### G14. 覆盖率里 `cli.py` 是 0%
 CLI 通过**子进程**测试（真实退出码），coverage 不会跟踪子进程。这不是"没测"。
@@ -86,7 +89,7 @@ ClashX 节点轮换（连同它的 API secret）已在 P0.5 整体移除，见
 
 ### G17. 公开仓库的历史里仍有旧凭据
 工作树干净，但 `git log` 历史含旧值（该集成已下线，代码中不再有任何读取路径）。
-处置见 `docs/SECURITY_MODEL.md` §4。**轮换比改写历史更紧急**，且是否已轮换需所有者确认。
+处置见 `docs/SECURITY.md` §4。**轮换比改写历史更紧急**，且是否已轮换需所有者确认。
 
 ### G18. gitleaks 自定义规则与类型注解
 `.gitleaks.toml` 的 `api_secret` 规则**要求值带引号**，否则会命中
@@ -148,9 +151,18 @@ valid / empty / truncated / atom / notafeed 五种 fixture。加新 fixture 时�
 ### G30. `data/` 与 `*.db` 已被 gitignore
 不要 `git add -f` 强制加入。原始响应与数据库都是运行时产物。
 
-### G31. `sources.yaml` 与 `{blog}/index.md` 并存
-运行期只读 `sources.yaml`；`index.md` 是历史资产（含 92 个 crawler.py）。
-改名/删除信源要同时改 `config/sources.yaml` 并重跑迁移报告。
+### G31. `config/sources.yaml` 与 `legacy/sources/<folder>/index.md` 并存
+运行期只读 `config/sources.yaml`；`legacy/sources/<folder>/index.md` 是历史资产。
+改名/删除信源要改 `config/sources.yaml`，并按需重跑迁移报告（`scripts/migrate_sources.py`）。
+两者不应再出现于仓库根目录。
 
 ### G32. `--retry-failed` 依赖 `source_state.consecutive_failures`
 如果数据库被删（`data/` 清理），该命令会选不到任何源——这是预期行为。
+
+## 7. 仓库结构
+
+### G33. 根目录只允许“项目结构”，由测试守住
+`tests/test_docs_governance.py::test_root_directory_is_clean` 白名单化根目录：
+新增 `index.json`、`{blog}/`、`requirements.txt` 之类的遗留文件或运行期产物会让它失败。
+往白名单里加东西前先问：这是项目结构，还是又一次“先放根目录再说”？
+历史文档进 `docs/archive/`（带 banner），历史数据进 `legacy/`。

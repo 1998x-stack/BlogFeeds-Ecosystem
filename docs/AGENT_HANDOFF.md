@@ -18,9 +18,9 @@
 
 ```bash
 cd BlogFeeds-Ecosystem
-uv sync --extra dev                 # 锁定依赖
+uv sync --locked --extra dev        # 锁定依赖，含开发工具
 .venv/bin/python feed.py doctor --json     # 自检（配置/DB/可写性）
-.venv/bin/python -m pytest -q              # 300 passed，全离线
+.venv/bin/python -m pytest -q              # 322 passed，全离线
 .venv/bin/python feed.py sources validate --json   # 92 源，ok
 .venv/bin/python feed.py fetch --limit 3           # 真实抓 3 个源（需要网络）
 .venv/bin/python feed.py stats --json              # 数据库统计
@@ -59,28 +59,35 @@ bash scripts/verify_p1.sh                 # 生成 docs/evidence/regression-resu
 
 | 我要… | 改这里 |
 |-------|--------|
-| 改"什么算成功" | `src/blogfeeds/feedparse.py`（**唯一**判定） |
-| 改采集编排/并发/重试循环 | `src/blogfeeds/acquisition.py` |
-| 改 HTTP 行为（重定向/超时/大小） | `src/blogfeeds/async_http.py` |
-| 改 SSRF 规则 | `src/blogfeeds/url_policy.py` |
-| 改退避策略 | `src/blogfeeds/retry.py` |
-| 改文章规范化（URL/时间） | `src/blogfeeds/normalize.py` |
-| 改数据库结构 | `src/blogfeeds/db/migrations/0001_*.sql`（**新增文件**，不要改已应用的） + `docs/DATA_MODEL.md` |
-| 改文章身份/版本规则 | `src/blogfeeds/db/repository.py` + ADR-003 |
-| 加/改信源 | `config/sources.yaml`（用迁移脚本生成，见 §5） |
-| 加配置项 | `src/blogfeeds/config.py` + `.env.example`；采集参数改 `config/acquisition.yaml` |
+| 改"什么算成功" | `src/blogfeeds/acquisition/feedparse.py`（**唯一**判定） |
+| 改采集编排/并发/重试循环 | `src/blogfeeds/acquisition/service.py` |
+| 改 HTTP 行为（重定向/超时/大小） | `src/blogfeeds/acquisition/async_http.py` |
+| 改 SSRF 规则 | `src/blogfeeds/domain/url_policy.py` |
+| 改退避策略 | `src/blogfeeds/acquisition/retry.py` |
+| 改文章规范化（URL/时间） | `src/blogfeeds/acquisition/normalize.py` |
+| 改"采集 + 入库"的编排 | `src/blogfeeds/application/fetch_service.py` |
+| 改数据库结构 | `src/blogfeeds/storage/migrations/0001_*.sql`（**新增文件**，不要改已应用的） + `docs/DATA_MODEL.md` |
+| 改文章身份/版本规则 | `src/blogfeeds/storage/repository.py` + ADR-003 |
+| 改旧 Markdown 产物（combined/index） | `src/blogfeeds/legacy_pipeline/{combined,index}.py` |
+| 加/改信源 | `config/sources.yaml`（唯一权威；用迁移脚本生成，见 §5） |
+| 加配置项 | `src/blogfeeds/domain/config.py` + `.env.example`；采集参数改 `config/acquisition.yaml` |
 | 加 CLI 子命令 | `src/blogfeeds/cli.py`（注册）+ `cli_fetch.py` / `cli_sources.py`（实现） |
 
-依赖方向：`models/errors` ← `config/log/storage/feedparse/normalize/retry/url_policy/async_http`
-← `fetcher(s)` / `sources` / `acquisition` ← `db` / `ingest` ← `cli`。
-**禁止反向依赖**；`models`/`errors` 不得导入项目内其他模块。
+依赖方向：`domain/{models,errors}` ← `domain/{config,sources,url_policy}` / `runtime/logging` /
+`storage/*` ← `acquisition/*` ← `application/*` / `legacy_pipeline/*` ← `cli*.py`。
+**禁止反向依赖**；`domain/models` 与 `domain/errors` 不得导入项目内其他模块。
+包结构与依赖表见 `docs/ARCHITECTURE.md` §1–§2。
 
 ---
 
 ## 4. 不可违反的约定
 
 1. `feed.py` 必须保持为可用入口（`python3 feed.py ...`）。
-2. 不得删除 92 个 `{blog}/crawler.py`、`index.md`、`Daily/*.md`、`feeds.opml`。
+2. 不得删除、修改 `legacy/` 下的历史资产（`sources/<folder>/index.md`、`Daily/*.md`、
+   `feeds.opml`、`index.json`、`combined_raw_*.md`）；`legacy/MANIFEST.json` 的 sha256
+   比对由 `tests/test_legacy_assets.py` 守住。
+   92 个 `crawler.py` **已在 P2-A 删除**（重复实现、0 引用），不得加回来
+   （守卫：`tests/test_legacy_assets.py`、`docs/evidence/P2/crawler-removal.json`）。
 3. 判定"成功/失败"只能通过 `FetchStatus`，禁止再引入 `len(content) > N` 之类启发式。
 4. 所有出站请求必须经过 `UrlPolicy`，**重定向每一跳都要重新校验**。
 5. `run_date` / `discovered_at` 必须显式传递；禁止模块级"导入时求值的时间常量"。
@@ -96,10 +103,10 @@ bash scripts/verify_p1.sh                 # 生成 docs/evidence/regression-resu
 ## 5. 加 / 改信源
 
 ```bash
-# 1) 建目录与元数据（历史资产约定）
-mkdir -p example.com
-printf '# example.com\n\n- **RSS URL**: https://example.com/feed.xml\n- **Website**: https://example.com\n' > example.com/index.md
-# 2) 同步 feeds.opml（交换格式）
+# 1) 直接改唯一权威配置（也可用迁移脚本从历史资产重新生成，幂等）
+#    config/sources.yaml 的字段见 docs/DATA_MODEL.md §1
+python3 feed.py sources list                     # 看现有条目与写法
+# 2) 可选：同步 legacy/feeds.opml（交换格式）
 # 3) 由历史资产重新生成权威配置（幂等）
 python3 scripts/migrate_sources.py --dry-run     # 先看报告（冲突会显式列出）
 python3 scripts/migrate_sources.py --write
@@ -138,7 +145,7 @@ gitleaks dir . --config .gitleaks.toml --redact --exit-code 1   # 期望 exit 0
 | CI 未在 GitHub Actions 实跑 | YAML 未经 Actions 解析（本地等价全绿） | 推送后确认 |
 | 历史仍含旧凭据值 | 集成已下线；轮换待所有者确认 | 人工 |
 
-完整清单见 `docs/gotchas.md`（33 条）与 `docs/phases/P1.md` §7。
+完整清单见 `docs/gotchas.md`（34 条）与 `docs/phases/P1.md` §7。
 
 ---
 
@@ -158,8 +165,9 @@ gitleaks dir . --config .gitleaks.toml --redact --exit-code 1   # 期望 exit 0
 2. `bash scripts/verify_p1.sh` 确认基线仍绿；
 3. 读 `docs/ROADMAP.md` 的下一阶段（P2）。
 
-**被要求做 P2（抓取能力补全 / 正文处理）**：
-1. 先读 `docs/ACQUISITION_SPEC.md` 与 `ADR-002`；
+**被要求做 P2（知识基础 / 检索可靠性）**：
+1. 先读 `docs/superpowers/specs/2026-12-11-p2-p3-design.md` §4（决策 D-01..D-11）
+   与 `docs/ACQUISITION_SPEC.md`、`ADR-002`；
 2. 保持 `reproduce_p0.py` 与 `mutation_check.py` 全绿；
 3. 真实网络改动必须在 `live_audit.py` 里留下前后对比数据。
 
@@ -185,11 +193,14 @@ gitleaks dir . --config .gitleaks.toml --redact --exit-code 1   # 期望 exit 0
 
 | 文件 | 作用 |
 |------|------|
+| `docs/DEVELOPMENT.md` | 安装/运行/测试/数据目录/故障排查（先读这份） |
 | `docs/ACQUISITION_SPEC.md` | 采集行为规范（状态机/并发/重试/SSRF/规范化） |
 | `docs/DATA_MODEL.md` | 文件 + SQLite 的全部数据契约 |
-| `docs/ARCHITECTURE.md` | 分层、依赖方向、设计决策 |
+| `docs/ARCHITECTURE.md` | 包结构、依赖方向、设计决策 |
+| `docs/SECURITY.md` | 资产、信任边界、威胁模型、凭据处置 |
+| `docs/gotchas.md` | 34 条陷阱 |
+| `docs/archive/` | 被取代的历史文档（带 banner，只作记录，不追改） |
 | `docs/phases/P1.md` | P1 交付报告（Gate G1 逐条核对） |
 | `docs/adr/ADR-001..003` | ClashX 移除 / HTTP 客户端 / SQLite 决策 |
-| `docs/gotchas.md` | 33 条陷阱 |
 | `docs/evidence/` | 真实命令、退出码、真实审计与基准 JSON |
 | `scripts/verify_p1.sh` | 一键验收 |

@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # setup.sh — BlogFeeds-Ecosystem 一键初始化
-# Usage: bash setup.sh
+# Usage: bash scripts/setup.sh
 #
 # 依赖检查只覆盖本系统真正需要的东西：Python、uv（可选）、curl（可选）。
 
 set -e
-cd "$(dirname "$0")"
+# 脚本位于 scripts/ 下，先回到仓库根再执行（所有相对路径都相对仓库根）
+cd "$(dirname "$0")/.."
 BOLD='\033[1m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
@@ -30,13 +31,11 @@ fi
 # ── Install dependencies ──
 echo -ne "${YELLOW}[2/4]${NC} Installing Python dependencies... "
 if [ -f uv.lock ] && command -v uv &>/dev/null; then
-    uv sync --quiet 2>&1 | tail -1
-    echo -e "${GREEN}✔${NC} done (uv sync, 已锁定版本)"
-elif [ -f requirements.txt ]; then
-    pip3 install -r requirements.txt -q 2>&1 | tail -1
-    echo -e "${GREEN}✔${NC} done (requirements.txt, 未锁定)"
+    # --extra dev：否则 uv 会把 ruff/mypy/pytest 从 .venv 里裁掉，开发者随后无从跑门禁
+    uv sync --locked --extra dev --quiet 2>&1 | tail -1
+    echo -e "${GREEN}✔${NC} done (uv sync --locked --extra dev)"
 else
-    echo -e "${YELLOW}⚠${NC} 未找到 uv.lock / requirements.txt，跳过"
+    echo -e "${YELLOW}⚠${NC} 未找到 uv.lock 或未安装 uv，跳过（依赖权威是 pyproject.toml + uv.lock）"
 fi
 
 # ── Check curl (可选：仅 proxy_curl fetcher 需要) ──
@@ -50,8 +49,7 @@ fi
 # ── List sources ──
 echo -ne "${YELLOW}[4/4]${NC} Scanning blog sources... "
 SOURCE_COUNT=$(PYTHONPATH="$(pwd)/src" python3 -c "
-import blogfeeds.fetchers  # noqa: F401
-from blogfeeds.registry import all_sources
+from blogfeeds.acquisition.registry import all_sources
 print(len(all_sources()))
 " 2>/dev/null || echo "0")
 echo -e "${GREEN}✔${NC} $SOURCE_COUNT sources found"
