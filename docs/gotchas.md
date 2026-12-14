@@ -229,23 +229,20 @@ valid / empty / truncated / atom / notafeed 五种 fixture。加新 fixture 时�
   `:340-346` 于是无条件 `INSERT INTO articles`。`articles` 的 `UNIQUE (source_id, canonical_url)`
   （`migrations/0001_*.sql:95`）拦不住它——SQLite 里多个 NULL 视为互不相同。
   内容指纹也救不了：这里重复的是**身份**，不是内容。
-* 归属与修法：**P2-B Task 2**（`superpowers/plans/2026-12-11-p2b-knowledge-foundation.md`）已规定
-  “`external_id`、`canonical_url` 都拿不到 → 抛 `IncompleteIdentityError`，由调用方**跳过并计数**”。
-  **当前行为是缺陷，代码本轮不改**：修法已归 P2-B，在这里打半个补丁（比如按标题判重）会制造
-  跨文章误合并，`acquisition/normalize.py` 的文档明确写了“标题从不参与身份判定”。
-* 回归测试：P2-B Task 2 的 `pytest.raises(IncompleteIdentityError)` 断言，加一条“同一份只有标题的
-  Feed 连抓两轮，`articles` 计数不变且跳过的条目计入报告”的端到端测试。
+* 归属与修法：**已由 P2-B Task 2 修复**（`superpowers/plans/2026-12-11-p2b-knowledge-foundation.md` 规定的
+  “`external_id`、`canonical_url` 都拿不到 → 抛 `IncompleteIdentityError`，由调用方**跳过并计数**”，
+  commit `bc52106`）。**没有**采用“按标题判重”这半个补丁：它会制造跨文章误合并，
+  `acquisition/normalize.py` 的文档明确写了“标题从不参与身份判定”。
+* 回归测试：`tests/test_missing_identity.py`——`pytest.raises(IncompleteIdentityError)`；
+  “同一份只有标题的 Feed 连抓三轮 → `articles` 计数不变且跳过的条目计入报告”
+  （`test_three_runs_of_a_title_only_entry_create_no_articles`，
+  `test_run_report_shows_skipped_no_identity_and_articles_stay_stable`）。
+  完整列表见 `docs/evidence/P2/knowledge-evaluation.md` §「P2-B Task 1-2」§3。
 * 现状：**FIXED_VERIFIED**（P2-B Task 2，commit `bc52106`）。`IncompleteIdentityError` 已存在，
   `Repository._resolve_article` 在三个身份键全缺时抛出，`ingest_source` 逐条捕获后计
-  `skipped_no_identity` 并继续同源其余条目；**标题仍然从不参与身份判定**。回归测试
-  `tests/test_missing_identity.py`（**13 passed**），核心是
-  `test_missing_identity.py::test_three_runs_of_a_title_only_entry_create_no_articles`
-  （三轮同一份只标题 Feed → `articles` 计数不变）与
-  `test_missing_identity.py::test_run_report_shows_skipped_no_identity_and_articles_stay_stable`
-  （端到端：报告里看得到跳过数，已有文章 id 不被扰动）。证据：
-  `docs/evidence/P2/knowledge-evaluation.md` §「P2-B Task 1-2」§3。
-  存量审计（只读）由 `feed.py articles audit-identity` 提供，当前库实测
-  `total_articles=207, unstable_articles=0`。
+  `skipped_no_identity` 并继续同源其余条目；**标题仍然从不参与身份判定**。
+  `pytest tests/test_missing_identity.py -q` = **13 passed**。存量审计（只读）由
+  `feed.py articles audit-identity` 提供，当前库实测 `total_articles=207, unstable_articles=0`。
 * 残余风险（修复之后仍然开着）：①**旧存量不会被自动清理**，也不该被自动清理——单看库无法区分
   “同一篇写了 N 次”与“恰好同名的不同文章”，要不要删是人的决定；②跳过的条目会**永远**跳过，
   运维看到 `skipped_no_identity` 长期 > 0 应联系信源或把该源移出注册表，**不要**放宽身份规则；
