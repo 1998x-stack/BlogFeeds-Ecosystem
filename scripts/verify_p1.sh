@@ -82,6 +82,7 @@ record_note() { { echo "$1"; echo; } >> "$OUT"; }
   echo "| 分支 | $(git rev-parse --abbrev-ref HEAD) |"
   echo "| HEAD | \`$(git rev-parse HEAD)\` |"
   echo "| P1 基线 | \`eaf22be9937f18480aeef16ff4fa193d51dcc69c\` |"
+  echo "| 工作树 | $([ -z "$(git status --porcelain)" ] && echo clean || echo dirty) |"
   echo "| OS | $(uname -srm) |"
   echo "| Python | $(./.venv/bin/python -V 2>&1) |"
   echo

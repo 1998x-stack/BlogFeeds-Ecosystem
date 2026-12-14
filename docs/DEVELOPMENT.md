@@ -58,8 +58,8 @@ python3 feed.py --chain direct,proxy_curl            # 指定 fetcher 链
 |--------|------|------|------|
 | 1 | `direct` | aiohttp 直连（默认） | 已实现 |
 | 2 | `proxy_curl` | 子进程 curl，可走 `BLOG_FEEDS_HTTP_PROXY` | 已实现 |
-| 3 | `rsshub` | RSSHub 桥接 | 占位，`is_available()` 返回 False 被跳过（P2-B） |
-| 4 | `html_parse` | 从首页 HTML 发现 Feed | 占位，同上（P2-B） |
+| 3 | `rsshub` | RSSHub 桥接 | 占位，`is_available()` 返回 False 被跳过（无计划归属，占位实现；见 ROADMAP「现在明确没有的东西」） |
+| 4 | `html_parse` | 从首页 HTML 发现 Feed | 占位，同上（无计划归属，占位实现） |
 
 代理只走环境变量：`BLOG_FEEDS_HTTP_PROXY=http://host:port`。默认 **DIRECT**，
 不需要任何代理软件；系统不需要任何凭据。全部环境变量见 [`.env.example`](../.env.example)。

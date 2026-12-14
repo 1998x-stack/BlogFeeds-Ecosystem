@@ -106,7 +106,8 @@ bash scripts/verify_p1.sh                 # 生成 docs/evidence/regression-resu
 # 1) 直接改唯一权威配置（也可用迁移脚本从历史资产重新生成，幂等）
 #    config/sources.yaml 的字段见 docs/DATA_MODEL.md §1
 python3 feed.py sources list                     # 看现有条目与写法
-# 2) 可选：同步 legacy/feeds.opml（交换格式）
+# 2) 需要交换格式（OPML）时导出到任意路径（legacy/ 只读，不写）
+python3 feed.py sources export-opml --out /tmp/feeds.opml
 # 3) 由历史资产重新生成权威配置（幂等）
 python3 scripts/migrate_sources.py --dry-run     # 先看报告（冲突会显式列出）
 python3 scripts/migrate_sources.py --write

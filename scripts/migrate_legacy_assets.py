@@ -37,6 +37,7 @@ import json
 import subprocess
 import sys
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from fnmatch import fnmatch
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
@@ -423,6 +424,27 @@ def _write(root: Path, plan: MigrationPlan) -> int:
     return 0
 
 
+def git_head(root: Path) -> str:
+    """返回 ``root`` 所在仓库的 HEAD sha；不可用（非 git 仓库、无子进程）时返回 ``unknown``。
+
+    Args:
+        root: 仓库根目录。
+
+    Returns:
+        40 位提交 sha，或 ``"unknown"``。
+    """
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(root), "rev-parse", "HEAD"],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return "unknown"
+    return result.stdout.strip() or "unknown"
+
+
 def crawler_report(root: Path) -> Dict[str, Any]:
     """汇总 ``legacy/sources/*/crawler.py`` 的删除前证据（Task 3 使用）。
 
@@ -430,6 +452,7 @@ def crawler_report(root: Path) -> Dict[str, Any]:
         root: 仓库根目录。
 
     Returns:
+        ``head`` / ``generated_at``（证据是在哪个提交、什么时候产出的）、
         ``total``（crawler 数量）、``sources_covered_in_registry``（已被注册表覆盖的数量）、
         ``referenced_by``（被仓库内其它文件引用到的 crawler 路径，应为空）、
         ``sha256``（每项含 ``folder`` / ``path`` / ``sha256``）。
@@ -446,6 +469,8 @@ def crawler_report(root: Path) -> Dict[str, Any]:
         for path in sorted(sources_dir.glob("*/crawler.py"))
     ]
     return {
+        "head": git_head(root),
+        "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "total": len(entries),
         "sources_covered_in_registry": sum(1 for entry in entries if entry["folder"] in registered),
         "referenced_by": [entry["path"] for entry in entries if references.get(entry["path"], 0)],

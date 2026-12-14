@@ -165,8 +165,9 @@ class MyFetcher(BaseFetcher):
 ### 新增信源
 1. 在 `config/sources.yaml` 里加一条（`name` / `feed_url` / `folder` 等字段，见
    [`DATA_MODEL.md`](DATA_MODEL.md) §1）。它是**唯一权威配置**，运行期只读它。
-2. 可选：同步 `legacy/feeds.opml`（交换格式）。`tests/test_registry_inventory.py`
-   的指纹与漂移断言会提示是否需要更新。
+2. 需要交换格式（OPML）时导出到任意路径：`python3 feed.py sources export-opml --out <path>`。
+   `legacy/` 是只读历史资产（完整性由 `legacy/MANIFEST.json` + `tests/test_legacy_assets.py`
+   的 sha256 守住），没有任何步骤会写入它。
 3. 校验：`python3 feed.py sources validate --json`。
 
 ## 6. 与历史资产的关系
