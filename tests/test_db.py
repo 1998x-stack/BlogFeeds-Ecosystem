@@ -61,7 +61,7 @@ def candidate(**kwargs) -> ArticleCandidate:
 
 def test_migration_from_empty(tmp_path: Path) -> None:
     db = Database(tmp_path / "bf.db")
-    assert db.migrate() == [1]
+    assert db.migrate() == [1, 2]
     assert db.migrate() == []  # 幂等
     assert db.integrity_check() == "ok"
     assert db.foreign_key_check() == []
@@ -188,19 +188,34 @@ def test_same_article_from_two_sources_stays_separate(tmp_path: Path) -> None:
     assert db.table_counts()["articles"] == 2
 
 
+def _identity_snapshot(db: Database) -> tuple:
+    """取文章/版本的主键与内容指纹，用来断言"重复导入不改写既有行"。"""
+    rows = db.conn.execute(
+        "SELECT a.article_id, v.version_id, v.content_hash"
+        " FROM articles a JOIN article_versions v ON v.article_id = a.article_id"
+        " ORDER BY a.article_id, v.version_id"
+    ).fetchall()
+    return tuple(tuple(row) for row in rows)
+
+
 def test_duplicate_import_100_times_is_stable(tmp_path: Path) -> None:
     """需求 12.3：同一 Feed 连续导入 100 次，不得产生重复实体或版本。"""
     db = make_db(tmp_path / "bf.db")
     repository = repo(db)
     seed_source(repository)
     seed_run(repository)
-    for _ in range(100):
+    repository.ingest_source("run-1", "s1", [candidate()])
+    # 首次导入之后的主键就是"既有实体"：后续 99 次必须复用它们，不得重建。
+    after_first = _identity_snapshot(db)
+    for _ in range(99):
         repository.ingest_source("run-1", "s1", [candidate()])
     counts = db.table_counts()
     assert counts["articles"] == 1
     assert counts["article_versions"] == 1
     assert counts["article_observations"] == 1
     assert counts["article_identities"] == 2  # external_id + url
+    # 100 次导入后 article_id / version_id / content_hash 与第 1 次完全一致
+    assert _identity_snapshot(db) == after_first
 
 
 def test_fingerprint_excludes_discovery_time() -> None:

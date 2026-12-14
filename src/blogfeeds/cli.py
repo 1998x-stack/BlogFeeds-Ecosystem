@@ -129,8 +129,34 @@ def build_parser() -> argparse.ArgumentParser:  # noqa: PLR0915 - 参数定义�
     fetch.add_argument("--retry-failed", action="store_true", help="只重试历史失败/连续失败的源")
     fetch.add_argument("--limit", type=int, default=None, help="最多采集 N 个信源")
     fetch.add_argument("--no-raw", action="store_true", help="不保存原始响应")
+    fetch.add_argument(
+        "--extract", action="store_true", help="入库后立即提取本轮新增版本的正文（默认不开）"
+    )
     fetch.add_argument("--json", action="store_true", help="以 JSON 输出到 stdout")
     _add_test_only_policy_flag(fetch)
+
+    extract = subcommands.add_parser("extract", help="正文提取（按待提取队列或指定文章）")
+    extract_target = extract.add_mutually_exclusive_group(required=True)
+    extract_target.add_argument(
+        "--pending", action="store_true", help="提取所有 extraction_status='not_attempted' 的版本"
+    )
+    extract_target.add_argument(
+        "--article", type=int, default=None, metavar="ARTICLE_ID", help="只重提这篇文章的当前版本"
+    )
+    extract.add_argument("--limit", type=int, default=None, help="--pending 时最多处理 N 条")
+    extract.add_argument("--json", action="store_true", help="以 JSON 输出到 stdout")
+    _add_test_only_policy_flag(extract)
+
+    migrate = subcommands.add_parser("migrate", help="历史数据迁移（legacy Markdown → 数据库）")
+    migrate_actions = migrate.add_subparsers(dest="migrate_action", metavar="ACTION")
+    migrate_actions.required = True
+    migrate_legacy = migrate_actions.add_parser(
+        "legacy", help="导入 legacy/ 下的 Markdown 快照（幂等，不伪造发布时间）"
+    )
+    migrate_legacy.add_argument(
+        "--dry-run", action="store_true", help="只报告不写库（在真库影子副本上跑同一套代码）"
+    )
+    migrate_legacy.add_argument("--json", action="store_true", help="以 JSON 输出到 stdout")
 
     runs = subcommands.add_parser("runs", help="查看运行记录")
     runs_actions = runs.add_subparsers(dest="runs_action", metavar="ACTION")
@@ -151,6 +177,11 @@ def build_parser() -> argparse.ArgumentParser:  # noqa: PLR0915 - 参数定义�
     articles_list.add_argument("--source", default=None, help="按信源过滤")
     articles_list.add_argument("--limit", type=int, default=50)
     articles_list.add_argument("--json", action="store_true", help="以 JSON 输出到 stdout")
+    articles_audit = articles_actions.add_parser(
+        "audit-identity", help="只读审计身份不稳定的存量文章（gotchas G35）"
+    )
+    articles_audit.add_argument("--limit", type=int, default=20, help="样本条数上限")
+    articles_audit.add_argument("--json", action="store_true", help="以 JSON 输出到 stdout")
 
     stats = subcommands.add_parser("stats", help="数据库统计")
     stats.add_argument("--json", action="store_true", help="以 JSON 输出到 stdout")

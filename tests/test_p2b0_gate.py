@@ -6,11 +6,13 @@
 
 三类断言
 --------
-1. **本阶段未新增迁移编号**（计划的"为什么不新增迁移编号"）：迁移目录里只有
-   ``0001_initial.sql``，它的字节未被改写；全新库 ``applied_versions() == [1]`` 且
-   ``schema_migrations`` 有非空 ``checksum``。
-2. **唯一的 schema 差异是 ``schema_migrations.checksum``**：比较"本阶段之前的库"
-   （P1-C 当年那份两列 marker 表 + 0001 schema）与"全新库"的全部表结构。
+1. **迁移编号 = 0001 + 0002**（计划的"为什么不新增迁移编号"只对 P2-B.0 成立）：P2-B.0
+   阶段目录里只有 ``0001_initial.sql``；P2-B Task 3 合法拥有 ``0002_article_content.sql``。
+   本文件因此把期望集合改成两份文件，并继续锁住 0001 的字节。全新库
+   ``applied_versions() == [1, 2]`` 且两行 ``schema_migrations`` 都有非空 ``checksum``。
+2. **v1 -> v2 的 schema 差异只有 checksum 与 0002 新增的列/表**：比较"本阶段之前的库"
+   （P1-C 当年那份两列 marker 表 + 0001 schema）与"全新库"的全部表结构；0001 建的表除
+   ``articles`` / ``article_versions`` 追加列外逐列相同。
 3. **四个加固缺陷各有一条冒烟断言**，且都从**公开入口**进入
    （``Database.migrate`` / ``PinnedResolver`` / ``AsyncHttpClient`` / ``Repository`` /
    ``Repository.recover_stale_runs``）——不是把这些模块再测一遍，而是证明
@@ -52,8 +54,8 @@ BASELINE = MIGRATIONS_DIR / "0001_initial.sql"
 #: 计划 Global Constraints 钉住的基线字节（改动它 = 伪造历史）
 BASELINE_SHA256 = "c4665dbffc29889eea604accb7ecb41e3cc35a7757d32e099d27f245cb22d7a5"
 
-#: 本阶段前后的**全部**业务表（顺序无关，但集合必须逐一相同；少一张表也要报错）
-EXPECTED_TABLES = frozenset(
+#: P1-C 交付的 10 张表（v1 老库）；0002 之后另有 :data:`NEW_TABLES`
+PRE_PHASE_TABLES = frozenset(
     {
         "schema_migrations",
         "sources",
@@ -67,6 +69,13 @@ EXPECTED_TABLES = frozenset(
         "article_observations",
     }
 )
+
+#: 0002 新增的表
+NEW_TABLES = frozenset(
+    {"extraction_attempts", "article_identity_conflicts", "legacy_import_records"}
+)
+
+EXPECTED_TABLES = PRE_PHASE_TABLES | NEW_TABLES
 
 CLOCK = datetime(2026, 12, 11, 9, 0, tzinfo=timezone.utc)
 
@@ -137,17 +146,16 @@ def candidate(source_id: str = "s1", **overrides: object) -> ArticleCandidate:
     return ArticleCandidate(**fields)  # type: ignore[arg-type]
 
 
-# ───────────── 1. 本阶段未新增迁移编号 ─────────────
+# ───────────── 1. 迁移编号 = 0001 + 0002 ─────────────
 
 
-def test_migration_directory_holds_exactly_the_baseline_file() -> None:
-    """P2-B.0 不新增任何 ``NNNN_*.sql``（计划的"为什么不新增迁移编号"）。
+def test_migration_directory_holds_the_baseline_and_the_p2b_migration() -> None:
+    """P2-B.0 不新增迁移；P2-B Task 3 合法拥有 ``0002``。
 
-    绊线：P2-B Task 3 落地 ``0002`` 时**必须**同步把这里的期望集合改成两份文件。这条断言
-    故意不做成"集合是某个目录快照"，而要人手改一行——它拦住的是"悄悄多了一个迁移"。
+    绊线：再有人新增迁移时必须同步改这里的期望集合，拦住"悄悄多了一个迁移"。
     """
     names = sorted(p.name for p in MIGRATIONS_DIR.glob("[0-9][0-9][0-9][0-9]_*.sql"))
-    assert names == ["0001_initial.sql"]
+    assert names == ["0001_initial.sql", "0002_article_content.sql"]
 
 
 def test_baseline_migration_bytes_are_unchanged() -> None:
@@ -155,33 +163,34 @@ def test_baseline_migration_bytes_are_unchanged() -> None:
     assert sha256_file(BASELINE) == BASELINE_SHA256
 
 
-def test_fresh_database_migrates_to_version_1_with_a_non_null_checksum(tmp_path: Path) -> None:
+def test_fresh_database_migrates_to_version_2_with_non_null_checksums(tmp_path: Path) -> None:
     db = migrated_copy(tmp_path, "fresh.db")
     try:
-        assert db.applied_versions() == [1]
-        row = db.conn.execute(
-            "SELECT version, applied_at, checksum FROM schema_migrations"
-        ).fetchone()
-        assert row["version"] == 1 and row["applied_at"]
-        assert row["checksum"] == BASELINE_SHA256
+        assert db.applied_versions() == [1, 2]
+        rows = db.conn.execute(
+            "SELECT version, applied_at, checksum FROM schema_migrations ORDER BY version"
+        ).fetchall()
+        assert [row["version"] for row in rows] == [1, 2]
+        assert all(row["applied_at"] for row in rows)
+        assert rows[0]["checksum"] == BASELINE_SHA256
+        assert rows[1]["checksum"] == sha256_file(MIGRATIONS_DIR / "0002_article_content.sql")
         # 只校验不应用：已应用文件与记录必须一致
-        assert db.verify_applied_migrations() == [1]
+        assert db.verify_applied_migrations() == [1, 2]
     finally:
         db.close()
 
 
-# ───────────── 2. 唯一 schema 差异 = schema_migrations.checksum ─────────────
+# ───────────── 2. v1 -> v2 的 schema 差异 = checksum + 0002 ─────────────
 
 
-def test_only_schema_difference_from_a_pre_phase_database_is_the_checksum_column(
+def test_schema_difference_from_a_pre_phase_database_is_checksum_plus_0002(
     tmp_path: Path,
 ) -> None:
-    """逐表比较 ``PRAGMA table_info``：除 ``schema_migrations`` 多一列 ``checksum`` 外全同。
+    """逐表比较 ``PRAGMA table_info``：0001 的表只追加列，另有三张新表。
 
-    被比较的表就是 :data:`EXPECTED_TABLES` 里的 10 张（``sources``、``source_state``、
-    ``crawl_runs``、``fetch_attempts``、``raw_objects``、``articles``、
-    ``article_identities``、``article_versions``、``article_observations``、
-    ``schema_migrations``）。集合本身也断言，避免"两边都是空集所以相等"的假通过。
+    ``schema_migrations`` 由 ``[version, applied_at]`` 变成
+    ``[version, applied_at, checksum]``；``articles`` 追加 ``language``；
+    ``article_versions`` 追加 0002 的七个正文/提取列。其余 0001 表逐列相同。
     """
     pre_phase_path = tmp_path / "pre_phase.db"
     make_pre_phase_database(pre_phase_path)
@@ -189,21 +198,36 @@ def test_only_schema_difference_from_a_pre_phase_database_is_the_checksum_column
     post_phase_path = tmp_path / "post_phase.db"
     db = Database(post_phase_path)
     try:
-        assert db.migrate() == [1]
-        # 老库升级：只补列 + 回填，不重放 0001（重放会撞 "table already exists"）
+        assert db.migrate() == [1, 2]
+        # 老库升级：只补列 + 回填 + 应用 0002，不重放 0001（重放会撞 "table already exists"）
         assert db.migrate() == []
-        assert db.applied_versions() == [1]
+        assert db.applied_versions() == [1, 2]
     finally:
         db.close()
 
     before = table_shape(pre_phase_path)
     after = table_shape(post_phase_path)
-    assert set(before) == set(after) == set(EXPECTED_TABLES)
+    assert set(before) == set(PRE_PHASE_TABLES)
+    assert set(after) == set(EXPECTED_TABLES)
 
-    for table in sorted(EXPECTED_TABLES):
+    for table in sorted(PRE_PHASE_TABLES):
         if table == "schema_migrations":
             assert before[table] == ["version", "applied_at"]
             assert after[table] == ["version", "applied_at", "checksum"]
+            continue
+        if table == "articles":
+            assert after[table] == before[table] + ["language"]
+            continue
+        if table == "article_versions":
+            assert after[table] == before[table] + [
+                "content_text",
+                "content_quality",
+                "extraction_method",
+                "extractor_version",
+                "extraction_status",
+                "error_reason",
+                "content_length",
+            ]
             continue
         assert after[table] == before[table], "表 %s 的列在本阶段发生了变化" % table
 
@@ -224,7 +248,7 @@ def test_bf_db_001_a_half_broken_migration_leaves_the_database_untouched(tmp_pat
     """BF-DB-001：``Database.migrate`` 失败后 schema / 版本号都不许变（一个事务）。"""
     migrations = tmp_path / "migrations"
     shutil.copytree(MIGRATIONS_DIR, migrations)
-    (migrations / "0002_half_bad.sql").write_text(
+    (migrations / "0003_half_bad.sql").write_text(
         "CREATE TABLE half_done(x INTEGER);\nINSERT INTO no_such_table VALUES (1);",
         encoding="utf-8",
     )
@@ -233,7 +257,7 @@ def test_bf_db_001_a_half_broken_migration_leaves_the_database_untouched(tmp_pat
         db.migrate()
         with pytest.raises(StorageError):
             db.migrate(migrations)
-        assert db.applied_versions() == [1]
+        assert db.applied_versions() == [1, 2]
         assert "half_done" not in table_shape(tmp_path / "atomic.db")
         assert db.integrity_check() == "ok"
     finally:

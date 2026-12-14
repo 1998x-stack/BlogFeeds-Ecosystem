@@ -1,4 +1,7 @@
-"""``fetch`` / ``runs`` / ``articles`` / ``stats`` / ``doctor`` / ``export`` 子命令（P1-D）。
+"""``fetch`` / ``extract`` / ``runs`` / ``articles`` / ``stats`` / ``doctor`` / ``export`` 子命令。
+
+（``fetch`` / ``runs`` / ``articles`` / ``stats`` / ``doctor`` / ``export`` 来自 P1-D；
+``extract`` 是 P2-B Task 7。）
 
 CLI 契约
 --------
@@ -19,8 +22,15 @@ from typing import Any, Dict, List, Optional, Sequence
 
 from .acquisition.service import AcquisitionPolicy
 from .application.fetch_service import IngestionRunner
+from .application.knowledge_service import (
+    ExtractionBatchReport,
+    extract_article,
+    extract_ingested,
+    extract_pending,
+)
+from .application.legacy_import import LegacyImportReport, import_legacy
 from .domain import errors
-from .domain.config import Settings
+from .domain.config import LEGACY_ROOT, Settings
 from .domain.models import FetchStatus
 from .domain.sources import FeedSource, SourceRegistry
 from .domain.url_policy import UrlPolicy
@@ -86,6 +96,30 @@ def exit_code_for_report(report: Any) -> int:
     return errors.EXIT_ALL_FAILED
 
 
+def exit_code_for_extraction(report: ExtractionBatchReport) -> int:
+    """把提取批次映射为退出码：只有"抛异常被隔离"才算进程失败。
+
+    ``status=failed``（降级到摘要）与 ``status=skipped``（无正文也无摘要）是**提取结论**，
+    不是命令失败：它们已如实写库，重跑也是同样的结果。空批次同样是成功。
+    """
+    if report.errors == 0:
+        return errors.EXIT_OK
+    return errors.EXIT_PARTIAL_FAILURE if report.processed else errors.EXIT_ALL_FAILED
+
+
+def exit_code_for_legacy_import(report: LegacyImportReport) -> int:
+    """把 legacy 导入报告映射为退出码：有未完成项就不是成功。
+
+    * ``parse_errors == 0`` 且无 pending 信源 -> 0（全部可导入的条目都已入库）；
+    * 否则 4：有文件/条目因结构不可解析或来源未注册而没进库，且已如实记录。
+      ``missing_source`` 不是“数据丢了”——重跑一次就会导入（pending 的意义），
+      但让它静默返回 0 会让“还有 5 个信源没导”永远没人看见。
+    """
+    if report.parse_errors == 0 and not report.pending_sources:
+        return errors.EXIT_OK
+    return errors.EXIT_PARTIAL_FAILURE
+
+
 # ───────────────────────── fetch ─────────────────────────
 
 
@@ -149,13 +183,32 @@ def cmd_fetch(settings: Settings, ns: argparse.Namespace) -> int:
     )
     try:
         result = asyncio.run(runner.run(sources=selected))
+        extraction: Optional[ExtractionBatchReport] = None
+        if getattr(ns, "extract", False):
+            # 中文注释：只提**本轮刚入库**的版本；历史积压是 `extract --pending` 的职责。
+            # 第二个事件循环是刻意的：run() 已经收尾（run 行写完），两段工作不共享 session。
+            extraction = asyncio.run(
+                extract_ingested(
+                    Repository(db),
+                    settings,
+                    result.report.run_id,
+                    policy=UrlPolicy(
+                        allow_private_networks=bool(getattr(ns, "allow_private_networks", False))
+                    ),
+                )
+            )
         payload = result.report.as_dict()
         payload["ingest"] = {
             "new_articles": result.ingest.new_articles,
             "updated_articles": result.ingest.updated_articles,
             "unchanged_articles": result.ingest.unchanged_articles,
             "new_observations": result.ingest.new_observations,
+            "skipped_no_identity": result.ingest.skipped_no_identity,
         }
+        if extraction is not None:
+            # 中文注释：提取不改变 fetch 的退出码——那个码描述的是采集（契约已锁定）；
+            # 提取的异常在 payload["extraction"]["errors"] 里可见。
+            payload["extraction"] = extraction.as_dict()
         payload["database"] = {"integrity": db.integrity_check(), "counts": db.table_counts()}
         lines = [
             "run_id: %s" % result.report.run_id,
@@ -182,10 +235,132 @@ def cmd_fetch(settings: Settings, ns: argparse.Namespace) -> int:
                 "failure_categories: %s"
                 % json.dumps(result.report.failure_categories, ensure_ascii=False)
             )
+        if extraction is not None:
+            lines.append(
+                "extraction: processed=%d kept=%d errors=%d by_status=%s"
+                % (
+                    extraction.processed,
+                    extraction.kept,
+                    extraction.errors,
+                    json.dumps(extraction.as_dict()["by_status"], ensure_ascii=False),
+                )
+            )
         _emit(payload, bool(ns.json), lines)
         if not ns.json:
             print("\n退出码将由失败统计决定。", file=sys.stderr)
         return exit_code_for_report(result.report)
+    finally:
+        db.close()
+
+
+# ───────────────────────── extract（P2-B Task 7）─────────────────────────
+
+
+def cmd_extract(settings: Settings, ns: argparse.Namespace) -> int:
+    """``extract --pending`` / ``extract --article ID``：正文提取（唯一入口是应用层）。
+
+    契约：
+
+    * ``--json`` 时 stdout 只有一份 JSON（``processed`` / ``by_status`` / ``by_quality`` /
+      ``kept`` / ``errors``），进度日志走 stderr；
+    * **空批次是成功**（退出码 0）——"没有待提取的版本"不是错误；
+    * ``status=failed`` / ``skipped`` 是提取**结论**（降级到摘要 / 无正文可提），不是进程失败；
+      只有抛异常被隔离掉的条数（``errors``）会映成退出码 4 / 5（见 ``exit_code_for_extraction``）；
+    * ``--article`` 指向不存在的文章是用法错误（退出码 2），与 ``runs show`` 的口径一致。
+
+    ``--pending`` 可续跑：处理过的版本会写终态，下一次同样的 ``--limit`` 拿到的是下一批。
+    """
+    db = open_database(settings)
+    try:
+        repository = Repository(db)
+        policy = UrlPolicy(
+            allow_private_networks=bool(getattr(ns, "allow_private_networks", False))
+        )
+        article_id = getattr(ns, "article", None)
+        if article_id is not None:
+            report = asyncio.run(
+                extract_article(repository, settings, int(article_id), policy=policy)
+            )
+            if report is None:
+                _emit(
+                    {"ok": False, "error": "article_not_found", "article_id": int(article_id)},
+                    bool(ns.json),
+                    ["未找到文章: %s" % article_id],
+                )
+                return errors.EXIT_USAGE
+        else:
+            report = asyncio.run(
+                extract_pending(
+                    repository,
+                    settings,
+                    policy=policy,
+                    limit=getattr(ns, "limit", None),
+                )
+            )
+        payload: Dict[str, Any] = {"ok": True, **report.as_dict()}
+        lines = [
+            "processed=%d kept=%d errors=%d" % (report.processed, report.kept, report.errors),
+            "by_status: %s" % json.dumps(payload["by_status"], ensure_ascii=False),
+            "by_quality: %s" % json.dumps(payload["by_quality"], ensure_ascii=False),
+        ]
+        _emit(payload, bool(ns.json), lines)
+        return exit_code_for_extraction(report)
+    finally:
+        db.close()
+
+
+# ───────────────────── migrate legacy（P2-B Task 6）────────────────────────
+
+
+def cmd_migrate_legacy(settings: Settings, ns: argparse.Namespace) -> int:
+    """``migrate legacy [--dry-run]``：把 ``legacy/`` 的 Markdown 快照导入同一套实体。
+
+    契约：
+
+    * ``--json`` 时 stdout 只有一份 JSON（:meth:`LegacyImportReport.as_dict`），日志走 stderr；
+    * ``--dry-run`` **不写任何导入数据**（文章/版本/观察/账本）、``legacy/`` 只读：它在真库的
+      ``VACUUM INTO`` 影子副本上跑同一套导入代码，所以报告数字与真跑逐字段一致（不是估算）；
+    * 两种模式都先把注册表快照写进 ``sources``（与 ``fetch`` 同一入口）：导入的身份作用域、
+      ``missing_source`` 判定与 ``articles.source_id`` 外键都以它为准。这份快照是**配置镜像**，
+      不是导入数据；--dry-run 也做，否则它只能把信源全报成未注册，报告就失去意义（子命令本来就
+      会创建/迁移数据库文件）；
+    * 幂等：第二次运行 ``records_imported`` / ``versions_inserted`` 都是 0。
+    """
+    dry_run = bool(getattr(ns, "dry_run", False))
+    db = open_database(settings)
+    try:
+        repository = Repository(db)
+        repository.sync_sources(load_registry(settings).all())
+        report = import_legacy(settings.base_dir / LEGACY_ROOT, repository, dry_run=dry_run)
+        payload: Dict[str, Any] = {"ok": True, **report.as_dict()}
+        lines = [
+            "run_id: %s%s" % (report.run_id, "  (dry-run)" if report.dry_run else ""),
+            "files=%d parsed=%d records=%d accepted=%d imported=%d versions=%d"
+            % (
+                report.files_discovered,
+                report.files_parsed,
+                report.records_discovered,
+                report.records_accepted,
+                report.records_imported,
+                report.versions_inserted,
+            ),
+            "deduplicated=%d skipped=%d %s"
+            % (
+                report.records_deduplicated,
+                report.records_skipped,
+                json.dumps(report.as_dict()["skipped_by_reason"], ensure_ascii=False),
+            ),
+            "missing_timestamps=%d/%d（Markdown 里没有发布时间，published_at 一律 NULL）"
+            % (report.missing_timestamps, report.records_accepted),
+            "parse_errors=%d identity_conflicts=%d pending_sources=%s"
+            % (
+                report.parse_errors,
+                report.identity_conflicts,
+                json.dumps(report.as_dict()["pending_sources"], ensure_ascii=False),
+            ),
+        ]
+        _emit(payload, bool(ns.json), lines)
+        return exit_code_for_legacy_import(report)
     finally:
         db.close()
 
@@ -269,6 +444,34 @@ def cmd_articles_list(settings: Settings, ns: argparse.Namespace) -> int:
             ["%s  %s  %s" % (r["first_seen_at"], r["source_id"], r["title"]) for r in rows]
             or ["(no articles yet)"],
         )
+        return errors.EXIT_OK
+    finally:
+        db.close()
+
+
+def cmd_articles_audit_identity(settings: Settings, ns: argparse.Namespace) -> int:
+    """只读审计：列出身份不稳定的存量文章（gotchas G35）。
+
+    **不改动任何行**：存量里的重复文章怎么处置（人工合并/删除/保留）是人的决定，
+    这里只把计数、按信源分布与样本摆出来，并明确宣告 ``read_only=True``。
+    """
+    db = open_database(settings)
+    try:
+        audit = Repository(db).audit_identity(limit=int(getattr(ns, "limit", 20) or 20))
+        payload: Dict[str, Any] = {"ok": True, **audit}
+        lines = [
+            "total_articles=%d unstable_articles=%d（只读审计，未改动任何行）"
+            % (audit["total_articles"], audit["unstable_articles"]),
+        ]
+        lines += [
+            "  %-40s %d" % (row["source_id"], row["unstable_articles"])
+            for row in audit["by_source"]
+        ]
+        lines += [
+            "  article %s  %s  %s" % (row["article_id"], row["source_id"], row["title"])
+            for row in audit["samples"]
+        ]
+        _emit(payload, bool(ns.json), lines)
         return errors.EXIT_OK
     finally:
         db.close()
@@ -460,9 +663,12 @@ def cmd_sources_health(settings: Settings, ns: argparse.Namespace) -> int:
 
 DISPATCH = {
     ("fetch", None): cmd_fetch,
+    ("extract", None): cmd_extract,
+    ("migrate", "legacy"): cmd_migrate_legacy,
     ("runs", "list"): cmd_runs_list,
     ("runs", "show"): cmd_runs_show,
     ("articles", "list"): cmd_articles_list,
+    ("articles", "audit-identity"): cmd_articles_audit_identity,
     ("stats", None): cmd_stats,
     ("doctor", None): cmd_doctor,
     ("export", None): cmd_export,

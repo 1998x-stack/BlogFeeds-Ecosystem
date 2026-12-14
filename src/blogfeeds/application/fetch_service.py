@@ -44,6 +44,7 @@ from ..acquisition.service import (
 from ..acquisition.state import utcnow
 from ..domain.config import Settings
 from ..domain.errors import StorageError
+from ..domain.identity import SKIPPED_NO_IDENTITY
 from ..domain.models import FetchResult, FetchStatus
 from ..domain.sources import FeedSource, SourceRegistry
 from ..domain.url_policy import UrlPolicy
@@ -175,7 +176,8 @@ class IngestionRunner:
            收尾时刷新 ``crawl_runs`` 进度；
         4. 入库：逐源 ``ingest_source()``（一源一事务），**成功才**提交 ETag；某个源抛异常
            只影响它自己（记 ``ingest_failed`` 尝试行 + ``failure_categories`` 计数，不推进
-           ETag，继续下一个源）；
+           ETag，继续下一个源）；既无 ``external_id`` 也无可用 URL 的条目逐条跳过并计入
+           ``skipped_no_identity``（不建文章、不用标题判重，同源其余条目照常入库）；
         5. 收尾：``finish_run()``，状态映射 = 有取消 -> ``cancelled``；抓取到的源全部失败
            -> ``failed``；否则 ``completed``。``asyncio.CancelledError`` 也先写 ``cancelled``
            再向上抛（取消不是失败）。
@@ -232,10 +234,14 @@ class IngestionRunner:
 
         report.new_articles = total.new_articles
         report.updated_articles = total.updated_articles
-        # 身份冲突计数在这里并入 report —— **不要**把这段挪进 finish_run()：finish_run 只负责
-        # 把现有字典写出去（BF-ID-001 的合并刻意留在这个位置）。
+        # 身份冲突与"无身份跳过"的计数在这里并入 report —— **不要**把这段挪进 finish_run()：
+        # finish_run 只负责把现有字典写出去（BF-ID-001 的合并刻意留在这个位置）。
         for kind, count in total.identity_conflicts.items():
             _bump_category(report.failure_categories, "identity_conflict_%s" % kind, count)
+        if total.skipped_no_identity:
+            _bump_category(
+                report.failure_categories, SKIPPED_NO_IDENTITY, total.skipped_no_identity
+            )
         status = _run_status(report)
         self.repository.finish_run(report, status=status)
         logger.info(
@@ -247,6 +253,7 @@ class IngestionRunner:
                 "updated": total.updated_articles,
                 "unchanged": total.unchanged_articles,
                 "identity_conflicts": dict(sorted(total.identity_conflicts.items())),
+                "skipped_no_identity": total.skipped_no_identity,
             },
         )
         return IngestionResult(report=report, ingest=total)

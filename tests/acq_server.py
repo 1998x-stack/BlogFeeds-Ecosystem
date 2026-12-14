@@ -8,6 +8,7 @@
 | 路径 | 行为 |
 |------|------|
 | ``/ok.xml`` | 200，2 条 RSS 条目 |
+| ``/title-only.xml`` | 200，3 条 RSS 条目：2 条只有标题（无 link/guid，gotchas G35）+ 1 条正常 |
 | ``/many.xml`` | 200，25 条 RSS 条目（验证入库不被展示上限截断） |
 | ``/atom.xml`` | 200，1 条 Atom 条目 |
 | ``/empty.xml`` | 200，语法合法但零条目 |
@@ -28,6 +29,11 @@
 | ``/big`` | 2 MB 正文（验证大小上限） |
 | ``/big-gzip`` | gzip 压缩后很小、解压后 2 MB（验证解压后上限） |
 | ``/interrupt`` | 声明更大 Content-Length 后提前断开（验证连接中断） |
+| ``/post/full`` | 200 完整文章页（正文字数足够被判成全文） |
+| ``/post/rich`` | 200 完整文章页，含代码块 + 表格 + LaTeX |
+| ``/post/short`` | 200 摘要页（正文远不足 400 字） |
+| ``/post/403`` | 403（付费墙/反爬的常见形态） |
+| ``/post/zh`` | 200 中文文章页（验证提取后不乱码） |
 """
 
 from __future__ import annotations
@@ -52,6 +58,18 @@ RSS_OK = (
     "<pubDate>Thu, 19 Jun 2026 02:00:00 GMT</pubDate></item>\n"
     "<item><title>Entry Two</title><link>{base}/two</link>"
     '<guid isPermaLink="false">guid-2</guid></item>\n'
+    "</channel></rss>\n"
+)
+
+#: 只有标题的条目（无 ``<link>``、无 ``<guid>``）：RSS 允许，但没有任何可用身份键。
+#: 第三项带正常链接，用来证明“同一批里的其余条目不受影响”。
+RSS_TITLE_ONLY = (
+    '<?xml version="1.0" encoding="UTF-8"?>\n'
+    '<rss version="2.0"><channel>\n'
+    "<title>Fixture Title Only</title><link>{base}/</link><description>title only</description>\n"
+    "<item><title>Only Title A</title></item>\n"
+    "<item><title>Only Title B</title></item>\n"
+    "<item><title>Has Link</title><link>{base}/has-link</link></item>\n"
     "</channel></rss>\n"
 )
 
@@ -97,6 +115,48 @@ HTML_PAGE = (
     + "</p></body></html>\n"
 )
 
+#: 文章页的公共外壳：``<nav>`` / ``<footer>`` 是提取器必须丢掉的样板，正文在 ``<article>`` 里
+_ARTICLE_SHELL = (
+    '<!DOCTYPE html><html><head><meta charset="utf-8"><title>{title}</title></head><body>'
+    '<nav><a href="/">home</a></nav><article>{body}</article>'
+    "<footer>copyright fixture</footer></body></html>\n"
+)
+
+#: 完整文章页（正文 480 字 > 400 字阈值）
+POST_FULL = _ARTICLE_SHELL.format(
+    title="Fixture Post",
+    body=(
+        "<h1>Fixture Post</h1><p>"
+        + ("这是一段完整的正文，用来验证提取器能拿到全文。" * 20)
+        + "</p>"
+    ),
+)
+
+#: 含技术结构的完整文章页：代码块、表格、行内公式
+POST_RICH = _ARTICLE_SHELL.format(
+    title="Fixture Rich",
+    body=(
+        "<h2>Rich Post</h2><p>"
+        + ("结构化正文段落，确保提取器不会把技术结构当噪声删掉。" * 12)
+        + '</p><pre><code class="language-python">def add(a, b):\n    return a + b</code></pre>'
+        "<table><tr><th>key</th><th>value</th></tr>"
+        "<tr><td>alpha</td><td>1</td></tr></table>"
+        '<p>公式 <span class="math">\\frac{a}{b}</span> 保留。</p>'
+    ),
+)
+
+#: 摘要页：正文远不足 400 字（付费墙/跳转页的典型长度）
+POST_SHORT = _ARTICLE_SHELL.format(
+    title="Fixture Teaser",
+    body="<h1>Teaser</h1><p>只订阅到一段很短的摘要，正文需要付费。</p>",
+)
+
+#: 中文文章页：正文 425 字（> 400），用于证明提取后没有乱码
+POST_ZH = _ARTICLE_SHELL.format(
+    title="Fixture 中文",
+    body="<h1>中文正文</h1><p>" + ("中文内容必须原样保留，不能变成乱码。" * 25) + "</p>",
+)
+
 
 class _Handler(http.server.BaseHTTPRequestHandler):
     """fixture 路由表：刻意平铺成一条 if/elif，便于一眼对照端点文档。"""
@@ -138,6 +198,8 @@ class _Handler(http.server.BaseHTTPRequestHandler):
 
         if path == "/ok.xml":
             self._text(200, RSS_OK.format(base=base))
+        elif path == "/title-only.xml":
+            self._text(200, RSS_TITLE_ONLY.format(base=base))
         elif path == "/many.xml":
             self._text(200, RSS_MANY.format(base=base))
         elif path == "/atom.xml":
@@ -216,6 +278,17 @@ class _Handler(http.server.BaseHTTPRequestHandler):
                 packed,
                 extra={"Content-Encoding": "gzip"},
             )
+        elif path == "/post/full":
+            self._text(200, POST_FULL, content_type="text/html; charset=utf-8")
+        elif path == "/post/rich":
+            self._text(200, POST_RICH, content_type="text/html; charset=utf-8")
+        elif path == "/post/short":
+            self._text(200, POST_SHORT, content_type="text/html; charset=utf-8")
+        elif path == "/post/403":
+            # 中文注释：403 必须能和 200+空正文区分开（error_reason=http_403）
+            self._text(403, "<html><body>forbidden</body></html>", content_type="text/html")
+        elif path == "/post/zh":
+            self._text(200, POST_ZH, content_type="text/html; charset=utf-8")
         elif path == "/interrupt":
             self.send_response(200)
             self.send_header("Content-Type", "application/rss+xml")
@@ -342,3 +415,8 @@ def iter_endpoints() -> Iterator[Tuple[str, str]]:
     yield "/big", "2 MB 正文"
     yield "/big-gzip", "gzip 2 MB 正文"
     yield "/interrupt", "连接中断"
+    yield "/post/full", "200 完整文章页"
+    yield "/post/rich", "200 完整文章页（代码/表格/LaTeX）"
+    yield "/post/short", "200 摘要页（正文过短）"
+    yield "/post/403", "403"
+    yield "/post/zh", "200 中文文章页"

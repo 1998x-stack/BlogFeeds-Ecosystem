@@ -11,7 +11,8 @@
 生成每源摘要与每日合并产物，并把文章**增量**写入 SQLite。
 
 当前状态：**P0（工程基线）、P0.5（移除 ClashX）、P1（可靠采集引擎）、P2-A（仓库治理）、
-P2-B.0（关键加固，Gate **G2-B0 PASS**）均已完成**；下一步是 P2-B（提取 Task 4/5/7 的前置门已通过）。
+P2-B.0（关键加固，Gate **G2-B0 PASS**）、P2-B Task 1–7（身份/版本/正文提取/legacy 导入）均已完成**；
+P2-B 的 **Task 8（冻结评测集）刻意延后**到 P2-C 真实源审计之后（原因见 §7b）；下一步是 P2-C。
 
 ---
 
@@ -21,7 +22,7 @@ P2-B.0（关键加固，Gate **G2-B0 PASS**）均已完成**；下一步是 P2-B
 cd BlogFeeds-Ecosystem
 uv sync --locked --extra dev        # 锁定依赖，含开发工具
 .venv/bin/python feed.py doctor --json     # 自检（配置/DB/可写性）
-.venv/bin/python -m pytest -q              # 全量 pytest（当前 431 passed，取自 docs/evidence/P2/critical-hardening-gate.md），全离线
+.venv/bin/python -m pytest -q              # 全量 pytest（当前 530 passed，取自 docs/evidence/P2/knowledge-evaluation.md §「P2-B 验收」），全离线
 .venv/bin/python feed.py sources validate --json   # 92 源，ok
 .venv/bin/python feed.py fetch --limit 3           # 真实抓 3 个源（需要网络）
 .venv/bin/python feed.py stats --json              # 数据库统计
@@ -46,6 +47,14 @@ uv sync --locked --extra dev        # 锁定依赖，含开发工具
 .venv/bin/python feed.py sources health --json       # 每源状态/连续失败
 .venv/bin/python feed.py export --format markdown
 
+# 正文提取与历史导入（P2-B）
+.venv/bin/python feed.py extract --pending --limit 20 --json   # 按队列提正文（需公网）
+.venv/bin/python feed.py extract --article <ARTICLE_ID> --json  # 只重提这一篇的当前版本
+.venv/bin/python feed.py fetch --extract                        # 只提本轮入库的版本
+.venv/bin/python feed.py migrate legacy --dry-run --json        # 历史 Markdown 导入（幂等，先看报告）
+.venv/bin/python feed.py migrate legacy                         # 真跑（不伪造发布时间）
+.venv/bin/python feed.py articles audit-identity --json         # 只读审计身份不稳定的存量行
+
 # 验收与证据
 bash scripts/verify_p1.sh                 # 生成 docs/evidence/regression-results.md
 .venv/bin/python scripts/reproduce_p0.py  # P0 缺陷探针，期望 10/10 ABSENT
@@ -67,8 +76,12 @@ bash scripts/verify_p1.sh                 # 生成 docs/evidence/regression-resu
 | 改退避策略 | `src/blogfeeds/acquisition/retry.py` |
 | 改文章规范化（URL/时间） | `src/blogfeeds/acquisition/normalize.py` |
 | 改"采集 + 入库"的编排 | `src/blogfeeds/application/fetch_service.py` |
-| 改数据库结构 | `src/blogfeeds/storage/migrations/0001_*.sql`（**新增文件**，不要改已应用的） + `docs/DATA_MODEL.md` |
-| 改文章身份/版本规则 | `src/blogfeeds/storage/repository.py` + ADR-003 |
+| 改数据库结构 | `src/blogfeeds/storage/migrations/`（新增 `NNNN_*.sql` + 同名 `down/NNNN_*.down.sql`，**不要改已应用的**；当前最新是 `0002_article_content.sql`） + `docs/DATA_MODEL.md` |
+| 改文章身份/版本规则 | `src/blogfeeds/storage/repository.py` + `src/blogfeeds/domain/identity.py` + ADR-003 |
+| 改内容等级判定 | `src/blogfeeds/domain/quality.py`（L0–L3 唯一口径，见 §7b） |
+| 改正文提取（HTML→块 / 降级链） | `src/blogfeeds/processing/html.py`、`src/blogfeeds/processing/extract.py` |
+| 改提取流水线（回填/不降级/续跑） | `src/blogfeeds/application/knowledge_service.py` + `src/blogfeeds/cli.py`（`extract`） |
+| 改 legacy Markdown 导入 | `src/blogfeeds/application/legacy_import.py` + `src/blogfeeds/cli.py`（`migrate legacy`） |
 | 改旧 Markdown 产物（combined/index） | `src/blogfeeds/legacy_pipeline/{combined,index}.py` |
 | 加/改信源 | `config/sources.yaml`（唯一权威；用迁移脚本生成，见 §5） |
 | 加配置项 | `src/blogfeeds/domain/config.py` + `.env.example`；采集参数改 `config/acquisition.yaml` |
@@ -153,10 +166,10 @@ gitleaks dir . --config .gitleaks.toml --redact --exit-code 1   # 期望 exit 0
 | 真实覆盖率 76/92（DIRECT） | 16 个源不可达：6 timeout / 4 连接错误 / 3 DNS / 2 404 / 1 malformed | `2026-12-11-p2c-retrieval-reliability.md` **Task 9 Step 5**（`scripts/live_audit.py` 复测，只承诺如实记录，不承诺一定提高） |
 | 无熔断 | 连续失败源每轮仍会尝试（可用 `--retry-failed` 聚焦） | `2026-12-11-p2c-retrieval-reliability.md` **Task 9** |
 | raw 目录无保留策略 | 持续增长 | `2026-12-11-p2c-retrieval-reliability.md` **Task 9**（`feed.py raw gc`，默认 dry-run） |
-| 只存 Feed 摘要，不抓正文 | 无法做全文检索 | `2026-12-11-p2b-knowledge-foundation.md` **Task 5 / Task 7** |
+| 只存 Feed 摘要，不抓正文 | 无法做全文检索（正文已能提，见 §7b；但**真实网页**上的抽取质量仍未测量） | `2026-12-11-p2c-retrieval-reliability.md` **Task 4**（FTS5，前置是 P2-B 已交付的正文列）；质量测量归 **P2-C Task 9 Step 6/6b** |
 | `connect_timeout_seconds` 未单独生效 | 由总超时覆盖 | `2026-12-11-p2c-retrieval-reliability.md` **Task 9** |
 | Retry-After 的 HTTP-date 形式未解析 | 按退避处理 | `2026-12-11-p2c-retrieval-reliability.md` **Task 9** |
-| 只有标题、既无 GUID 也无链接的条目每轮重复入库（见 gotchas [G35](gotchas.md)） | 这些源的 `articles` 计数只增不减，去重率/新增数不可信 | `2026-12-11-p2b-knowledge-foundation.md` **Task 2**（`IncompleteIdentityError` 跳过并计数） |
+| ~~只有标题、既无 GUID 也无链接的条目每轮重复入库~~（见 gotchas [G35](gotchas.md)） | **FIXED_VERIFIED**（P2-B Task 2，commit `bc52106`）：`IncompleteIdentityError` → 跳过并计 `skipped_no_identity`，`articles` 不再增长；遗留是“跳过的条目会永远跳过”与“旧存量不自动清理”（均为人的决定） | `2026-12-11-p2b-knowledge-foundation.md` **Task 2**（已落地，`tests/test_missing_identity.py`） |
 | ~~DNS 校验与实际连接之间的 TOCTOU~~（见 gotchas [G36](gotchas.md)） | **FIXED_VERIFIED**（Gate G2-B0）：解析结果钉进 session 级 `PinnedResolver`，每跳重解析；残余风险只有“注入的外部 session 若 connector 不同源”与“代理侧解析” | `2026-12-11-p2b0-critical-hardening.md` **Task 2**（已落地，`tests/test_dns_binding.py`） |
 | ~~`Settings.http_proxy` 对入库路径完全无效~~（见 gotchas [G38](gotchas.md)） | **FIXED_VERIFIED**（Gate G2-B0）：入库路径 DIRECT only，`http_proxy` 非空即退出码 3 显式报错；**没有**“代理也能用”的实现 | `2026-12-11-p2b0-critical-hardening.md` **Task 2**（已落地，`tests/test_dns_binding.py::test_http_proxy_on_ingest_path_is_an_explicit_error`） |
 | `per_host_concurrency` 只认配置里的主机（见 gotchas [G37](gotchas.md)） | 跳过 CDN 后该主机并发峰值可超配 | **尚无任务承接**：`2026-12-11-p2c-retrieval-reliability.md` Task 1–9 都不含它，要开工必须先修订该计划 |
@@ -171,6 +184,50 @@ HEAD `dda104f`，10/10 job `success`）——逐 job 结论、可复验命令与
 见 [`evidence/ci-run.md`](evidence/ci-run.md)。
 
 完整清单见 `docs/gotchas.md`（条目以文件内 G 编号为准）与 `docs/phases/P1.md` §7。
+
+---
+
+## 7b. P2-B 知识基础：交付了什么、还差什么
+
+计划：[`2026-12-11-p2b-knowledge-foundation.md`](superpowers/plans/2026-12-11-p2b-knowledge-foundation.md)。
+验收实跑记录（逐项命令 + 真实输出）：
+[`evidence/P2/knowledge-evaluation.md`](evidence/P2/knowledge-evaluation.md) §「P2-B 验收」；
+迁移侧口径：[`evidence/P2/migration-report.md`](evidence/P2/migration-report.md)。
+
+**已完成（Task 1–7，全量 `pytest -q` = 530 passed）**
+
+| 任务 | 交付 | 关键不变量 |
+|---|---|---|
+| Task 1 | `domain/quality.py`：`ContentQuality` L0–L3 + `classify_quality` | 等级表达**覆盖度**，不表达真实性；`truncated=True` 一律压到 `L2`；只有摘要永远是 `L1` |
+| Task 2 | `domain/identity.py` + `IncompleteIdentityError`；G35 修复；`articles audit-identity` | 标题**从不**参与身份判定；身份不完整→跳过并计数，不建行 |
+| Task 3 | 迁移 **`0002_article_content.sql`**（`applied_versions() == [1, 2]`）+ 回滚脚本 + checksum | 一个迁移不能给自己写 checksum；`0001` 字节未改；升级不丢 `article_id`/`version_id` |
+| Task 4 | `processing/html.py`：安全 HTML → 结构化块 | 丢脚本/事件属性；保留 code（缩进逐字）/table/LaTeX/中文；`max_chars` 是硬预算 |
+| Task 5 | `processing/extract.py`：`feed_inline` > `trafilatura` > 降级链 | **从不自己发 HTTP**：一律经 `AsyncHttpClient`（受 `UrlPolicy` + G36 钉住约束）；被拦截→`skipped` 且**零请求** |
+| Task 6 | `application/legacy_import.py` + `migrate legacy` | 幂等（真库复跑新增 0）；`combined` 重复条只计数不插入；**不伪造发布时间**；`legacy/` 字节不变 |
+| Task 7 | `extract_pending` / `extract_article` / `extract_ingested` + `extract --pending/--article`、`fetch --extract` | 就地回填七列，**不产生新版本**；不降级（旧等级更高则保留）；取消即天然可续跑 |
+
+**内容质量规则（唯一口径，别再引入第二套）**：
+
+| 条件（按顺序命中） | `content_quality` |
+|---|---|
+| 正文空白 + 有非空摘要 | `L1_FEED_SUMMARY` |
+| 正文空白 + 无摘要 | `L0_TITLE_ONLY` |
+| 正文非空 + `truncated=True` | `L2_PARTIAL_CONTENT` |
+| 正文非空 + `extractor ∈ {None, feed_inline}` | `L3_FULL_CONTENT` |
+| 其余提取器 + `len(content_text) >= 400` | `L3_FULL_CONTENT` |
+| 其余提取器 + 长度 < 400 | `L2_PARTIAL_CONTENT` |
+
+`extraction_status` 由等级派生（`succeeded`/`partial`/`failed`/`skipped`/`not_attempted`），两者永远一致；
+“长”不等于“完整”，`L3` 必须有真实理由。详细判据与反例见证据文件 §「P2-B Task 1-2」§2。
+
+**还差什么（不要当成已完成）**
+
+| 项 | 现状 | 归属 |
+|---|---|---|
+| **Task 8 冻结评测集**（20–50 篇真实文章，P3 复用） | **未完成，刻意延后**：库里 207 篇文章全部来自 legacy Markdown 导入（无正文/无结构块/无语言标注），而 Task 8 要求真实数据，不允许造 | `2026-12-11-p2c-retrieval-reliability.md` **Task 9 Step 6b**（92 源审计 + `extract --pending` 产出真实正文后选样标注）。本轮**没有**创建 `evaluation/extraction_set.jsonl` |
+| 真实网页上的抽取质量 | **未测量（NOT RUN）**：现有数字全部来自进程内 fixture server | 同上（Step 6/6b） |
+| `--pending` 无内置上限 | 不给 `--limit` 就是全量重抓；legacy 导入后可能有上万条积压 | P2-C 的调度把分批变成默认行为 |
+| 同一等级内不择优 | 同为 `L3` 时新结果覆盖旧结果（不比长度/质量） | P2-C 的策略决定，P2-B 不猜 |
 
 ---
 
@@ -212,11 +269,13 @@ HEAD `dda104f`，10/10 job `success`）——逐 job 结论、可复验命令与
 | `docs/superpowers/plans/README.md` | 8 份实施计划索引 + 强制顺序 |
 | `docs/superpowers/plans/2026-12-11-p2a-*.md` | 仓库治理与 legacy 安全迁移 |
 | `docs/superpowers/plans/2026-12-11-p2b0-*.md` | **P2-B.0 关键加固**（门控阶段，Gate **G2-B0**）：迁移原子性+checksum、DNS 钉住、身份冲突、run 恢复 |
-| `docs/superpowers/plans/2026-12-11-p2b-*.md` | 知识基础（身份/版本/正文提取/legacy 导入）——Task 4/5/7 受 G2-B0 门控 |
+| `docs/superpowers/plans/2026-12-11-p2b-*.md` | 知识基础（身份/版本/正文提取/legacy 导入）——Task 1–7 已交付，Task 8 延后到 P2-C Task 9 Step 6b |
 | `docs/rasks-p2-p3.prompt` | 需求原文（**未跟踪**，不要提交） |
 
 **顺序是硬的**：`P2-A → P2-B.0 → P2-B → P2-C → G2`。P2-B.0 是一个**有自己计划文件的门控阶段**，
 而不是“P2 里的一项工作”：G2-B0 未 PASS 前，P2-B 的 HTML 正文提取（Task 4/5/7）不开工。
+G2-B0 已 PASS，P2-B Task 1–7 也已交付；**当前入口是 P2-C**（待 P2-C Task 9 Step 6 的真实源审计
+跑完才有 Task 8 的评测集素材，见 §7b）。
 
 **开始 P2 前必读**：spec §4（决策）与 §11（待确认问题 Q1–Q5）。
 

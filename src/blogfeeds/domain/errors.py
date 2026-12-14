@@ -87,6 +87,15 @@ class StorageError(BlogFeedsError):
     exit_code = EXIT_INTERNAL
 
 
+class IncompleteIdentityError(BlogFeedsError):
+    """条目既无可信 ``external_id`` 也无可用 URL——无法建立稳定身份（gotchas G35）。
+
+    这是**入库层的控制信号**，不是给用户看的错误：:meth:`Repository.ingest_source`
+    逐条捻住它，计为 ``skipped_no_identity`` 并继续处理同源其余条目（不建文章、不用标题判重）。
+    它若真的逃到 CLI，说明调用方漏了这道拦截，按内部错误（退出码 6）处理。
+    """
+
+
 def exit_code_for(report: RunReport) -> int:
     """把一次运行的汇总结果映射为退出码。
 

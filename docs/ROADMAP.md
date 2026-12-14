@@ -36,7 +36,7 @@
 |--------|------|------|
 | P2-A | 仓库治理 + 历史资产安全迁移（`legacy/` 受版本控制、子包化、文档收敛） | **进行中** |
 | **P2-B.0** | **关键加固（Gate G2-B0）**：迁移原子性 + checksum、DNS 解析与连接绑定、文章身份冲突、入库失败恢复 | **已完成（G2-B0 PASS）** |
-| P2-B | 身份/版本完善、正文提取（Trafilatura + 降级链）、legacy Markdown 导入、冻结评测集 | 未开始 |
+| P2-B | 身份/版本完善、正文提取（Trafilatura + 降级链）、legacy Markdown 导入、冻结评测集 | **Task 1–7 已完成**（`pytest -q` 530 passed，迁移 `0002`）；**Task 8 冻结评测集延后**：库内 207 篇均为 legacy 导入（无正文/结构块/语言），Task 8 要求真实数据，不允许伪造 → 改由 P2-C Task 9 Step 6b 承接 |
 | P2-C | Job Queue、FTS5 检索、备份/恢复、基准、采集可靠性四项（熔断 / 连接超时 / `Retry-After` HTTP-date / raw 保留） | 未开始 |
 
 **P2-B.0 是一个门控阶段，有自己的计划文件**（[计划](superpowers/plans/2026-12-11-p2b0-critical-hardening.md)，5 个任务），
@@ -59,9 +59,17 @@ Exit gate **G2-B0**：四个回归套件通过 + P0 探针 10/10 ABSENT + 变异
 Exit gate **G2**（整个 Phase 2）：治理前后对照、历史数据零丢失、迁移幂等、身份/版本正确、中英文 FTS 通过、
 Job 恢复、备份恢复、完整性。证据写入 `docs/evidence/P2/`。
 
+**P2-B 现状（`p2b/knowledge-foundation`）**：Task 1–7 已完成（身份/版本/正文提取/legacy 导入，
+`pytest -q` = 530 passed，迁移目录 `0001` + `0002`）；**Task 8（冻结评测集）刻意延后**——
+本地库 207 篇文章全部来自 legacy Markdown 导入（无正文、无结构块、无语言标注），
+而 Task 8 要求真实文章与人工标注，不允许造数据。承接动作是 P2-C Task 9 Step 6b
+（详见 `docs/AGENT_HANDOFF.md` §7b 与 `docs/evidence/P2/knowledge-evaluation.md` §「P2-B 验收 4. 未完成」）。
+
 证据（P2-A 已产出部分）：`docs/evidence/P2/repository-governance.md`（治理前后对照）、
 `docs/evidence/P2/inventory-before.json`、`docs/evidence/P2/crawler-removal.json`。
 P2-B.0 的证据：`docs/evidence/P2/critical-hardening.md`（四个缺陷的 RED→GREEN + §「Gate G2-B0」）与 `docs/evidence/P2/critical-hardening-gate.md`（机器输出）。
+P2-B 的证据：`docs/evidence/P2/knowledge-evaluation.md`（Task 1–2 / 4–5 / 7 与 §「P2-B 验收」逐项实跑）、
+`docs/evidence/P2/migration-report.md`（迁移 0002 与 legacy 导入真实计数）。
 计划：`docs/superpowers/plans/`（强制顺序见其 `README.md`）。
 
 ## Phase 3 — LLM 情报流水线（未开始）
@@ -86,7 +94,7 @@ Exit gate **G3**：真实 iagent/standard 调用、证据可追溯、中文 Brie
 | Web UI | 不存在（无 `web/` 目录） | P3-D |
 | 全文检索（FTS5） | 不存在（只有 SQLite 结构化查询） | P2-C |
 | Job Queue / 后台 worker | 不存在（`fetch` 是前台一次性进程） | P2-C |
-| 正文提取（Trafilatura） | 不存在（只存 Feed 摘要） | P2-B（前置 G2-B0 **已 PASS**，可以开工） |
+| 正文提取（Trafilatura） | 已可运行（`feed.py extract --pending/--article`、`fetch --extract`），按等级 L0–L3 分级；**真实网页上的抽取质量未测量**（NOT RUN） | 能力归 P2-B（已完成）；真实度量与冻结评测集归 P2-C Task 9 Step 6/6b |
 | `rsshub` fetcher | 占位实现：`is_available()` 返回 `False`，链路里被跳过 | **无计划归属**（只保留占位，不承诺实现） |
 | `html_parse` fetcher | 占位实现：同上 | **无计划归属**（只保留占位，不承诺实现） |
 | 多用户 / 鉴权 / 移动端 | 明确不做 | — |
