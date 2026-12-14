@@ -8,7 +8,8 @@
 | 采集时间（UTC） | 2026-12-14T04:32Z |
 | 分支 | `p2a/repository-governance` |
 | Before 基线 | 提交 `b8988dd`（= `9928198~1`，迁移前最后一次提交）；`inventory-before.json` 由它的工作树产出 |
-| After 采集 | 提交 `e95b770`（本文件的父提交） |
+| After 采集 | 提交 `e95b770`（inventory-after 由它的工作树产出） |
+| 最后一次测量 | 提交 `a79fa74`（终审修复波）：§2 的 `Tests passed` 与 §6 的 `pytest -q` 块取自这里 |
 | 工具 | `scripts/audit_repository.py`（只读；退出码 1 = 存在 `UNKNOWN`） |
 | 证据文件 | `docs/evidence/P2/{inventory-before,inventory-after}.{json,csv}`、`docs/evidence/P2/crawler-removal.json`、`legacy/MANIFEST.json` |
 
@@ -20,7 +21,8 @@
 - 仓库根目录从 **117** 个条目降到 **14** 个（干净检出）；92 个信源目录与 4 个运行期产物全部移出。
 - 重复 `crawler.py` **92 → 0**；`src/blogfeeds` 顶层从 **25 个扁平模块 + 2 个子包** 收敛为
   **5 个模块 + 6 个子包**。
-- 测试 **301 → 322**（不减），9 道门禁全绿（见 §6）。
+- 测试 **301 → 332**（不减），9 道门禁全绿（见 §6）。口径见 §2.1：本行的 After 值取自
+  修复提交 `a79fa74`（最后一次测量），不是更早的 322/323。
 - `UNKNOWN` **21 → 25**，**不为 0 是设计选择**，不是遗漏（见 §5）：审计脚本禁止自动判定/删除。
   因此 `audit_repository.py` 的退出码 1 **不**进门禁 —— 它是证据采集器，不是 pass/fail 门（见 §6 末）。
 
@@ -167,7 +169,7 @@ EOF
 | 10 | Tracked runtime artifacts | **4** | **0** | §1.4 | `by_category.RUNTIME`：`index.json`、`index.json.bak-2026-06-19`、`combined_raw_2026-06-19.md`、`feeds.opml`（现位于 `legacy/`，判为 `LEGACY_DATA`） |
 | 11 | Broken markdown internal links | **0**（无守卫） | **0**（有守卫） | `.venv/bin/python -m pytest -q -k test_no_broken_internal_markdown_links` | 由 `tests/test_docs_governance.py::test_no_broken_internal_markdown_links` 强制；Before 值是用同一段检查逻辑对 `b8988dd` 干净检出实测（12 篇现行文档、0 死链），当时**没有**任何测试守着它 |
 | 12 | Unused dependencies | **未测量** | **0** | 见 §2.2 | 无 JSON 键，逐条 `grep` |
-| 13 | Tests passed | **301** | **322** | 见 §2.1 | `pytest -q` 末行 |
+| 13 | Tests passed | **301** | **332** | 见 §2.1 | `pytest -q` 末行（在 `a79fa74` 上实测） |
 | 14 | Modules at `src/blogfeeds` top level | **27 个条目**（25 个 `.py` + 子包 `db/`、`fetchers/`） | **11 个条目**（5 个 `.py` + 6 个子包） | `git ls-tree --name-only b8988dd:src/blogfeeds \| wc -l` / `ls src/blogfeeds`（去掉本机的 `__pycache__`） | After 的 5 个模块：`__init__.py`、`__main__.py`、`cli.py`、`cli_fetch.py`、`cli_sources.py`；6 个子包：`domain/ acquisition/ storage/ runtime/ application/ legacy_pipeline/` |
 
 ### 2.1 `Tests passed` 的 Before 是怎么来的
@@ -182,8 +184,18 @@ cd /tmp/p2a-before-clean && PYTHONPATH=$PWD/src <repo>/.venv/bin/python -m pytes
 ```
 
 一句限制：这个 301 只含 `b8988dd` **提交内**的测试；Task 1 新增的 5 个审计测试当时尚未提交
-（§1.2 第 1 条），若把它们算进去 Before 应为 **306**。无论 301 还是 306，After 的 322 都满足
+（§1.2 第 1 条），若把它们算进去 Before 应为 **306**。无论 301 还是 306，After 的 332 都满足
 "测试数不减"。
+
+After 侧的计数**变过两次**，这里统一成一个数（332）并说明来历，避免同一分支出现三个"当前值"：
+
+| After 值 | 出处提交 | 变化原因 |
+|---|---|---|
+| 322 | `e95b770` | 本文件正文与 §6 最初采集时的值 |
+| 323 | `c81eab9` / `6c310f5`（`docs/evidence/regression-results.md` 刷新时） | 终审加了一步 CI e2e 校验，随之新增 1 个测试 |
+| **332** | **`a79fa74`**（本文件现值） | 终审修复波新增 9 个守卫测试：`--build-raw` 干净检出回退 3 个、路径级旧模块守卫 2 个、默认基准目录哨兵 3 个、`legacy/` 清单差异 1 个（另把 1 个同义反复的旧测试改为数文件系统，不计数） |
+
+测得命令与输出见 §6 的 `pytest -q` 块（`332 passed`，HEAD `a79fa74`）。
 
 ### 2.2 `Unused dependencies`：查了什么、结果是什么
 
@@ -345,12 +357,12 @@ Success: no issues found in 41 source files
 # exit 0
 
 $ .venv/bin/python -m pytest -q
-........................................................................ [ 22%]
-........................................................................ [ 44%]
-........................................................................ [ 67%]
-........................................................................ [ 89%]
-..................................                                       [100%]
-322 passed in 56.91s
+........................................................................ [ 21%]
+........................................................................ [ 43%]
+........................................................................ [ 65%]
+........................................................................ [ 86%]
+............................................                             [100%]
+332 passed in 58.21s
 # exit 0
 
 $ .venv/bin/python scripts/reproduce_p0.py
