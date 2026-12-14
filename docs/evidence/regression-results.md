@@ -4,9 +4,9 @@
 
 | 项 | 值 |
 |---|---|
-| 采集时间 (UTC) | 2026-12-14T05:17:55Z |
+| 采集时间 (UTC) | 2026-12-14T05:23:31Z |
 | 分支 | p2a/repository-governance |
-| HEAD | `b0d3c1a5f6fe5a49de3d3088e0004362abf3c6d3` |
+| HEAD | `c81eab909ec1121c94f9ec93c5a3474b39aed9a5` |
 | P1 基线 | `eaf22be9937f18480aeef16ff4fa193d51dcc69c` |
 | 工作树 | dirty |
 | OS | Darwin 27.3.0 arm64 |
@@ -68,7 +68,7 @@ $ ./.venv/bin/python -m pytest -q
 ........................................................................ [ 66%]
 ........................................................................ [ 89%]
 ...................................                                      [100%]
-323 passed in 56.51s
+323 passed in 57.16s
 ```
 
 **exit code: 0**
@@ -85,7 +85,7 @@ $ /tmp/bf39/bin/python -m pytest -q
 ........................................................................ [ 66%]
 ........................................................................ [ 89%]
 ...................................                                      [100%]
-323 passed in 56.92s
+323 passed in 57.46s
 ```
 
 **exit code: 0**
@@ -127,20 +127,20 @@ $ ./.venv/bin/python scripts/mutation_check.py
 
 ```text
 D4   不校验 fetcher 链名称                  FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
-      变异后: 1 failed, 7 passed in 4.07s
-      恢复后: 8 passed in 4.05s
+      变异后: 1 failed, 7 passed in 4.06s
+      恢复后: 8 passed in 4.06s
 D8   统计最新一份 summary 而非请求日期            FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
       变异后: 1 failed in 0.07s
       恢复后: 1 passed in 0.06s
 D9   确定性模式下仍用墙钟                       FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
       变异后: 1 failed in 0.57s
-      恢复后: 1 passed in 0.57s
+      恢复后: 1 passed in 0.56s
 D5   损坏 Feed 仍算成功（忽略解析器告警）            FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
-      变异后: 1 failed in 0.04s
+      变异后: 1 failed in 0.03s
       恢复后: 1 passed in 0.02s
 D6   HTTP 错误响应仍算成功（不看状态码）             FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
       变异后: 1 failed in 0.58s
-      恢复后: 1 passed in 0.57s
+      恢复后: 1 passed in 0.58s
 D7   合法空 Feed 仍算失败                    FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
       变异后: 1 failed in 0.03s
       恢复后: 1 passed in 0.02s
@@ -158,7 +158,7 @@ $ ./.venv/bin/python -m pytest tests/test_clashx_removed.py -q
 
 ```text
 ........                                                                 [100%]
-8 passed in 0.07s
+8 passed in 0.06s
 ```
 
 **exit code: 0**
@@ -171,7 +171,7 @@ $ ./.venv/bin/python -m pytest tests/test_acquisition.py tests/test_ingestion_e2
 
 ```text
 ............................................                             [100%]
-44 passed in 19.83s
+44 passed in 19.88s
 ```
 
 **exit code: 0**
@@ -184,7 +184,7 @@ $ ./.venv/bin/python -m pytest tests/test_db.py -q
 
 ```text
 ....................                                                     [100%]
-20 passed in 0.15s
+20 passed in 0.32s
 ```
 
 **exit code: 0**
@@ -279,7 +279,7 @@ $ ./.venv/bin/python feed.py doctor --json
       "detail": "/Users/x/Desktop/codes/BlogFeeds-Ecosystem/data/raw"
     }
   ],
-  "generated_at": "2026-12-14T05:20:32.520583+00:00"
+  "generated_at": "2026-12-14T05:26:14.531684+00:00"
 }
 ```
 
@@ -415,8 +415,8 @@ $ gitleaks dir . --config .gitleaks.toml --redact --no-banner --exit-code 1
 ```
 
 ```text
-[90m1:20PM[0m [32mINF[0m [1mscanned ~4288791 bytes (4.29 MB) in 417ms[0m
-[90m1:20PM[0m [32mINF[0m [1mno leaks found[0m
+[90m1:26PM[0m [32mINF[0m [1mscanned ~4347148 bytes (4.35 MB) in 519ms[0m
+[90m1:26PM[0m [32mINF[0m [1mno leaks found[0m
 ```
 
 **exit code: 0**
@@ -429,7 +429,7 @@ $ ./.venv/bin/python -m pytest tests/test_secrets.py tests/test_clashx_removed.p
 
 ```text
 ..............................................................           [100%]
-62 passed in 0.25s
+62 passed in 0.34s
 ```
 
 **exit code: 0**
