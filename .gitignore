@@ -38,3 +38,6 @@ logs/
 # ── 注意 ────────────────────────────────────────────────────────
 # 不要忽略 92 个信源目录、Daily/summary_*.md、combined_raw_*.md、index.json、feeds.opml：
 # 它们是仓库的核心历史数据资产（Phase 0 DoD 要求完整保留）。
+
+# superpowers SDD 工作区（gitignored 草稿）
+.superpowers/

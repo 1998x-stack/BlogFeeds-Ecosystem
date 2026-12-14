@@ -216,6 +216,9 @@ git commit -m "refactor(p2a): 历史数据迁入 legacy/（git mv + sha256 清�
 
 **Files:**
 - Delete: `legacy/sources/*/crawler.py`（92 个）
+- Modify: `tests/test_registry_inventory.py`（删除 `test_legacy_crawler_scripts_are_preserved`，
+  改为断言 crawler 已不存在——该测试的"保护 92 个 crawler"契约被 P2 需求 §8 明确取代）
+- Modify: `tests/test_secrets.py`（移除 `crawler.py` 跳过分支与 `test_legacy_crawlers_have_no_credentials`）
 - Test: `tests/test_legacy_assets.py`（追加用例）
 
 **Interfaces:**
@@ -232,12 +235,16 @@ def test_no_legacy_crawler_remains_and_all_sources_covered() -> None:
 
 
 def test_legacy_crawler_code_is_not_referenced() -> None:
-    """任何源码都不得 import 或执行 legacy crawler。"""
+    """生产代码不得引用 legacy crawler。
+
+    只扫 `src/` 与 `feed.py`：`tests/` 里出现的 "crawler" 正是守卫本项删除的断言，
+    把它们算作违规会让测试自相矛盾。
+    """
     hits = subprocess.run(
-        ["grep", "-rn", "--include=*.py", "-e", "crawler", "src/", "feed.py", "tests/"],
+        ["grep", "-rn", "--include=*.py", "-e", "crawler", "src/", "feed.py"],
         capture_output=True, text=True, check=False,
     ).stdout
-    assert "crawler.py" not in hits
+    assert "crawler" not in hits.lower()
 ```
 
 - [ ] **Step 2: 运行确认失败**
@@ -298,7 +305,12 @@ git commit -m "refactor(p2a): 删除 92 个重复 legacy crawler.py（注册表�
 - [ ] **Step 1: 写失败测试**
 
 ```python
-FORBIDDEN = ["blogfeeds.models", "blogfeeds.feedparse", "blogfeeds.db", "blogfeeds.acquisition_hmm"]
+#: 迁移后**不再存在**的旧模块路径。注意必须用 `(?![.\w])` 收尾：
+#: 新路径 `blogfeeds.storage.database` 以旧名 `blogfeeds.storage` 为前缀，裸子串匹配会误报。
+OLD_MODULE_PATTERN = re.compile(
+    r"blogfeeds\.(?:models|feedparse|async_http|url_policy|retry|ingest|state|storage|"
+    r"combined|index|log|core|registry|fetcher|sources|db(?:\.[a-z_]+)?|fetchers\.[a-z_]+)(?![.\w])"
+)
 
 def test_new_package_layout_importable() -> None:
     import blogfeeds.acquisition.service  # noqa: F401
@@ -309,14 +321,11 @@ def test_new_package_layout_importable() -> None:
 
 
 def test_no_legacy_import_paths_remain() -> None:
+    """迁移后不得再出现旧模块路径（用正则收尾，避免误伤以旧名为前缀的新路径）。"""
     violations = []
     for py in list(Path("src").rglob("*.py")) + list(Path("tests").rglob("*.py")) + [Path("feed.py")]:
-        text = py.read_text(encoding="utf-8")
-        for mod in ("blogfeeds.models", "blogfeeds.feedparse", "blogfeeds.db.",
-                    "blogfeeds.async_http", "blogfeeds.url_policy", "blogfeeds.ingest",
-                    "blogfeeds.storage", "blogfeeds.state"):
-            if mod in text:
-                violations.append(f"{py}: {mod}")
+        for m in OLD_MODULE_PATTERN.finditer(py.read_text(encoding="utf-8")):
+            violations.append(f"{py}: {m.group(0)}")
     assert violations == [], violations
 
 
@@ -368,7 +377,9 @@ git commit -m "refactor(p2a): 源码子包化（domain/acquisition/storage/appli
 
 **Files:**
 - Create: `docs/archive/{AI_ERA_TOOLCHAIN,ARCHITECTURE_DESIGN,BlogFeeds-系统分析报告,RSS_CRAWLER_SCHEMA,USER-GUIDE,开发记录_2026-06-19}.md`（带 banner）
-- Create: `docs/DEVELOPMENT.md`、`docs/SECURITY.md`（由 `SECURITY_MODEL.md` 改名）
+- Create: `docs/DEVELOPMENT.md`
+- Rename: `docs/SECURITY_MODEL.md` → `docs/SECURITY.md`（`git mv`），并同步**当前有效文档**中的
+  全部引用（README、gotchas、AGENT_HANDOFF、adr/*、spec、plans）；历史文档不追改（见链接测试的范围注释）
 - Move: `setup.sh` → `scripts/setup.sh`；`requirements.txt` 删除（pyproject 为权威）
 - Modify: `README.md`、`docs/ROADMAP.md`、`docs/AGENT_HANDOFF.md`
 - Test: `tests/test_docs_governance.py`
@@ -383,7 +394,11 @@ def test_root_directory_is_clean() -> None:
         "data", "tests", "evaluation", "scripts", "deploy", ".github", "legacy",
     }
     entries = {p.name for p in Path(".").iterdir()}
-    unexpected = entries - allowed - {".git", ".venv", ".pytest_cache", ".ruff_cache", ".mypy_cache", "__pycache__", ".DS_Store", "index.json"}
+    # 白名单只允许"项目结构"，不允许任何遗留数据文件或运行期产物
+    unexpected = entries - allowed - {
+        ".git", ".venv", ".pytest_cache", ".ruff_cache", ".mypy_cache",
+        "__pycache__", ".DS_Store", ".superpowers",
+    }
     assert unexpected == set(), f"根目录存在未归类条目: {sorted(unexpected)}"
 
 
@@ -394,9 +409,18 @@ def test_archived_docs_have_supersede_banner() -> None:
         assert "Superseded by" in head, md
 
 
+FROZEN_DOC_DIRS = ("docs/archive", "docs/evidence", "docs/pr", "docs/phases", "docs/superpowers")
+
 def test_no_broken_internal_markdown_links() -> None:
+    """只检查**当前有效**文档的链接。
+
+    `docs/archive|evidence|pr|phases|superpowers` 是历史记录与计划快照，
+    描述的是当时的目录状态，改名后不追改（追改会伪造历史）。
+    """
     broken = []
     for md in Path("docs").rglob("*.md"):
+        if any(str(md).startswith(d) for d in FROZEN_DOC_DIRS):
+            continue
         for target in re.findall(r"\]\((?!https?://|#)([^)#]+)", md.read_text(encoding="utf-8")):
             if not (md.parent / target).exists():
                 broken.append(f"{md} -> {target}")
