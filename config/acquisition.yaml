@@ -1,0 +1,29 @@
+# 采集策略配置（P1-B）
+#
+# 这些是**初始设计值**，必须经过 scripts/benchmark.py 实际校准后调整。
+# 未出现此文件时使用代码内默认值（与下方一致）。
+
+acquisition:
+  # 全局并发上限（避免无界 gather）
+  max_concurrency: 8
+  # 同一 host 的并发上限（避免对单个站点压力过大）
+  per_host_concurrency: 2
+  # 连接超时（秒）
+  connect_timeout_seconds: 5
+  # 单请求超时（秒）
+  request_timeout_seconds: 15
+  # 单信源最大尝试次数（含首次）
+  max_attempts: 3
+  # 最大重定向跳数（每一跳都会重新做 URL 安全校验）
+  max_redirects: 5
+  # 整轮采集时间预算（秒）
+  run_timeout_seconds: 180
+  # 单响应体上限（解压后字节）
+  max_feed_bytes: 5242880
+  # 单个 Feed 入库时最多保留多少条条目（知识入库的容量护栏）
+  # 注意：与 BLOG_FEEDS_MAX_ENTRIES_PER_SUMMARY 不是一回事，后者只限制 Markdown 摘要列几条
+  max_entries_per_feed: 1000
+  # 指数退避参数
+  backoff_base_seconds: 0.5
+  backoff_max_seconds: 30
+  backoff_jitter_ratio: 0.3

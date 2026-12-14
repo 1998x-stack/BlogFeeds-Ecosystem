@@ -1,0 +1,206 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # 测试全程使用本地可控 HTTP server，不需要任何真实外网/凭据
+  BLOG_FEEDS_LOG_LEVEL: WARNING
+
+jobs:
+  secret-scan:
+    name: secret-scan (gitleaks)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # 需要完整历史才能扫描提交历史
+      - name: gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_CONFIG: .gitleaks.toml
+          GITLEAKS_ENABLE_COMMENTS: "false"
+          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "true"
+
+  lint:
+    name: ruff (py${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.9", "3.11"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: uv sync --locked --extra dev
+      - name: ruff check
+        run: uv run ruff check .
+      - name: ruff format --check
+        run: uv run ruff format --check .
+
+  typecheck:
+    name: mypy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.11"
+      - run: uv sync --locked --extra dev
+      - run: uv run mypy
+
+  test:
+    name: pytest (py${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.9", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: uv sync --locked --extra dev
+      - name: pytest
+        run: uv run pytest --cov --cov-report=term-missing
+      - name: upload coverage
+        if: matrix.python == '3.11'
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: .coverage
+          if-no-files-found: ignore
+
+  cli-contract:
+    name: CLI 契约（退出码/帮助/无效参数）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.11"
+      - run: uv sync --locked --extra dev
+      - name: --help 必须 0
+        run: uv run python feed.py --help > /dev/null
+      - name: --version 必须 0
+        run: uv run python feed.py --version
+      - name: 未知参数必须 2
+        run: |
+          set +e
+          uv run python feed.py --definitely-not-a-flag
+          rc=$?
+          set -e
+          test "$rc" -eq 2 || { echo "期望退出码 2，实际 $rc"; exit 1; }
+      - name: 非法日期必须 2
+        run: |
+          set +e
+          uv run python feed.py --date not-a-date
+          rc=$?
+          set -e
+          test "$rc" -eq 2 || { echo "期望退出码 2，实际 $rc"; exit 1; }
+      - name: 未知 fetcher 必须 2
+        run: |
+          set +e
+          uv run python feed.py --chain nosuch
+          rc=$?
+          set -e
+          test "$rc" -eq 2 || { echo "期望退出码 2，实际 $rc"; exit 1; }
+
+  p1-contracts:
+    name: P1 契约（注册表/数据库/CLI/SSRF）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.11"
+      - run: uv sync --locked --extra dev
+      - name: sources validate（生产策略，92 源）
+        run: uv run python feed.py sources validate --json
+      - name: 迁移幂等
+        run: uv run python feed.py sources migrate --dry-run --json
+      - name: doctor（配置/DB/可写性）
+        run: uv run python feed.py doctor --json
+      - name: SQLite 完整性与外键
+        run: |
+          uv run python - <<'PY'
+          from blogfeeds.domain.config import Settings
+          from blogfeeds.storage.database import DEFAULT_DB_RELPATH, Database
+          db = Database(Settings.from_env().base_dir / DEFAULT_DB_RELPATH)
+          db.migrate()
+          assert db.integrity_check() == "ok", db.integrity_check()
+          assert db.foreign_key_check() == [], db.foreign_key_check()
+          print("sqlite integrity + foreign keys ok")
+          PY
+      - name: 已移除的 fetcher（弃用提示，退出码 2）
+        run: |
+          set +e
+          uv run python feed.py --chain node_rotate
+          rc=$?
+          set -e
+          test "$rc" -eq 2 || { echo "期望 2，实际 $rc"; exit 1; }
+      - name: 采集引擎集成（真实 HTTP fixture）
+        run: uv run pytest tests/test_acquisition.py tests/test_ingestion_e2e.py tests/test_db.py -q
+      - name: ClashX 移除防回归
+        run: uv run pytest tests/test_clashx_removed.py -q
+
+  e2e-local-feed:
+    name: 端到端（本地确定性 Feed）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.11"
+      - run: uv sync --locked --extra dev
+      - name: P0 缺陷探针（期望全部 ABSENT）
+        run: uv run python scripts/reproduce_p0.py
+      - name: 变异验证（期望 9/9 捕获）
+        run: uv run python scripts/mutation_check.py
+      - name: 同日两次构建产物必须逐字节一致
+        run: |
+          set -euo pipefail
+          # 干净检出里没有仓库根产物，也没有 data/exports/*/Daily/summary_*.md。
+          # --build-raw 自己会退回 legacy/sources/（见 legacy_scan_dir），但这里刻意把
+          # legacy/sources/ 铺成 data/exports 布局再构建，以固定检验**运行时布局**（exports 优先）：
+          # 两个布局都能重建已在 tests/test_cli_contract.py 里各自锁定。
+          # 构建目标始终是临时目录，legacy/ 与工作树只读。
+          WORK="$(mktemp -d)"
+          mkdir -p "$WORK/data/exports"
+          cp -a legacy/sources/. "$WORK/data/exports/"
+          BLOG_FEEDS_DETERMINISTIC=1 BLOG_FEEDS_BASE_DIR="$WORK" \
+            uv run python feed.py --build-raw --date 2026-06-19
+          cp "$WORK/data/exports/index.json" "$WORK/index.run1.json"
+          cp "$WORK/data/exports/combined_raw_2026-06-19.md" "$WORK/combined.run1.md"
+          BLOG_FEEDS_DETERMINISTIC=1 BLOG_FEEDS_BASE_DIR="$WORK" \
+            uv run python feed.py --build-raw --date 2026-06-19
+          cmp "$WORK/index.run1.json" "$WORK/data/exports/index.json"
+          cmp "$WORK/combined.run1.md" "$WORK/data/exports/combined_raw_2026-06-19.md"
+          # 可复现性：与归档在 legacy/ 里的版本逐字节一致
+          cmp legacy/index.json "$WORK/data/exports/index.json"
+          cmp legacy/combined_raw_2026-06-19.md "$WORK/data/exports/combined_raw_2026-06-19.md"
+          rm -rf "$WORK"
+      - name: 历史信源清单未变
+        run: uv run pytest tests/test_registry_inventory.py -q
+      - name: 工作树保持干净（构建不应产生未跟踪改动）
+        run: |
+          set -e
+          git status --porcelain
+          test -z "$(git status --porcelain)" || { echo "构建改动了受版本控制的文件"; exit 1; }

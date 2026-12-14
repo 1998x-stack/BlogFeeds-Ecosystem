@@ -1,0 +1,658 @@
+{
+  "metadata": {
+    "schema_version": 1,
+    "run_date": "2026-06-19",
+    "generated_at": "2026-06-19T00:00:00+08:00",
+    "generated_at_source": "fixed",
+    "total_blogs": 92,
+    "sources_with_data_on_date": 21,
+    "total_entries_on_date": 208,
+    "description": "BlogFeeds-Ecosystem source index"
+  },
+  "blogs": {
+    "abortretry.fail": {
+      "name": "abortretry.fail",
+      "total_files": 1,
+      "latest_date": "2026-06-19",
+      "has_data_on_date": true,
+      "entries_on_date": 10
+    },
+    "anildash.com": {
+      "name": "anildash.com",
+      "total_files": 1,
+      "latest_date": "2026-06-19",
+      "has_data_on_date": true,
+      "entries_on_date": 10
+    },
+    "antirez.com": {
+      "name": "antirez.com",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "aresluna.org": {
+      "name": "aresluna.org",
+      "total_files": 1,
+      "latest_date": "2026-06-19",
+      "has_data_on_date": true,
+      "entries_on_date": 10
+    },
+    "beej.us": {
+      "name": "beej.us",
+      "total_files": 1,
+      "latest_date": "2026-06-19",
+      "has_data_on_date": true,
+      "entries_on_date": 10
+    },
+    "bernsteinbear.com": {
+      "name": "bernsteinbear.com",
+      "total_files": 1,
+      "latest_date": "2026-06-19",
+      "has_data_on_date": true,
+      "entries_on_date": 10
+    },
+    "berthub.eu": {
+      "name": "berthub.eu",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "blog.jim-nielsen.com": {
+      "name": "blog.jim-nielsen.com",
+      "total_files": 1,
+      "latest_date": "2026-06-19",
+      "has_data_on_date": true,
+      "entries_on_date": 10
+    },
+    "blog.pixelmelt.dev": {
+      "name": "blog.pixelmelt.dev",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "bogdanthegeek.github.io": {
+      "name": "bogdanthegeek.github.io",
+      "total_files": 1,
+      "latest_date": "2026-06-19",
+      "has_data_on_date": true,
+      "entries_on_date": 8
+    },
+    "borretti.me": {
+      "name": "borretti.me",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "brutecat.com": {
+      "name": "brutecat.com",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "buttondown.com_hillelwayne": {
+      "name": "buttondown.com_hillelwayne",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "chadnauseam.com": {
+      "name": "chadnauseam.com",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "chiark.greenend.org.uk_~sgtatham": {
+      "name": "chiark.greenend.org.uk_~sgtatham",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "computer.rip": {
+      "name": "computer.rip",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "construction-physics.com": {
+      "name": "construction-physics.com",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "danielchasehooper.com": {
+      "name": "danielchasehooper.com",
+      "total_files": 1,
+      "latest_date": "2026-06-19",
+      "has_data_on_date": true,
+      "entries_on_date": 10
+    },
+    "danieldelaney.net": {
+      "name": "danieldelaney.net",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "danielwirtz.com": {
+      "name": "danielwirtz.com",
+      "total_files": 1,
+      "latest_date": "2026-06-19",
+      "has_data_on_date": true,
+      "entries_on_date": 10
+    },
+    "daringfireball.net": {
+      "name": "daringfireball.net",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "derekthompson.org": {
+      "name": "derekthompson.org",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "devblogs.microsoft.com_oldnewthing": {
+      "name": "devblogs.microsoft.com_oldnewthing",
+      "total_files": 1,
+      "latest_date": "2026-06-19",
+      "has_data_on_date": true,
+      "entries_on_date": 10
+    },
+    "dfarq.homeip.net": {
+      "name": "dfarq.homeip.net",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "downtowndougbrown.com": {
+      "name": "downtowndougbrown.com",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "dwarkesh.com": {
+      "name": "dwarkesh.com",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "dynomight.net": {
+      "name": "dynomight.net",
+      "total_files": 1,
+      "latest_date": "2026-06-19",
+      "has_data_on_date": true,
+      "entries_on_date": 10
+    },
+    "eli.thegreenplace.net": {
+      "name": "eli.thegreenplace.net",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "entropicthoughts.com": {
+      "name": "entropicthoughts.com",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "ericmigi.com": {
+      "name": "ericmigi.com",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "evanhahn.com": {
+      "name": "evanhahn.com",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "experimental-history.com": {
+      "name": "experimental-history.com",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "fabiensanglard.net": {
+      "name": "fabiensanglard.net",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "filfre.net": {
+      "name": "filfre.net",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "garymarcus.substack.com": {
+      "name": "garymarcus.substack.com",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "geoffreylitt.com": {
+      "name": "geoffreylitt.com",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "geohot.github.io": {
+      "name": "geohot.github.io",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "gilesthomas.com": {
+      "name": "gilesthomas.com",
+      "total_files": 1,
+      "latest_date": "2026-06-19",
+      "has_data_on_date": true,
+      "entries_on_date": 10
+    },
+    "grantslatton.com": {
+      "name": "grantslatton.com",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "gwern.net": {
+      "name": "gwern.net",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "herman.bearblog.dev": {
+      "name": "herman.bearblog.dev",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "hey.paris": {
+      "name": "hey.paris",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "hugotunius.se": {
+      "name": "hugotunius.se",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "idiallo.com": {
+      "name": "idiallo.com",
+      "total_files": 1,
+      "latest_date": "2026-06-19",
+      "has_data_on_date": true,
+      "entries_on_date": 10
+    },
+    "it-notes.dragas.net": {
+      "name": "it-notes.dragas.net",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "jayd.ml": {
+      "name": "jayd.ml",
+      "total_files": 1,
+      "latest_date": "2026-06-19",
+      "has_data_on_date": true,
+      "entries_on_date": 10
+    },
+    "jeffgeerling.com": {
+      "name": "jeffgeerling.com",
+      "total_files": 1,
+      "latest_date": "2026-06-19",
+      "has_data_on_date": true,
+      "entries_on_date": 10
+    },
+    "joanwestenberg.com": {
+      "name": "joanwestenberg.com",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "johndcook.com": {
+      "name": "johndcook.com",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "jyn.dev": {
+      "name": "jyn.dev",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "keygen.sh": {
+      "name": "keygen.sh",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "krebsonsecurity.com": {
+      "name": "krebsonsecurity.com",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "lcamtuf.substack.com": {
+      "name": "lcamtuf.substack.com",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "lucumr.pocoo.org": {
+      "name": "lucumr.pocoo.org",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "martinalderson.com": {
+      "name": "martinalderson.com",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "matduggan.com": {
+      "name": "matduggan.com",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "matklad.github.io": {
+      "name": "matklad.github.io",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "maurycyz.com": {
+      "name": "maurycyz.com",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "micahflee.com": {
+      "name": "micahflee.com",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "michael.stapelberg.ch": {
+      "name": "michael.stapelberg.ch",
+      "total_files": 1,
+      "latest_date": "2026-06-19",
+      "has_data_on_date": true,
+      "entries_on_date": 10
+    },
+    "miguelgrinberg.com": {
+      "name": "miguelgrinberg.com",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "minimaxir.com": {
+      "name": "minimaxir.com",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "mitchellh.com": {
+      "name": "mitchellh.com",
+      "total_files": 1,
+      "latest_date": "2026-06-19",
+      "has_data_on_date": true,
+      "entries_on_date": 10
+    },
+    "mjg59.dreamwidth.org": {
+      "name": "mjg59.dreamwidth.org",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "nesbitt.io": {
+      "name": "nesbitt.io",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "oldvcr.blogspot.com": {
+      "name": "oldvcr.blogspot.com",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "overreacted.io": {
+      "name": "overreacted.io",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "paulgraham.com": {
+      "name": "paulgraham.com",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "philiplaine.com": {
+      "name": "philiplaine.com",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "pluralistic.net": {
+      "name": "pluralistic.net",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "rachelbythebay.com": {
+      "name": "rachelbythebay.com",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "rakhim.exotext.com": {
+      "name": "rakhim.exotext.com",
+      "total_files": 1,
+      "latest_date": "2026-06-19",
+      "has_data_on_date": true,
+      "entries_on_date": 10
+    },
+    "refactoringenglish.com": {
+      "name": "refactoringenglish.com",
+      "total_files": 1,
+      "latest_date": "2026-06-19",
+      "has_data_on_date": true,
+      "entries_on_date": 10
+    },
+    "righto.com": {
+      "name": "righto.com",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "seangoedecke.com": {
+      "name": "seangoedecke.com",
+      "total_files": 1,
+      "latest_date": "2026-06-19",
+      "has_data_on_date": true,
+      "entries_on_date": 10
+    },
+    "shkspr.mobi": {
+      "name": "shkspr.mobi",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "simone.org": {
+      "name": "simone.org",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "simonwillison.net": {
+      "name": "simonwillison.net",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "skyfall.dev": {
+      "name": "skyfall.dev",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "steveblank.com": {
+      "name": "steveblank.com",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "susam.net": {
+      "name": "susam.net",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "tedium.co": {
+      "name": "tedium.co",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "tedunangst.com": {
+      "name": "tedunangst.com",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "terriblesoftware.org": {
+      "name": "terriblesoftware.org",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "timsh.org": {
+      "name": "timsh.org",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "tomrenner.com": {
+      "name": "tomrenner.com",
+      "total_files": 1,
+      "latest_date": "2026-06-19",
+      "has_data_on_date": true,
+      "entries_on_date": 10
+    },
+    "troyhunt.com": {
+      "name": "troyhunt.com",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "utcc.utoronto.ca_~cks": {
+      "name": "utcc.utoronto.ca_~cks",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "wheresyoured.at": {
+      "name": "wheresyoured.at",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "worksonmymachine.substack.com": {
+      "name": "worksonmymachine.substack.com",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "xania.org": {
+      "name": "xania.org",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    },
+    "xeiaso.net": {
+      "name": "xeiaso.net",
+      "total_files": 0,
+      "latest_date": null,
+      "has_data_on_date": false,
+      "entries_on_date": 0
+    }
+  }
+}

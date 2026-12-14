@@ -1,0 +1,337 @@
+path,category,size_bytes,sha256,status,references,migration_target,recommended_action,reason
+.env.example,CONFIG,1878,ca926749042a828dd8cf010285c1330fd853ecc159db4adcc51c25c5ff6b671b,ACTIVE,35,,keep,被引用 35 次（import 或文本）
+.github/workflows/ci.yml,CI,6299,afe65ef772aea5aee47270baf24487c21d92c23cb65b13cdd5d17114c7740f52,ACTIVE,8,,keep,被引用 8 次（import 或文本）
+.gitignore,ROOT_FILE,1567,adf25c4daeed04f2248373f1a2c16268d6c3830d21f9ff6f75fe93d446d58d33,ACTIVE,29,,keep,被引用 29 次（import 或文本）
+.gitleaks.toml,CONFIG,2130,9b37c2a6bebda4a2fcd5a170de56bd85df57e5716bb29b96fe7de702743b349b,ACTIVE,27,,keep,被引用 27 次（import 或文本）
+AI_ERA_TOOLCHAIN.md,DOC,6401,e1bb496116c399eec5ed1e9d145465860a28296584b3b2c76b8d3b9f9c18124e,ACTIVE,3,docs/,keep,被引用 3 次（import 或文本）
+ARCHITECTURE_DESIGN.md,DOC,4645,09a516f48d06e5b35b46e6844115a32e43d40cfc1dd1fa4d073a5f90cf318c57,ACTIVE,5,docs/,keep,被引用 5 次（import 或文本）
+BlogFeeds-系统分析报告.md,DOC,10528,8e083b7c42415465529aaecb74c5527cac4ff6dd35b8053734b4e1d5c5dcb869,ACTIVE,2,docs/,keep,被引用 2 次（import 或文本）
+README.md,DOC,6740,2193fa6df8f42c2f41a0c1b9ef9fa5ae52c56ce57e4b037d0807f4cf2bd08cfb,ACTIVE,10,,keep,被引用 10 次（import 或文本）
+RSS_CRAWLER_SCHEMA.md,DOC,3308,1f6cf1d246a44d29cdd40f3c8d0398aafc7ae8306cc85ed71fea7031f5550e9b,ACTIVE,3,docs/,keep,被引用 3 次（import 或文本）
+USER-GUIDE.md,DOC,4976,42290c1314073e4c5926f6dd81c71296aa9cbd27559172849b76b1ed0ac31cad,ACTIVE,5,docs/,keep,被引用 5 次（import 或文本）
+abortretry.fail/Daily/summary_2026-06-19.md,LEGACY_DATA,902,12464428592ed0f9744115973665b98b84896e5f9d4abdccccba4571caafef45,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+abortretry.fail/crawler.py,LEGACY_DATA,1668,434e16abdceaae23ad83a3f31a7179a37bfd685dcefe87b33635c18aa7dc0d33,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+abortretry.fail/index.md,LEGACY_DATA,106,4a5de8cff92d305f4a3b6b228d9ed75a382601290e814ffaced173d6e8a6f4a1,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+anildash.com/Daily/summary_2026-06-19.md,LEGACY_DATA,896,0530cb13529ebec233e1382dfe7e0515922c0444bc9728e3d7da0a3e19411c21,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+anildash.com/crawler.py,LEGACY_DATA,1662,e725acfe6ea85193b39b1697e3d7fb3e99fa84e01f2a8261b946264fe61c71b1,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+anildash.com/index.md,LEGACY_DATA,97,eee40e546dfd459ad182dd34768ce5d51e9e119a8a5d653c2abff7a2f707d45e,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+antirez.com/crawler.py,LEGACY_DATA,1654,c7bcd6a5b6aadd1cc2c3b487c1680fd7ebdf5655b3659950b12653de8271c4dc,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+antirez.com/index.md,LEGACY_DATA,88,26e57c75714d7b58da0d4e5c9b3dea9cb28515de19414597d8199aa3a7b0f592,LEGACY,1,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+aresluna.org/Daily/summary_2026-06-19.md,LEGACY_DATA,749,77f9ab65f2f69d1772ab724d41708e22693406b63e851c8cccb3043ad7025962,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+aresluna.org/crawler.py,LEGACY_DATA,1662,3335d80406027927c63801015595ac6d7ee8864d54c51006a46ddba2effa9a54,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+aresluna.org/index.md,LEGACY_DATA,97,2419083db6f98d7b12327d8c050a728c568745664dab9440df57f0b644a3fa0d,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+beej.us/Daily/summary_2026-06-19.md,LEGACY_DATA,785,ba42f78c95c87750b07d2c81d39acf9c9effa20eca769d16a2ca1e45284d6194,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+beej.us/crawler.py,LEGACY_DATA,1656,9563f1f8b23f34d45b03a70e6473e841fada5c44ad3d875ae5bd6c8083bc8239,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+beej.us/index.md,LEGACY_DATA,86,27797cb8d4e6febaeca5cb696396c4613a7efb86344892945be895955fe4b442,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+bernsteinbear.com/Daily/summary_2026-06-19.md,LEGACY_DATA,997,c00712e15fbf75ddccbecf0d9c8447673d30ed67fad487e4542682a576f5d36b,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+bernsteinbear.com/crawler.py,LEGACY_DATA,1672,052537ddb716dde7519344ebcb22702f4777bee738419ecae3e88ed51c3c7545,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+bernsteinbear.com/index.md,LEGACY_DATA,112,5331ebd6a74c8a783f473d9dcc10a68a7c8bb31c3f9a5da8fc2c29c408316e6d,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+berthub.eu/crawler.py,LEGACY_DATA,1668,a22b15b38c50e579f5af73e2f93a911cf06bcf1682b01dabf742e722ad351bbc,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+berthub.eu/index.md,LEGACY_DATA,101,18b30b0ae678ac8c991fa374e8532ad4998f75e2eeb4bec3e5d60cd1d899998b,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+blog.jim-nielsen.com/Daily/summary_2026-06-19.md,LEGACY_DATA,1140,50b93d7dc1ff122d7ae8b9e802e8fb2352493f9d0ff68e54f504547f2b971507,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+blog.jim-nielsen.com/crawler.py,LEGACY_DATA,1678,39b94224ca2b3cddbb8f87769ed09b95bd51d7c3cdcad6f566f7463d12d9f146,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+blog.jim-nielsen.com/index.md,LEGACY_DATA,121,84534047dfc70d9f5d08face097873e09f18b4644c9489e16bd355dde263b972,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+blog.pixelmelt.dev/crawler.py,LEGACY_DATA,1670,a39a75e56b335ff952cce25c760c269447a02d05e6bd9db6b0b289f673bbb49c,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+blog.pixelmelt.dev/index.md,LEGACY_DATA,111,92b52ec40d8a18ce2cca36ea277a5c10e710e0610d5c67b2ed3b3db40b090b67,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+bogdanthegeek.github.io/Daily/summary_2026-06-19.md,LEGACY_DATA,734,3f67a72c2beac3e50bc9ed97a2ddbbe2ef9aebbb34a139e8e4d6a64266e05df1,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+bogdanthegeek.github.io/crawler.py,LEGACY_DATA,1690,b9eb8bb573121c66c0ac811c3af4e71ac5518909fb543770fcdbdf943d5ff54b,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+bogdanthegeek.github.io/index.md,LEGACY_DATA,136,fd4f451a367ce5b98dbb09a1dfbbe417683769b17387c3d9dcae0ebed4392598,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+borretti.me/crawler.py,LEGACY_DATA,1660,5cbf5069241a3518b62db7044227bf97ec39c65043fe5230c69787bd198af651,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+borretti.me/index.md,LEGACY_DATA,94,4e626ac5674ab7fe084d228253b6e21cd062b8c579b58da33221a3ac4dd9d046,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+brutecat.com/crawler.py,LEGACY_DATA,1661,4f49005d701a52a3cad9da9ac00e426e45bc0be781fd89f5e31099832c31649b,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+brutecat.com/index.md,LEGACY_DATA,96,29a79927e475f34baa252c800d2710735cd24dfc0d64d1b0d812693f8fe7ea5d,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+buttondown.com_hillelwayne/crawler.py,LEGACY_DATA,1685,36b50b50a5a4ae5955041d27ff04421fec4409966f99f1b463ab59b475c16f7d,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+buttondown.com_hillelwayne/index.md,LEGACY_DATA,134,903155a33c5d51c99f65ceab4e835be055177127d8705052a948ce96154e1f49,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+chadnauseam.com/crawler.py,LEGACY_DATA,1667,fbd555d9ba136d1f7792fc5643a23d409f39482fa097c44783ee75370dbc721c,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+chadnauseam.com/index.md,LEGACY_DATA,105,14393210d26587b58a1de6e39eee87331be6e246cea95e8b477c294ec4a802b5,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+chiark.greenend.org.uk_~sgtatham/crawler.py,LEGACY_DATA,1716,6b69e21fceee8964fe534e79cac532e71ac95b6ba6c7236406b9bac153cc59d9,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+chiark.greenend.org.uk_~sgtatham/index.md,LEGACY_DATA,171,9935f672cc59d9dffa8a6c36b9fc65acd2a1e6636f608bffac54028b582c5186,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+combined_raw_2026-06-19.md,RUNTIME,22445,c067f8629875580bb5eb4d8e66ed68095797cc5f5056f71e44f5704172b9f7ec,ACTIVE,24,legacy/,keep,被引用 24 次（import 或文本）
+computer.rip/crawler.py,LEGACY_DATA,1661,06a06cfd6aac021b2acb60dd2d1ee901955eca7ed96ba1618bc9adda9c26a6f3,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+computer.rip/index.md,LEGACY_DATA,96,4717a11085723ed3dbb687b2538fccc341cd68af1fe2185d2ea91fe04c20c9c5,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+config/acquisition.yaml,CONFIG,888,8aa2711d5fb01772da0f1d31c9620094b39f84d72f3bf0e37f5581e46c7b09fa,ACTIVE,7,,keep,被引用 7 次（import 或文本）
+config/sources.yaml,CONFIG,16190,38f6acf906ae9f802b8d9b8c1412d6aa9b5ba26477d177a5d15740b77772bd58,ACTIVE,30,,keep,被引用 30 次（import 或文本）
+construction-physics.com/crawler.py,LEGACY_DATA,1686,5a6d40f255f1930aa73a398a7d533f36fce00852264f052af9ed92e2ff51bb53,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+construction-physics.com/index.md,LEGACY_DATA,133,040ea2bd2adacf6a8f439fb7bf3ece54260c83381975a25eb1e2e05974939e03,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+danielchasehooper.com/Daily/summary_2026-06-19.md,LEGACY_DATA,1058,acdce781a555079854238082244295bd34194861654e0fa6b1096cfa4ec01d5c,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+danielchasehooper.com/crawler.py,LEGACY_DATA,1680,45cf9ab0911899004ccde70cd0b86c28388108f5100cab9739190933de4974e8,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+danielchasehooper.com/index.md,LEGACY_DATA,124,1e3b1b44cb5cf35eefdc827e673d770a50c22141636307b8681c11fd1bff81ac,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+danieldelaney.net/crawler.py,LEGACY_DATA,1668,ab54c091fbb5c7dc04a25a4983a0b5274f9bb3a473633d5b5dbb39b1524a80e3,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+danieldelaney.net/index.md,LEGACY_DATA,108,68946351c6ab735e4195ec794cd4d2adee00f30a3ece455706e47cb1a86afe30,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+danielwirtz.com/Daily/summary_2026-06-19.md,LEGACY_DATA,988,9108ebabeaeb23f2671888f5732dc92a1f973bf8e0e66d17467f6dccdf3f53b6,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+danielwirtz.com/crawler.py,LEGACY_DATA,1667,0d36ad5ab82f4e8c116063c0ccf025bacc9765a1406c78851edcca86ff62b68e,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+danielwirtz.com/index.md,LEGACY_DATA,105,9ce1dab3723813df862418d593a4c37ae4feca8c4e5c361053ddccc6fec21a99,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+daringfireball.net/crawler.py,LEGACY_DATA,1676,d1cf37272cabdbe81924891a8cd708c1d6b5c1884aba745b43fc772f5fa836ec,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+daringfireball.net/index.md,LEGACY_DATA,117,0c3e5cb57331fcd9901fc0cf1fb45b111e89db8eb5cf851e098f08c1215bb5f4,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+derekthompson.org/crawler.py,LEGACY_DATA,1693,0fb7afac6563567350bccdd96137e01a2ebbf4b1257faa77c0f1c8b1866e850b,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+derekthompson.org/index.md,LEGACY_DATA,133,7ce0b689656f3da6c873f4d183fcccf63318f9652f8459e28ab5e273c290c3ac,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+devblogs.microsoft.com_oldnewthing/Daily/summary_2026-06-19.md,LEGACY_DATA,1503,c8375c583207daa6dc920ac2f13d0402a7110a85a4bb209d2401d1453c7389fa,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+devblogs.microsoft.com_oldnewthing/crawler.py,LEGACY_DATA,1702,06926ae864e1f4375b6501d5777c192db6650174925fa8fb2cfc22db2e8858e0,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+devblogs.microsoft.com_oldnewthing/index.md,LEGACY_DATA,159,10f690a8202007e9baa5f9943f781dda202f5a9bb9f7a5680449844098e760b0,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+dfarq.homeip.net/crawler.py,LEGACY_DATA,1667,ccaf0889bc364b40b83a7034b704acd5cc8a6785a44c789e69370f4c03ad0edf,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+dfarq.homeip.net/index.md,LEGACY_DATA,106,a10f2af9b2288a3f1be9de80e7943d7e5e647591762bf5f9d70cbc6eaa85df73,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+docs/ACQUISITION_SPEC.md,DOC,7236,f7399c175f38a35a91fdd5d120b2e3a5b7303e91090ef79857eaea971d5bbcf8,ACTIVE,13,,keep,被引用 13 次（import 或文本）
+docs/AGENT_HANDOFF.md,DOC,8344,1fe6022125a3d77fb35fab85d8b67b1db7acaeb0a708ffe5b74f3756d65f229e,ACTIVE,7,,keep,被引用 7 次（import 或文本）
+docs/ARCHITECTURE.md,DOC,9856,7206ae0b3b90da42a519e2a3d60b1064b2d423e6767acec209723ad7f0d85367,ACTIVE,10,,keep,被引用 10 次（import 或文本）
+docs/DATA_MODEL.md,DOC,9311,df07c237ce9299d2f2c1bb6cb3d7cf41695f1f37ccbea1e371c427803ecca3c1,ACTIVE,18,,keep,被引用 18 次（import 或文本）
+docs/PRD.md,DOC,3596,9d002a1d8186e81f9140da09bfaf0c79130510239fc04e27b84a9f20e4660c21,ACTIVE,4,,keep,被引用 4 次（import 或文本）
+docs/ROADMAP.md,DOC,3568,f4162d6843e6aa53eb70f743c2b9aa7da5f023a0cace322932aa4476ca9da42e,ACTIVE,8,,keep,被引用 8 次（import 或文本）
+docs/SECURITY_MODEL.md,DOC,7849,3e20314d640a799c28b699b9a36179b3357718cea3c9d6cb0781831f28df6307,ACTIVE,18,,keep,被引用 18 次（import 或文本）
+docs/adr/ADR-001-remove-clashx.md,DOC,4316,10808cdc5204c16acceca99f4cef35287e5d9d083adb6b2627f342b4f0977113,ACTIVE,14,,keep,被引用 14 次（import 或文本）
+docs/adr/ADR-002-async-http-client.md,DOC,3566,d75730c0e5db8f0ee0a8939acfa0207358c38bb6eb146fc545808959bcc9323b,UNKNOWN,0,,manual_review,无引用、非 legacy、非空文件，需人工判定（禁止自动删除）
+docs/adr/ADR-003-sqlite-persistence.md,DOC,3931,4017b8eaac5052362e47b762e1232291dbe0f0797da433826c7831a9883d0b18,UNKNOWN,0,,manual_review,无引用、非 legacy、非空文件，需人工判定（禁止自动删除）
+docs/evidence/baseline-repro.md,EVALUATION,1918,2b4d5c2e4025c4c3613c1d2d2684bc6307f28b9ebeb42b9063be98f2473ab9c6,ACTIVE,2,,keep,被引用 2 次（import 或文本）
+docs/evidence/baseline.md,EVALUATION,1815,4fb8207fb9d2e89679c27b742eb3fb64657de6f0fba0bae4409b267dcbaa6c9f,UNKNOWN,0,,manual_review,无引用、非 legacy、非空文件，需人工判定（禁止自动删除）
+docs/evidence/benchmark-results.json,EVALUATION,5188,34861a708c06f14685a469d67abdc5282fa7cfaf242109d4d1a1e7dcb5596e6a,ACTIVE,6,,keep,被引用 6 次（import 或文本）
+docs/evidence/fixed-repro.md,EVALUATION,1436,967bcf9e33e98e6f21a38c23c30f7c8275f454e77c1dfb54c83c523360b7ec2f,ACTIVE,1,,keep,被引用 1 次（import 或文本）
+docs/evidence/gate-commands.md,EVALUATION,12095,b7af3af5986202acb88785302763de2bd91c683d4de781350983607a09eff6c1,ACTIVE,7,,keep,被引用 7 次（import 或文本）
+docs/evidence/live-source-audit.json,EVALUATION,30695,bb91d659ccebaa30547eb1b5a1e1013cdaf2cb78d5ee5f2bc602edebb594bf1e,ACTIVE,9,,keep,被引用 9 次（import 或文本）
+docs/evidence/live-source-audit.md,EVALUATION,1568,06c90546d542941d71ea23dc56003dc30eb2d34abba41d6b8178431b9eaef292,UNKNOWN,0,,manual_review,无引用、非 legacy、非空文件，需人工判定（禁止自动删除）
+docs/evidence/mutation-check.md,EVALUATION,2255,bcc10c9125b575a24ad05446bdae9497bff97303a4453a5aaa587004711e0df8,ACTIVE,3,,keep,被引用 3 次（import 或文本）
+docs/evidence/regression-results.md,EVALUATION,11190,4516b23de17bb8aebfec9775b83dd9d094f96a119b015848f5376969cc7ea661,ACTIVE,5,,keep,被引用 5 次（import 或文本）
+docs/evidence/security-audit.md,EVALUATION,2171,e8406201f09798362594d6ab93a95241e7516d9020e557e03978f3290f2b12a9,ACTIVE,2,,keep,被引用 2 次（import 或文本）
+docs/gotchas.md,DOC,8416,a3b9cabda3bef15a810df4784e89a0bae3db26ab7b2a112e4e2e04b8375c858d,ACTIVE,11,,keep,被引用 11 次（import 或文本）
+docs/phases/P0.5.md,DOC,4358,acbd5bdd225b8fefe9799963943f52d64fe997d330d7a2e4cc9f3837dac7ead6,ACTIVE,4,,keep,被引用 4 次（import 或文本）
+docs/phases/P0.md,DOC,8993,f59aee6afa5909883c56bc4d438ba9e0ad27ab4bc793ba21a4ee6983b451d65d,ACTIVE,7,,keep,被引用 7 次（import 或文本）
+docs/phases/P1.md,DOC,9238,960e6680f7d63bd5f586c59cd921d5df675b3d23f4a745eff7d14198f8d85137,ACTIVE,6,,keep,被引用 6 次（import 或文本）
+docs/pr/PR-1-security.md,DOC,4405,1280c64328d2fa7b09b5ff75c6fcea92747bc6615b989798fe34d42a31e2feb7,ACTIVE,1,,keep,被引用 1 次（import 或文本）
+docs/pr/PR-2-baseline.md,DOC,6964,277855eedc99c9af12af2bc515c7ebca7971ee481cda2c7a222e27bc86be0d09,UNKNOWN,0,,manual_review,无引用、非 legacy、非空文件，需人工判定（禁止自动删除）
+docs/pr/PR-3-contracts.md,DOC,6020,011e99ff5acabbcf478a7ad92d625ed97aeb0760cf03054d9116dabdaab79fde,UNKNOWN,0,,manual_review,无引用、非 legacy、非空文件，需人工判定（禁止自动删除）
+docs/pr/PR-4-ci-docs.md,DOC,6426,f958b538cc14b177e4bea825a42dc0c4865368ae42e65ff230f52cc87945192b,UNKNOWN,0,,manual_review,无引用、非 legacy、非空文件，需人工判定（禁止自动删除）
+docs/pr/PR-A.md,DOC,3245,11e315368eeca099ad4fcc97255286fe8e4bfbc29f433b2bc61f4fd58d9e332e,ACTIVE,1,,keep,被引用 1 次（import 或文本）
+docs/pr/PR-B.md,DOC,3902,3e155b595712fc2a08dae42231b4eadd9a65b95f0138641db0afd8c5a97b1701,UNKNOWN,0,,manual_review,无引用、非 legacy、非空文件，需人工判定（禁止自动删除）
+docs/pr/PR-C.md,DOC,3277,05151751c0bf6b5d21312591055661ca641e8ca006fa5b19f43ecaec96f0f848,UNKNOWN,0,,manual_review,无引用、非 legacy、非空文件，需人工判定（禁止自动删除）
+docs/pr/PR-D.md,DOC,3856,8378f68901433e483196b25ca34eefc390670fef46ceb7c98d3f4d489cef561e,UNKNOWN,0,,manual_review,无引用、非 legacy、非空文件，需人工判定（禁止自动删除）
+docs/pr/PR-P05.md,DOC,3405,e6c883f45dccdbaac92f45089c5b070a9b236b272e156c1241cd6ab900d66daf,UNKNOWN,0,,manual_review,无引用、非 legacy、非空文件，需人工判定（禁止自动删除）
+docs/rasks-p2-p3.prompt,DOC,55524,63b3bf64fa47221ce764284ff37756138afebe3833a7c97ac0a57cf3266473ca,ACTIVE,5,,keep,被引用 5 次（import 或文本）
+docs/superpowers/plans/2026-12-11-p2a-repository-governance.md,DOC,22127,47de6aeeb6d0d811bc1572cf94fbb70055c8db3d5eaec170472c0ddd17350e56,UNKNOWN,0,,manual_review,无引用、非 legacy、非空文件，需人工判定（禁止自动删除）
+docs/superpowers/plans/2026-12-11-p2b-knowledge-foundation.md,DOC,22720,9ba814c85d6db16fba5fb830fcfc79b80b53b6ac67253acc1e060cefa465ba7e,UNKNOWN,0,,manual_review,无引用、非 legacy、非空文件，需人工判定（禁止自动删除）
+docs/superpowers/plans/2026-12-11-p2c-retrieval-reliability.md,DOC,24911,bb6af92e5f415f1dad99e108b5ebc38f21d7bb6cb47a6f6efca90890c2649895,UNKNOWN,0,,manual_review,无引用、非 legacy、非空文件，需人工判定（禁止自动删除）
+docs/superpowers/plans/2026-12-11-p3a-llm-foundation.md,DOC,16456,44beb096bccc5eaa51fbdff16499da11baba514c44231c02a7ee1fb8b1b905bf,UNKNOWN,0,,manual_review,无引用、非 legacy、非空文件，需人工判定（禁止自动删除）
+docs/superpowers/plans/2026-12-11-p3b-intelligence-pipeline.md,DOC,23144,c4cb2a8610739069f867e293084e6255f645a93aff452dae10c0d2f81f4a4045,UNKNOWN,0,,manual_review,无引用、非 legacy、非空文件，需人工判定（禁止自动删除）
+docs/superpowers/plans/2026-12-11-p3c-application-api.md,DOC,16024,6720941559c56e85d7f6e75b00ff5c45f12b0769797cb9f824742510c2158110,UNKNOWN,0,,manual_review,无引用、非 legacy、非空文件，需人工判定（禁止自动删除）
+docs/superpowers/plans/2026-12-11-p3d-web-workspace.md,DOC,21480,ddb128b6337895bb3bd2db5dd207b38c0a6c6b004708db0a2353663763b460d2,UNKNOWN,0,,manual_review,无引用、非 legacy、非空文件，需人工判定（禁止自动删除）
+docs/superpowers/plans/README.md,DOC,2306,32abdbfa93c01ddc66a06aa5a8861b4a106cce92b517a1035af442184b2046a2,ACTIVE,1,,keep,被引用 1 次（import 或文本）
+docs/superpowers/specs/2026-12-11-p0-engineering-foundation-design.md,DOC,5628,3778e6138e68545de15457aea452aef436bce071cb2cb8f284caf3ffc2386b65,ACTIVE,1,,keep,被引用 1 次（import 或文本）
+docs/superpowers/specs/2026-12-11-p2-p3-design.md,DOC,21281,fc7cb1d4edd13d14677700f1473b85307e7667fafb9143d00525a9bcb113864b,ACTIVE,10,,keep,被引用 10 次（import 或文本）
+downtowndougbrown.com/crawler.py,LEGACY_DATA,1681,02b3e7fb65956a451d37734268f69e7dc20bd5644c2b80d9029d74eb8162fa1a,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+downtowndougbrown.com/index.md,LEGACY_DATA,125,aeec0ad58d497f6f4263e75e167c89d88a298c8b55a57878c8ca15cb1b231de8,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+dwarkesh.com/crawler.py,LEGACY_DATA,1667,ef779a3ec979dc2d7c70a4e2fb22b552baeee7dedad1d4fee9d01365c82ebd19,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+dwarkesh.com/index.md,LEGACY_DATA,102,efd2a8f0774a93a448b3994142ebf77ee6432d2f5fd1f4ada71ded24c1d46f64,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+dynomight.net/Daily/summary_2026-06-19.md,LEGACY_DATA,840,ea3d7c0f2bb3c9dfe326eed35254b229cc815916751884aac4edca718f2683de,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+dynomight.net/crawler.py,LEGACY_DATA,1664,307d17ed9e1394c4c9d5d25341838f0c1754477036cb71095d7379dcd229a22e,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+dynomight.net/index.md,LEGACY_DATA,100,df735126d6de1c1078818a5812e6fb9258673ec7c1db75cee07e4ceb5e68df28,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+eli.thegreenplace.net/crawler.py,LEGACY_DATA,1690,3bf892e83c86e8351f7a9bdb487042efb25be7c8118ea9236443ac61d83495e6,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+eli.thegreenplace.net/index.md,LEGACY_DATA,134,7e37e885ca74f3a4e2d65e5dd0b46c76cec1465328015d59d4e39ff01fa4ae5a,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+entropicthoughts.com/crawler.py,LEGACY_DATA,1678,cfafb889dbefe5018be17d0f04e385eb2993692c36e360e9e02898e2835a4cf7,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+entropicthoughts.com/index.md,LEGACY_DATA,121,3c982b8de9448008bd4b025e929fd67b6fa672e6cb43a256e0374d3e0cd2f9a6,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+ericmigi.com/crawler.py,LEGACY_DATA,1661,64f42a952291da23cd036c009d231b711d845530113d2363cdad61b8eae868bc,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+ericmigi.com/index.md,LEGACY_DATA,96,3270959f50d5ec870610879c8c65e238f1630aa64ddac2a907a8265667cd97dc,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+evanhahn.com/crawler.py,LEGACY_DATA,1662,512067665c9454dc00096ad25d803de3d4beccb95c46c08f9be03febad90510b,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+evanhahn.com/index.md,LEGACY_DATA,97,e5dc059873ce8ff6c6f551067591df073eef27b2d78d979ec88dd40ddc3d08b0,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+experimental-history.com/crawler.py,LEGACY_DATA,1686,4d312459b77473dd00e6de66c5cd3d1b8d3a08a29373a5baf07c9b9588b3e916,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+experimental-history.com/index.md,LEGACY_DATA,133,ca03ccc3de684b88a0aeb50c03f7019b36d570f150581050f1c3ec233a61cfe5,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+fabiensanglard.net/crawler.py,LEGACY_DATA,1673,1584f583c0cafd4c279e9d9358e443da7b1d4927cd9d239b81584e091e4867f5,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+fabiensanglard.net/index.md,LEGACY_DATA,114,3a5b992904fd9d0c48efc06ea058a1bba683d4af27dc77dd08e1826cbdad91ba,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+feed.py,ROOT_FILE,1067,6d828a58a41b98687b0c8937c640863f324e2f1b66e8ac266a7ebbb0c9b2ec23,ACTIVE,176,,keep,被引用 176 次（import 或文本）
+feeds.opml,RUNTIME,13905,64e3b66decd3d39d876f1b944d18c5a0a8c7febf82cd0c554ba68044ea8278e1,ACTIVE,35,legacy/,keep,被引用 35 次（import 或文本）
+filfre.net/crawler.py,LEGACY_DATA,1659,1ed93cb4d9d0b11fb4c4a0ef571cb4bc5033c144c9628018ea3e71740dd60d3e,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+filfre.net/index.md,LEGACY_DATA,92,28bd59aff7a64cdaa689bd732041e592a2e9cbb658f5573bb80656be247933a7,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+garymarcus.substack.com/crawler.py,LEGACY_DATA,1680,1645ad953fa7d72e12901643f652443d775551def0c8e5276755ac2bce87c20a,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+garymarcus.substack.com/index.md,LEGACY_DATA,126,e6a34a6e4802ccc65f0efa2c32fcf430301e893f8d042d4a29d03ebb8a1ac12d,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+geoffreylitt.com/crawler.py,LEGACY_DATA,1674,ed51f40b508bfe67b050dc13289a104ea445c5a5d33e153c33029e203f47b1ab,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+geoffreylitt.com/index.md,LEGACY_DATA,113,1a7bd9e1ba7148f32347b9e01f9f44488872a5d0a551bfca994cc87fd0b64232,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+geohot.github.io/crawler.py,LEGACY_DATA,1675,a8cfe12d222c3351b9668536efe0ce869a7cb2cfdb0c78434274dc28cf9f8fc9,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+geohot.github.io/index.md,LEGACY_DATA,114,c81d9533fda3ee23ecec2906bb53cd5512bc7db77ee86b9438e45e3e9c56f69d,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+gilesthomas.com/Daily/summary_2026-06-19.md,LEGACY_DATA,1231,3055b7ddb74b318e0e6b14ee457d0f7ba4bb3cb35e24bab5160cc46ecb403499,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+gilesthomas.com/crawler.py,LEGACY_DATA,1672,da5427b4a485039fedab0c9af98270cd472928551771881f09f1dd85ce2a00a7,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+gilesthomas.com/index.md,LEGACY_DATA,110,72c1543414723ac767ff5740a35f4dfef8651ffa507be393281e4491c32b17c6,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+grantslatton.com/crawler.py,LEGACY_DATA,1669,52c8f769e0d3bd264ca611202f3e709c976afe835b06f9cccfecea8cd9dfa4b8,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+grantslatton.com/index.md,LEGACY_DATA,108,a9838c445c8981eaf24ffc6831ca50aec306bc6d5f81ea383f1eab482a3c59fb,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+gwern.net/crawler.py,LEGACY_DATA,1661,3eef7599cedfd54581e11349741fb739fd697495a517723f4b2f93239fd45b35,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+gwern.net/index.md,LEGACY_DATA,93,920547470c04e4e2b322d1c7e6c3a5b5a9b650e00a44bf905013172fc2704dc4,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+herman.bearblog.dev/crawler.py,LEGACY_DATA,1673,a73e0941806b362bb12b0bd65c1b5a3f18d5d2e9900c67fdc1ed19aa85dda053,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+herman.bearblog.dev/index.md,LEGACY_DATA,115,bb52324d656f159c3d3ac55083a3a9cc94343b2785e51bc2d5f17f923e0f4466,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+hey.paris/crawler.py,LEGACY_DATA,1657,3171b5a0b03bb6121521da8aa311f3c5d5f210c8fc74b108909d349503094195,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+hey.paris/index.md,LEGACY_DATA,89,3f2963d2d5c5b6dcde96fcdea0e7e1157a58631222e614708247d14ea5356652,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+hugotunius.se/crawler.py,LEGACY_DATA,1664,e2119b79ea6e1200736b8b75006d071eccfa04a95395b4d1c3b908e8ea82f179,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+hugotunius.se/index.md,LEGACY_DATA,100,79bcdf5f52a464a5ea5fad954e08b7872b46a3631f629810acf55d1b94ea572d,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+idiallo.com/Daily/summary_2026-06-19.md,LEGACY_DATA,1002,f64d3de2bd98447e81f66da3a25b8e1a81c908026aa8e814a1e61ab24da0a097,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+idiallo.com/crawler.py,LEGACY_DATA,1660,21c1bc2a4e2212e4124182021a6d9c1aba504b5b4cdf69ae9032e578751982da,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+idiallo.com/index.md,LEGACY_DATA,94,3efa6fc3cbbaf462c618eb4ba2377d49feaadac401dfe7bab339a5975ec119a2,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+index.json,RUNTIME,16790,b113c80c2464cfa811b9a1ce17c01fd2b61bac44513464bb44d11e06a421bbe3,ACTIVE,121,legacy/,keep,被引用 121 次（import 或文本）
+index.json.bak-2026-06-19,RUNTIME,14202,08f237ba49f69d0773edc5eb3a000c0783a7e67c2126e8823069a32f55aac6a1,ACTIVE,7,legacy/,keep,被引用 7 次（import 或文本）
+it-notes.dragas.net/crawler.py,LEGACY_DATA,1673,914c11638bea9666c64fa6df417f7b12df462b3a670d865683251afe034044fe,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+it-notes.dragas.net/index.md,LEGACY_DATA,115,0b130e8cf41545f8f71907fe7b49ae226276cf3caf7647e36c23e9e0b2e045e2,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+jayd.ml/Daily/summary_2026-06-19.md,LEGACY_DATA,1120,53b0939a84f6c0967e1f27a4cbb257c34b701b6e2af01cc24a2509ca4f6eff18,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+jayd.ml/crawler.py,LEGACY_DATA,1652,c51b06749d6e74f652868d87a973b6b95d75d38125257d0066532c4ab4c1a6de,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+jayd.ml/index.md,LEGACY_DATA,82,ec7f931c8a221176baf2424f0ac7fadb44ba3f6e7fa5d25708c3dbdc210bd39b,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+jeffgeerling.com/Daily/summary_2026-06-19.md,LEGACY_DATA,1404,9c75364e421e95257d45151e237420ae060cc75c14888f1c2e93da35332312d1,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+jeffgeerling.com/crawler.py,LEGACY_DATA,1674,ab4869423a47414b904a325c1202fe2ac7effd558730d5797a54e809801a5636,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+jeffgeerling.com/index.md,LEGACY_DATA,113,632baca75c3969a71a37cd5f32dd1b086a90bb73c250a7f066872289ecd885b1,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+joanwestenberg.com/crawler.py,LEGACY_DATA,1669,90ce6cb7254666f107487ee5988cbdf2966934359027966c2b21db11c620c10c,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+joanwestenberg.com/index.md,LEGACY_DATA,110,e1486e4b44eb1136021452b6062e2c8be7cbdad094b654e460fedd46ffd1fc11,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+johndcook.com/crawler.py,LEGACY_DATA,1670,237675ba646c1a5161fd5382163ad4ba76a52fa7e6f03c6c04156ab2824a1757,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+johndcook.com/index.md,LEGACY_DATA,106,767a3c7351f5031a4e0b7ccaf646a39b46218a49a7ed97dd0a19b42ac24bf11d,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+jyn.dev/crawler.py,LEGACY_DATA,1652,97783ceee3a64b408232da38c3ef12eb135d31d93a14c7c6494a85950e1883c4,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+jyn.dev/index.md,LEGACY_DATA,82,9a9aa66eb1b3cdc42c4a44c0df6d0402aa6e3ada8d1bb662e17bb9e85df069d4,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+keygen.sh/crawler.py,LEGACY_DATA,1661,6e8b7497c481a18c72c6a53c6c7e0a59a0a7092a1adfe7160283e9c5d162b256,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+keygen.sh/index.md,LEGACY_DATA,93,d790382813a0f697f1c78dacfa31d4bc5fabb4e3f79f75884772df6be3211539,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+krebsonsecurity.com/crawler.py,LEGACY_DATA,1673,0bee3d8c4af8898e3e6552af3c545b58364a52dd30dd3d6651175fdee66897c2,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+krebsonsecurity.com/index.md,LEGACY_DATA,115,84d4fc11aaeda544595bdd16fef7200c64325dfc65e37c22132a60cb511f298a,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+lcamtuf.substack.com/crawler.py,LEGACY_DATA,1674,76e05e1ccf07404f63c7f56b22a32f4fd604294c2e66691e805d9ab39acdac66,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+lcamtuf.substack.com/index.md,LEGACY_DATA,117,198ae522cb50700aba128c06d19e3907975fb49e6ec72a9e226f9cf72710ef56,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+lucumr.pocoo.org/crawler.py,LEGACY_DATA,1671,4b041b8de68ddc4352f1364e16a7d85155476c19b5b46f827b53bb8926d74fbc,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+lucumr.pocoo.org/index.md,LEGACY_DATA,110,456942cc79ab6d36e1743562af88d38f0f15c73539af3084d7eb06db65141eaf,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+martinalderson.com/crawler.py,LEGACY_DATA,1674,4585c32e1bbe5b5deabd1fbdf6043977730ecdbb9850a7c42b8efd749252e2e6,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+martinalderson.com/index.md,LEGACY_DATA,115,28697693fcd0b53685971b2c559d4a8c467dd7eda4e7b78a1f167aabd85df68b,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+matduggan.com/crawler.py,LEGACY_DATA,1660,2d2f175c0083c8de5485e9bff54de68f3460ebfabc597af061cceee0a7f3fdef,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+matduggan.com/index.md,LEGACY_DATA,96,bd7bb9fce741b21c6684f86ddd599ea93fe776802966655a742bfc20ea73605f,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+matklad.github.io/crawler.py,LEGACY_DATA,1672,8a860f438e5080ba4f62a58a33da4815cdf6b0206db3c814714d76f29639c473,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+matklad.github.io/index.md,LEGACY_DATA,112,ed6b0c8d8517f901d88e06dc859c42a59762bfbd0129d9f44cdeacc2c58e5564,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+maurycyz.com/crawler.py,LEGACY_DATA,1663,6cb76d6bb52aeb6a28266f148a6578dd06db3630c64012868fd229115f179c05,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+maurycyz.com/index.md,LEGACY_DATA,98,b517944653fd3a97926a00d4cae0e332c7c0949dad7b2c53a965be26eed220b9,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+micahflee.com/crawler.py,LEGACY_DATA,1661,493336b8bee48f515186087467eeab9efa86e66127b46a56cfa77981085d6cc3,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+micahflee.com/index.md,LEGACY_DATA,97,e1763907ea875bc3c15aaf4d5769f202c58c8923252960b822b63d2cef91b0bc,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+michael.stapelberg.ch/Daily/summary_2026-06-19.md,LEGACY_DATA,1333,6e7081035ca61fe61f13b026697670932d8694b4eaa6d058e05622771fde9325,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+michael.stapelberg.ch/crawler.py,LEGACY_DATA,1680,c25ea34ccd818eafaa3ee2bebceba6e676e0a3e410b8d810f2fe0b888cd6f658,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+michael.stapelberg.ch/index.md,LEGACY_DATA,124,61e59410093b458ce62d0120c125b7a5b571c7d403bf185ab09ad25c22f620cc,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+miguelgrinberg.com/crawler.py,LEGACY_DATA,1675,ee876fbd9811fe00746cdbb76c1a97bfacd4ab58fa98c7fef170b22b8c2cd4f4,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+miguelgrinberg.com/index.md,LEGACY_DATA,116,5e8bda48e882269aa8770f23218859685418af54e64566b2fccd434230180441,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+minimaxir.com/crawler.py,LEGACY_DATA,1665,30bafcf11260f3310edad31bd073676283e47e93aa266dd24a143fe4364d9acd,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+minimaxir.com/index.md,LEGACY_DATA,101,1b28d10ac37a0b20663b4fd34e6ba2191fd7ee0be75be8a9289fec67413f6832,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+mitchellh.com/Daily/summary_2026-06-19.md,LEGACY_DATA,947,d4be5532ba6e5584a4da1484ac3e1ce7a203a02a4e06394007ac1f7d39c51838,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+mitchellh.com/crawler.py,LEGACY_DATA,1664,a943cd2e50d5aec0b493bc4a1078356a0143651696607ef6266d69b960ab0653,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+mitchellh.com/index.md,LEGACY_DATA,100,8ba79ac18d982298e43fa7c679990b871f034f5a2db3bc9163ca95b2e4e4f3ef,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+mjg59.dreamwidth.org/crawler.py,LEGACY_DATA,1678,9019fd0252f9f64ba7c85732911d8610aa9042a733fc38e6b38593f7f4abe20e,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+mjg59.dreamwidth.org/index.md,LEGACY_DATA,121,227ea6bde39773962ad83a2d33c826a4b96d2fe9a1feb21f0151e475df68360e,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+nesbitt.io/crawler.py,LEGACY_DATA,1658,71fda5fa9fcb711bd9cce208789e0b0f28749dfd45549ca528de3afd95c392b4,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+nesbitt.io/index.md,LEGACY_DATA,91,85209b052ffb32997b15010524b1b813aeed56ea4bf7c9a18918a32819c4c01d,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+oldvcr.blogspot.com/crawler.py,LEGACY_DATA,1687,c29ef49de5f45b13c2754682fc203a555e69721a4a7920586a529650c03791a7,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+oldvcr.blogspot.com/index.md,LEGACY_DATA,129,a5df87f3a97eea74ea91d59f162928b447ed001392649db1cb02596e4a1998e9,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+overreacted.io/crawler.py,LEGACY_DATA,1665,9708e568fc99aab2478d57cd34b828353081ba28e3d7384fa6c75d64ab8f1fae,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+overreacted.io/index.md,LEGACY_DATA,102,f49154234c3823b454601649822e49dd5d7b6582ef471dd35a4a05ff863440e5,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+paulgraham.com/crawler.py,LEGACY_DATA,1681,fee26cce9e32a5383bc3287010f9fb423af87f986338d3db3a0dd7ccbc7dfbb8,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+paulgraham.com/index.md,LEGACY_DATA,118,5c9ef38123ca4da6950594a975b428c1562bb72e19001060f483e33f3c750f66,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+philiplaine.com/crawler.py,LEGACY_DATA,1669,5202a3889d3d002acebd34793ab1e7c486c750370f93a87f74afc33ef2470268,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+philiplaine.com/index.md,LEGACY_DATA,107,2d4242bc0e0b26aa56e6f1b1abb9ae9b7a3db94bb7f71792e6ab3a1ad8d6245b,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+pluralistic.net/crawler.py,LEGACY_DATA,1665,44cdf2b0878d7001e91d235170e8d2c2afe3a7080bb92b05200a2ed3f76e098f,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+pluralistic.net/index.md,LEGACY_DATA,103,56eb62066491228408d8f0c1033b8b41f8ba4bf2ed51183c1f5171f0a507afeb,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+pyproject.toml,CONFIG,5171,017ba4d3d1fb0cb62293e4401954c177c7090fc7e64b103dd937701ce9f9f432,ACTIVE,24,,keep,被引用 24 次（import 或文本）
+rachelbythebay.com/crawler.py,LEGACY_DATA,1676,10c1c9da7c948d13ce16f25929a03b7f8ec6b895eeac7af15eb26bd38ad57940,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+rachelbythebay.com/index.md,LEGACY_DATA,117,ad4592e24ec9e4bd5e68f9fd96c231e8550731c93afa67383464b7205f378334,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+rakhim.exotext.com/Daily/summary_2026-06-19.md,LEGACY_DATA,1280,8d1b83103cb2f415a4cb256e7ca8d4a7de186bebcf8e8d707935af940beb241e,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+rakhim.exotext.com/crawler.py,LEGACY_DATA,1673,7ef509a18ac755f2827365589c3a27cad2b5d3d918f13c0c09ad2afd2657fe1b,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+rakhim.exotext.com/index.md,LEGACY_DATA,114,533c31cbaabb8667e1d1d57b97ff509dc913611e42db62fec48bd2bdc0f979b1,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+refactoringenglish.com/Daily/summary_2026-06-19.md,LEGACY_DATA,1193,3b43d3f00e57012d8629c8bfd163e62e1dae58c376c06419ba7208ee9cb53fe1,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+refactoringenglish.com/crawler.py,LEGACY_DATA,1683,63cd84c05b801d3abbf803eb66d3e7e918c9cb8770c5c44fd2a83f3db7efb013,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+refactoringenglish.com/index.md,LEGACY_DATA,128,75851c970e3bca238f52ce41e8ea6d4b7ff1a094a0e11071f2d7acf66ebc494a,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+requirements.txt,CONFIG,365,636c574a593c5f786b4e4cb34e3235f3d2f5960bcfec07e161256ea33b034aed,ACTIVE,20,,keep,被引用 20 次（import 或文本）
+righto.com/crawler.py,LEGACY_DATA,1673,04d97132dc626e16d471671f8ea9ebf7ae40360961d8c44785eea911f907d4bc,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+righto.com/index.md,LEGACY_DATA,106,1958945254ea72534d9a8b5b98884f5b093d11732b1fbf696e9461da54474b07,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+scripts/audit_repository.py,SCRIPT,22513,ceb46efc807d156bb0eb7e2382db1fcd9ee43f9d0e5660b33977e6fb5093c079,ACTIVE,11,,keep,被引用 11 次（import 或文本）
+scripts/benchmark.py,SCRIPT,12095,7c24e33252f169d98e5ddeb47d6a0b760b5f57cf998624a3fe6f367262ee7c72,ACTIVE,6,,keep,被引用 6 次（import 或文本）
+scripts/live_audit.py,SCRIPT,7643,c1fe948d5bc87544bdccd9279f15304c163047ab2c5409106f8c142d9ceb834d,ACTIVE,6,,keep,被引用 6 次（import 或文本）
+scripts/migrate_sources.py,SCRIPT,4161,dc5ad8f16bf257f3805bf8de9d696c6d8262a7ee28960e5578cc0cb6e97dc3fd,ACTIVE,7,,keep,被引用 7 次（import 或文本）
+scripts/mutation_check.py,SCRIPT,5629,ff1fd87e978224a713d8dd01fd88f7cdaa48f27089ad856e75401ab8ea1e6a4a,ACTIVE,20,,keep,被引用 20 次（import 或文本）
+scripts/reproduce_p0.py,SCRIPT,29236,90378046695df7ff0d86525f9ea75ea84085b1f646b08571e6206c227ca60046,ACTIVE,22,,keep,被引用 22 次（import 或文本）
+scripts/verify_p0.sh,SCRIPT,8145,2be03c88d0f0d54b237168d17a64919136f74b5f8faac467170766ab11e86081,ACTIVE,6,,keep,被引用 6 次（import 或文本）
+scripts/verify_p1.sh,SCRIPT,6473,2feb8e8d0ddfb5bf52b17358b47f79a6171dc2519190ee24dd011b3767261893,ACTIVE,9,,keep,被引用 9 次（import 或文本）
+seangoedecke.com/Daily/summary_2026-06-19.md,LEGACY_DATA,1031,4ba492c732828d03e255c9dabb8e80de29faf5a313d6f51cef510290db223c52,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+seangoedecke.com/crawler.py,LEGACY_DATA,1673,c85bf76a4b318b151c6e329ca502869f2cdc857d0b9627f527ee1000bed231b7,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+seangoedecke.com/index.md,LEGACY_DATA,112,8a44d92393b51be5292e660aa24eb2264eb35fa60094b667dec44e6f3926edd5,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+setup.sh,DEPLOY,3028,3dc7b95334f806ed6ee267e0ceb31694e649e688b63b9354c6714226bf761739,ACTIVE,10,scripts/,keep,被引用 10 次（import 或文本）
+shkspr.mobi/crawler.py,LEGACY_DATA,1662,064954d23fb5b048f0f9ee81c39f0ba2de7cb9e99f66d97c6e3018623b687ad3,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+shkspr.mobi/index.md,LEGACY_DATA,96,e060c54c1bf30b47a2249c23de590329d402f683f525b0ccbc4b75bb15baf853,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+simone.org/crawler.py,LEGACY_DATA,1655,719d9a1039f16839fcf472382c69e1f77eeaa7391ebaa623ad34bfd5d703d959,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+simone.org/index.md,LEGACY_DATA,88,611b8bf24d0237c664d7c90dc4c42a13ef23ec6cb88f0f1c223f32fba0462bf1,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+simonwillison.net/crawler.py,LEGACY_DATA,1680,9800e7e8d53ec93d24d239ce0a7627a809787628b310dbe3cee11fd8f2f08603,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+simonwillison.net/index.md,LEGACY_DATA,120,894fd7cfe6e5b46862b490fb190b1e18b6b766c2f4bd4c6a3ad5119280ffa63d,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+skyfall.dev/crawler.py,LEGACY_DATA,1659,b93538803b1805b2cd5eb6b55b2f0ac34d9b7c62f148ad6b8f67ca2dd1043563,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+skyfall.dev/index.md,LEGACY_DATA,93,438032d8ca1b04dd6e0f085390ca270dae8a4669f07c1595810c1a7cbeafa392,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+src/blogfeeds/__init__.py,SOURCE,849,070b5fd718a049af8ee7d1f77cea8d63b0e47ace1168a29f9a782bd6cbe1972c,ACTIVE,19,,keep,被引用 19 次（import 或文本）
+src/blogfeeds/__main__.py,SOURCE,160,489ffb3a14bd1a086fe565a54728d91be14905db9840389c84c77bd2bc7a1f67,UNKNOWN,0,,manual_review,无引用、非 legacy、非空文件，需人工判定（禁止自动删除）
+src/blogfeeds/acquisition.py,SOURCE,23024,1b8e72fb86cad9c89da0d9773a2cc1c973ebcca357d0c17db9c7eaf9fc120a19,ACTIVE,10,,keep,被引用 10 次（import 或文本）
+src/blogfeeds/async_http.py,SOURCE,12421,c3af0e9481012c834976e8d96a40d9bd2e373039b53e14e5301e9b7f3afa9b45,ACTIVE,4,,keep,被引用 4 次（import 或文本）
+src/blogfeeds/cli.py,SOURCE,14004,5e16771f8b965f7684660ed13cac0750365ef9c54924ada29c1156d67f13074f,ACTIVE,16,,keep,被引用 16 次（import 或文本）
+src/blogfeeds/cli_fetch.py,SOURCE,17276,6bdb78d76ed21ce3384fb12e976a19c154c810ae85c37e2afb25aaa0d5c5fe96,ACTIVE,2,,keep,被引用 2 次（import 或文本）
+src/blogfeeds/cli_sources.py,SOURCE,8219,3fb9ddc4c7022dc8bcc22ddae4f62697f1cf1ec44c0e5df7d2766783b2f6a728,ACTIVE,2,,keep,被引用 2 次（import 或文本）
+src/blogfeeds/combined.py,SOURCE,2401,293a75293b8711d8b197cc14b67867ce1cd42d2cea066a4fa76b69018b83a0e2,ACTIVE,2,,keep,被引用 2 次（import 或文本）
+src/blogfeeds/config.py,SOURCE,8912,128e99308db81bdcf8b3e3eff20bf39661b304b7efbb8361a28a4654d65a6ad3,ACTIVE,27,,keep,被引用 27 次（import 或文本）
+src/blogfeeds/core.py,SOURCE,6969,3d4069744b455ac5e7d27dccad35822d68216d7f4fd5ed1a4bb2c11a62460522,ACTIVE,9,,keep,被引用 9 次（import 或文本）
+src/blogfeeds/curl_transport.py,SOURCE,3126,77a4de7cf0b8dc3bc4f2c3c3b5a6faa34a4375673d54e86d760873c58e97257c,ACTIVE,3,,keep,被引用 3 次（import 或文本）
+src/blogfeeds/db/__init__.py,SOURCE,823,e9268d24fe37e7c7632fba81bdf746209a8f3eb4c3257b629c62d0ee9028e102,ACTIVE,3,,keep,被引用 3 次（import 或文本）
+src/blogfeeds/db/database.py,SOURCE,7991,b753d0c86fd603bf41352bfb4df5e841c90f2be2b4e6a44512604f9d3d6d6130,ACTIVE,8,,keep,被引用 8 次（import 或文本）
+src/blogfeeds/db/migrations/0001_initial.sql,SOURCE,6593,c4665dbffc29889eea604accb7ecb41e3cc35a7757d32e099d27f245cb22d7a5,ACTIVE,3,,keep,被引用 3 次（import 或文本）
+src/blogfeeds/db/raw_store.py,SOURCE,4018,107df86d18384fd522858dd581ff36137f0e910119965a758ef253c0a51eafa3,ACTIVE,7,,keep,被引用 7 次（import 或文本）
+src/blogfeeds/db/repository.py,SOURCE,19892,3372c7c975e9c4b60c42e1b51be8211224fbea6d1d3088af9a7e1570fb38b00c,ACTIVE,6,,keep,被引用 6 次（import 或文本）
+src/blogfeeds/db/sqlite_state.py,SOURCE,2739,05b786dffa55c81e00fdbed59987f6d88795184f68207f403ce2bc4ad69c796b,ACTIVE,4,,keep,被引用 4 次（import 或文本）
+src/blogfeeds/errors.py,SOURCE,2699,e30ddc70943894465f169e08d7255f9e7d92928c9491ce6fbe52d116462b6694,ACTIVE,18,,keep,被引用 18 次（import 或文本）
+src/blogfeeds/feedparse.py,SOURCE,5979,b194e2abb528225eef20e5fbabaeffc8dce6b37a8116176f115d33f460c92ecf,ACTIVE,7,,keep,被引用 7 次（import 或文本）
+src/blogfeeds/fetcher.py,SOURCE,7096,64f164af68c4f909271889e2cfb985271c9f7b0a0562c61113b6cca90d87cd23,ACTIVE,11,,keep,被引用 11 次（import 或文本）
+src/blogfeeds/fetchers/__init__.py,SOURCE,464,d54115839f188493d106f1fcffb6862fccead9914c376d71554b8262de00d091,ACTIVE,3,,keep,被引用 3 次（import 或文本）
+src/blogfeeds/fetchers/direct.py,SOURCE,2062,b5d976dc16a36352ac42c020bf5e25251b40944c21a613a624066570b80bf276,ACTIVE,5,,keep,被引用 5 次（import 或文本）
+src/blogfeeds/fetchers/html_parse.py,SOURCE,701,9f3d02a26591880797df025cc86bb687cd3719acf64b061284c7210b5988be97,ACTIVE,1,,keep,被引用 1 次（import 或文本）
+src/blogfeeds/fetchers/proxy_curl.py,SOURCE,1677,6da52f1baaff90966ae9ed78ba4185923259c958cada89976f1869a52862276c,ACTIVE,3,,keep,被引用 3 次（import 或文本）
+src/blogfeeds/fetchers/rsshub.py,SOURCE,822,186941f028cd94c1020552c09c3ce07070e58c33adcd810b279538a190db8b76,ACTIVE,1,,keep,被引用 1 次（import 或文本）
+src/blogfeeds/index.py,SOURCE,5267,4800342fbd40f0d579c27f5ff60e7e9b1e92c729432dec51abf93306fa18ca70,ACTIVE,5,,keep,被引用 5 次（import 或文本）
+src/blogfeeds/ingest.py,SOURCE,6823,256c4853f9d802b081880e70a81dbddbefa73d75c4dee8343d44c49cc5ea1f10,ACTIVE,5,,keep,被引用 5 次（import 或文本）
+src/blogfeeds/log.py,SOURCE,3553,6053cb7c186e5ab022e312e21f5de003abbda17511748203fa5622ddd3630888,ACTIVE,19,,keep,被引用 19 次（import 或文本）
+src/blogfeeds/models.py,SOURCE,10696,97359343d2667b53a7280c0f761e9efa292db4c06e5564dcd3e88182258f8924,ACTIVE,23,,keep,被引用 23 次（import 或文本）
+src/blogfeeds/normalize.py,SOURCE,6820,455da4fc75b8cd71b41a247b6832a7a01b5e3cf47d43dfb94a959073447c4476,ACTIVE,7,,keep,被引用 7 次（import 或文本）
+src/blogfeeds/registry.py,SOURCE,5185,62769ff73e2396ae425ecc06f99023fbc793c8eef25cad4a54a7b2e33960b3a7,ACTIVE,7,,keep,被引用 7 次（import 或文本）
+src/blogfeeds/retry.py,SOURCE,3735,d2a2c2145dd2dae760955adb0c197c542d5061bf650d36da800a693f026e7b09,ACTIVE,4,,keep,被引用 4 次（import 或文本）
+src/blogfeeds/sources.py,SOURCE,19182,f01c0cdcd96021fa60a4566230c5bd5b6a110b9566ad515a97f99a644f9f1f75,ACTIVE,14,,keep,被引用 14 次（import 或文本）
+src/blogfeeds/state.py,SOURCE,3517,f936b8b8d2adea60e45d6e054ac1bca729cece8f5ffe9816a6bb13e774af8460,ACTIVE,7,,keep,被引用 7 次（import 或文本）
+src/blogfeeds/storage.py,SOURCE,2752,47df3950692f2bb30f78534ac3beecfdbe11ca218e9c628688e8b9abe9dfc415,ACTIVE,7,,keep,被引用 7 次（import 或文本）
+src/blogfeeds/url_policy.py,SOURCE,9018,f1697a5438b411ed5e8b03f31518f956051c613edd66b1d87b86d03bf837c06b,ACTIVE,17,,keep,被引用 17 次（import 或文本）
+steveblank.com/crawler.py,LEGACY_DATA,1663,d8cd2d3c09651f546f10403a47e3ba648b14c8c697e14959e9ee5f69cb5f606d,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+steveblank.com/index.md,LEGACY_DATA,100,a4b373a4d81ce23a1c9eaad4cfde88f904bacf6f4c805fe63d08ccf3c5ea6b23,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+susam.net/crawler.py,LEGACY_DATA,1656,1c45eedfc06970932ce74b929524caa88d28a5a9c762fab389e9aea269204051,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+susam.net/index.md,LEGACY_DATA,88,77417019f5dfec29ca91c2813d168b3cf53e0f03aaec4aa0a5f919ca26b96c8d,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+tedium.co/crawler.py,LEGACY_DATA,1653,2c964b3561bed0569271c3cbfb8331572dbbf9d9597f67ee53427bbef43cc9cd,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+tedium.co/index.md,LEGACY_DATA,85,e92ca55bb7e6956ce7e87452f9e4900f7b0d80bb1887112d954486fbeb167361,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+tedunangst.com/crawler.py,LEGACY_DATA,1670,7a89c1c16b12ea514b393aee6c37725753cd415846489703b377e1f95c8e93d4,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+tedunangst.com/index.md,LEGACY_DATA,107,6b1458c4f262dc27588394e357d47d821406fd22f15c67cdfa60f49038870d4d,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+terriblesoftware.org/crawler.py,LEGACY_DATA,1675,8aa0e84cdcdc0d6b22f9dab3cb4fd0d64e9185401e6e70a6623fac46916f0bf7,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+terriblesoftware.org/index.md,LEGACY_DATA,118,db1e06c50367e1be056735772dd9e1d795cfbf1f688da40c9505a757adf6c222,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+tests/acq_server.py,TEST,10128,776ed77f6d6093fb010a3d395e3dda7904d8d27d717829fb6b7699863b1e6df0,ACTIVE,3,,keep,被引用 3 次（import 或文本）
+tests/conftest.py,TEST,7317,be3a6243691aa57f03278c8cf50a72ae01a774510e014b3956610fceacf5cc67,ACTIVE,2,,keep,被引用 2 次（import 或文本）
+tests/test_acquisition.py,TEST,15283,4195ff804cebea9a2ed0c6c7e50674452b8fa8443305f6171b7deb98744f8dc7,ACTIVE,9,,keep,被引用 9 次（import 或文本）
+tests/test_audit_repository.py,TEST,3771,7d8b0b37395dc7c052dae0ade4fe1d8cee50a8154377e70c0ea552d66a2ba437,ACTIVE,4,,keep,被引用 4 次（import 或文本）
+tests/test_clashx_removed.py,TEST,3737,5051a39bab57079f6e3e9365e36306d9b32bc1b2983f51b81a5bc80143bf86c6,ACTIVE,12,,keep,被引用 12 次（import 或文本）
+tests/test_cli_contract.py,TEST,4752,b112f64030e5bcdaf84c9a0fb2dd5102cd2d05cc799a3234b0cace43c121f517,ACTIVE,6,,keep,被引用 6 次（import 或文本）
+tests/test_cli_fetch.py,TEST,6807,20eb7ac53184d324984fd99edd58b898f06b390c93e983fc35d0a4890630579d,ACTIVE,1,,keep,被引用 1 次（import 或文本）
+tests/test_cli_sources.py,TEST,4650,49164158643361a33dad99e717c5a64f6b677791083d5152e827824049cf114f,ACTIVE,1,,keep,被引用 1 次（import 或文本）
+tests/test_config.py,TEST,4870,191ff41ff6fcca4b6d278740b0591f12968408408c18fca2a6c38013e6cef4f2,UNKNOWN,0,,manual_review,无引用、非 legacy、非空文件，需人工判定（禁止自动删除）
+tests/test_curl_transport.py,TEST,4243,26ee5ddd7098a92d89135b55ac362c52c131d72c2074ea11d52bf17e848f378f,ACTIVE,5,,keep,被引用 5 次（import 或文本）
+tests/test_date_and_stats.py,TEST,4955,67f1de69e24aa00c962d618d4a8c1fd92d479f74b6447b8a362a92919a2ac318,ACTIVE,4,,keep,被引用 4 次（import 或文本）
+tests/test_db.py,TEST,12451,639e4ea14a8d8e413c1a58f8d4fb7bdc90c13078ef6eda534dfa937f510e7f7c,ACTIVE,9,,keep,被引用 9 次（import 或文本）
+tests/test_feed_validation.py,TEST,6311,e12286f562508cb7eed467cd539fb93ab8588d9f0fb3e4b5f585984ea989b90f,ACTIVE,6,,keep,被引用 6 次（import 或文本）
+tests/test_fetchers.py,TEST,5137,cf968e1b1a666b2dc19608973b219ef347eb15949addaef05e4002f2dce64d10,ACTIVE,2,,keep,被引用 2 次（import 或文本）
+tests/test_idempotency.py,TEST,3532,2eae944206b1968e5171697bd8a3f42a491dfa3ac8b475c549b03526e3e3e36a,ACTIVE,3,,keep,被引用 3 次（import 或文本）
+tests/test_ingestion_e2e.py,TEST,4895,611e652d9a14a63269a87506900247bb40fe17116f5e6938defa19b739066c14,ACTIVE,7,,keep,被引用 7 次（import 或文本）
+tests/test_registry_inventory.py,TEST,3890,7dd65eb5d83ebd813391f70d1e2311e26a66014996816b468e6d8b5ab38205ed,ACTIVE,9,,keep,被引用 9 次（import 或文本）
+tests/test_retry_and_normalize.py,TEST,9328,be43f855c33c60106044399237fd69a4be3f8466601928f6576cae3f9c8cee31,ACTIVE,2,,keep,被引用 2 次（import 或文本）
+tests/test_secrets.py,TEST,5031,4b717a9e8bc760271cc9e7e630a5eae243474d79793caba26ac13064f28264b2,ACTIVE,9,,keep,被引用 9 次（import 或文本）
+tests/test_sources.py,TEST,11514,6291db16c0e97d088ed07ba4bcada905c54de997214d96a6c9779629c9a1c2b2,ACTIVE,4,,keep,被引用 4 次（import 或文本）
+tests/test_storage.py,TEST,1868,d04c71bc479f6480c22cb31d610488d31c084ff463f3713aea2fcc6c38ac340b,UNKNOWN,0,,manual_review,无引用、非 legacy、非空文件，需人工判定（禁止自动删除）
+timsh.org/crawler.py,LEGACY_DATA,1652,bc2b01ded775fb9a2aa8ee6e9b010215dc31e3c0bba56d0dccb51112a4f8caac,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+timsh.org/index.md,LEGACY_DATA,84,700023f970746cafc282e0d79c8ded7885a7fbaf223a0a7b188965d0e66b2beb,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+tomrenner.com/Daily/summary_2026-06-19.md,LEGACY_DATA,1090,98f001953417a6fd466c8d1a5bbd48ddebbd0dc387fc0c94580a35699aaf4fc8,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+tomrenner.com/crawler.py,LEGACY_DATA,1665,27cf35c9698dc0c62e2232489268e7b7941de6db715f3a63c3764db10e55ba4b,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+tomrenner.com/index.md,LEGACY_DATA,101,a0c34b7d8ad8c1d3fb00db2bb094783aca5c1c0f9fed84c22bf026c1ff504252,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+troyhunt.com/crawler.py,LEGACY_DATA,1662,5d1efa95787b3f2f2bd761b5e5fce9d281c0d088124a7592292b74b9ad73ce0e,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+troyhunt.com/index.md,LEGACY_DATA,97,53a286bf18cdbf06a257fba11a307df157623c1d5357ba0569e7c0ebf780dac8,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+utcc.utoronto.ca_~cks/crawler.py,LEGACY_DATA,1688,e45235f0f4974586281e58535d25955a0f54254f69fc053bb6702fadebb2bbb9,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+utcc.utoronto.ca_~cks/index.md,LEGACY_DATA,132,3b86291d6a5ab5e31492079d5132d915c45c066f926bfea8c5e6e99ced3bcb61,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+uv.lock,CONFIG,809187,5a8e8e0ddbbaa998f844f1bc512972e224def65aead6bcbbbf1a9b79ce109448,ACTIVE,23,,keep,被引用 23 次（import 或文本）
+wheresyoured.at/crawler.py,LEGACY_DATA,1668,e3b5429a879788bbb68587cb2b19f8089c310b58debcafaf223e6a26c0ad9aa5,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+wheresyoured.at/index.md,LEGACY_DATA,106,9d467c43926c8ddb94c993c60eb021fbbcfb4d48fd5b8a0b3a1f121a519e9d08,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+worksonmymachine.substack.com/crawler.py,LEGACY_DATA,1692,326f740a5c9a192659db58b3d11b819f7169d213ecc624cce7d8a0cdf853f7a5,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+worksonmymachine.substack.com/index.md,LEGACY_DATA,144,f590a7da5ebaa32af4b05f62a791b629194ed24fb5ed9823f7848174f573f7d5,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+xania.org/crawler.py,LEGACY_DATA,1652,ef7e783846f1a166147aa343566177ad999dc47dfc612ec563078fc9256d880b,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+xania.org/index.md,LEGACY_DATA,84,d58e87007ffe1cd10cda4ada142e419120e593057d8663eb3a646d2a869437cd,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+xeiaso.net/crawler.py,LEGACY_DATA,1658,5991e4640eeb7c51ec02f6ff2805bdb91af9957c8ac73fa41d9dd25550b615c0,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+xeiaso.net/index.md,LEGACY_DATA,91,bd4290367015f2dcb067643ae5e82dd4aa0551e5184d855660b29b11a4fe201b,LEGACY,0,legacy/sources/,archive,位于信源数据目录（含 index.md），随该目录整体归档，只读保留
+开发记录_2026-06-19.md,DOC,8607,fa351da99e167739068cae29d7eecd357c88a174762e4aa4bd0d2950b3fef8af,ACTIVE,9,docs/,keep,被引用 9 次（import 或文本）

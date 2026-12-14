@@ -1,0 +1,45 @@
+# ── 本地环境与凭据 ──────────────────────────────────────────────
+# 真实凭据只存在于 .env（不入库）；模板见 .env.example
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# ── Python 运行时 ───────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+
+# ── 工具缓存 ────────────────────────────────────────────────────
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+coverage.xml
+junit.xml
+
+# ── 运行时数据（SQLite 与原始响应，不入库）──────────────────────
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# ── 日志与临时产物 ──────────────────────────────────────────────
+*.log
+logs/
+.DS_Store
+
+# ── 注意 ────────────────────────────────────────────────────────
+# 不要忽略历史数据资产：它们现在在 legacy/ 下（92 个信源目录、Daily/summary_*.md、
+# combined_raw_*.md、index.json、feeds.opml），必须随仓库受版本控制（Phase 0 DoD）。
+# 根目录已经不再存放这些文件；data/exports/index.json 等运行期产物落 data/ 下，
+# 由上面的 `data/` 规则排除，这是有意的（产物不入库，历史副本在 legacy/）。
+
+# superpowers SDD 工作区（gitignored 草稿）
+.superpowers/
