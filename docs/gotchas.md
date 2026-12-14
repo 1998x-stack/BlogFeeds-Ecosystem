@@ -207,9 +207,9 @@ valid / empty / truncated / atom / notafeed 五种 fixture。加新 fixture 时�
 | 编号 | 归属 |
 |------|------|
 | G35 | `2026-12-11-p2b-knowledge-foundation.md` **Task 2** |
-| G36 | `2026-12-11-p2b0-critical-hardening.md` **Task 2**（2026-12-15 从 P2-C 改派：P2-C Task 1–9 从未覆盖它） |
+| G36 | `2026-12-11-p2b0-critical-hardening.md` **Task 2**（2026-12-15 从 P2-C 改派：P2-C Task 1–9 从未覆盖它）——**FIXED_VERIFIED**（`tests/test_dns_binding.py`，Gate G2-B0） |
 | G37 | **尚无任务承接**——`2026-12-11-p2c-retrieval-reliability.md` Task 1–9 均不含；要开工须先修订该计划 |
-| G38 | `2026-12-11-p2b0-critical-hardening.md` **Task 2**（代理决策在那里做出：入库路径 DIRECT only） |
+| G38 | `2026-12-11-p2b0-critical-hardening.md` **Task 2**（代理决策在那里做出：入库路径 DIRECT only）——**FIXED_VERIFIED**（`tests/test_dns_binding.py::test_http_proxy_on_ingest_path_is_an_explicit_error`，Gate G2-B0） |
 | G39 | **尚无任务承接**——同上（Task 9 的四项不含“独立超限状态 + 每源上限”） |
 | G40 | **尚无任务承接**——同上（“新增退出码或改写退出码契约”是独立决定，不在 Task 9） |
 | G41 | `2026-12-11-p2c-retrieval-reliability.md` **Task 6**（`db check` 加 `raw_orphans`） |
@@ -252,11 +252,14 @@ valid / empty / truncated / atom / notafeed 五种 fixture。加新 fixture 时�
   2026-12-15 改派：此前记在 P2-C，但 `2026-12-11-p2c-retrieval-reliability.md` 的 Task 1–9 从未覆盖它。
 * 回归测试：`tests/test_dns_binding.py`——用“两个回环地址各起一个 fixture server、连接落在哪个实例”
   作为证据（`(validated_hits, rebound_hits) == (1, 0)`），不是“策略函数被调用过”。
-* 现状：**已修**（P2-B.0 Task 2）。解析结果变成契约（`UrlPolicy.resolve_and_validate()` →
+  核心用例 `tests/test_dns_binding.py::test_rebinding_answer_is_never_dialled`；
+  另有一条公开入口冒烟 `tests/test_p2b0_gate.py::test_g36_the_pinned_resolver_never_falls_back_to_system_resolution`。
+* 现状：**FIXED_VERIFIED**（P2-B.0 Task 2；Gate G2-B0 在 `a7c18ca` 上跑绿，
+  `pytest tests/test_dns_binding.py -q` = 30 passed）。解析结果变成契约（`UrlPolicy.resolve_and_validate()` →
   `ResolvedTarget`），每跳钉进 session 级的 `PinnedResolver`，连接器 `use_dns_cache=False` +
   `force_close=True`；一次运行仍然只有一个 `ClientSession`。复现与机制见
   `docs/evidence/P2/critical-hardening.md` §「G36 + G38」。
-* 残余风险：威胁模型上是“攻击者掌控目标域名的权威 DNS”。**不要**把它写成“SSRF 可绕过”：
+* 残余风险（**这一条仍开着**，不随 FIXED_VERIFIED 一起关闭）：威胁模型上是“攻击者掌控目标域名的权威 DNS”。**不要**把它写成“SSRF 可绕过”：
   重定向路径逐跳重新校验，重定向到私有地址会被拒。修好之后剩下的窗口只有两处：
   ①注入的外部 session 若其 connector 不是用同一个 `PinnedResolver` 构造的，钉住不生效
   （生产 legacy 链路已由 `core.run_async` 建钉住 session，测试注入裸 session 只验证策略与重定向）；
@@ -296,9 +299,12 @@ valid / empty / truncated / atom / notafeed 五种 fixture。加新 fixture 时�
   legacy `proxy_curl` 路径保留（手工排障用），但它**无法**钉住地址（解析发生在代理侧），
   这一点作为 G36 的残余风险写进 `docs/evidence/P2/critical-hardening.md`。
   具体实现与回归测试见该计划 Task 2。
-* 现状：**已修**。入库路径（`feed.py fetch`）配了 `BLOG_FEEDS_HTTP_PROXY` 就在第一次请求前以退出码 3
-  失败，消息指向 `--chain proxy_curl`；`.env.example` 已写明代理只影响 legacy 链。
-  回归测试：`tests/test_dns_binding.py::test_http_proxy_on_ingest_path_is_an_explicit_error`。
+* 现状：**FIXED_VERIFIED**（入库路径侧）。入库路径（`feed.py fetch`）配了 `BLOG_FEEDS_HTTP_PROXY`
+  就在第一次请求前以退出码 3 失败，消息指向 `--chain proxy_curl`；`.env.example` 已写明代理只影响
+  legacy 链。回归测试：`tests/test_dns_binding.py::test_http_proxy_on_ingest_path_is_an_explicit_error`、
+  公开入口冒烟 `tests/test_p2b0_gate.py::test_g38_http_proxy_on_the_ingest_path_is_a_config_error`；
+  Gate G2-B0 在 `a7c18ca` 上跑绿（`pytest tests/test_dns_binding.py -q` = 30 passed）。
+  **注意口径**：验收的是“入库路径不再静默忽略代理”，不是“代理可用”。
 * 残余风险：“代理只影响 legacy 链”仍可能被误解；显式报错把“静默无效”换成了“启动即失败”，
   但没有提供任何入库路径的代理实现。
 

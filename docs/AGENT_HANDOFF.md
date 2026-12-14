@@ -10,7 +10,8 @@
 `BlogFeeds-Ecosystem`：抓取 **92 个独立技术博客**的 RSS/Atom，
 生成每源摘要与每日合并产物，并把文章**增量**写入 SQLite。
 
-当前状态：**P0（工程基线）+ P0.5（移除 ClashX）+ P1（可靠采集引擎）已完成**。
+当前状态：**P0（工程基线）、P0.5（移除 ClashX）、P1（可靠采集引擎）、P2-A（仓库治理）、
+P2-B.0（关键加固，Gate **G2-B0 PASS**）均已完成**；下一步是 P2-B（提取 Task 4/5/7 的前置门已通过）。
 
 ---
 
@@ -20,7 +21,7 @@
 cd BlogFeeds-Ecosystem
 uv sync --locked --extra dev        # 锁定依赖，含开发工具
 .venv/bin/python feed.py doctor --json     # 自检（配置/DB/可写性）
-.venv/bin/python -m pytest -q              # 全量 pytest（当前 350 passed，取自 docs/evidence/gate-commands.md），全离线
+.venv/bin/python -m pytest -q              # 全量 pytest（当前 431 passed，取自 docs/evidence/P2/critical-hardening-gate.md），全离线
 .venv/bin/python feed.py sources validate --json   # 92 源，ok
 .venv/bin/python feed.py fetch --limit 3           # 真实抓 3 个源（需要网络）
 .venv/bin/python feed.py stats --json              # 数据库统计
@@ -131,8 +132,15 @@ gitleaks dir . --config .gitleaks.toml --redact --exit-code 1   # 期望 exit 0
 
 **没有实际运行就不能声称通过**；未运行的项写 **NOT RUN**。
 
-> P2-B.0 的门是 `bash scripts/verify_g2b0.sh`（四个回归套件 + 上列全部检查 + “本阶段未新增迁移编号”自证），
-> 证据写入 `docs/evidence/P2/critical-hardening.md`。**G2-B0 未 PASS，P2-B 不得启用 HTML 正文提取**。
+> P2-B.0 的门是 `bash scripts/verify_p2b0.sh`（四个回归套件 + 上列全部检查 + “本阶段未新增迁移编号”自证），
+> 机器输出写入 `docs/evidence/P2/critical-hardening-gate.md`，结论在
+> `docs/evidence/P2/critical-hardening.md` §「Gate G2-B0」。
+>
+> **状态：`G2-B0 PASS`**（2026-12-14，实测 HEAD `a7c18ca`；提交范围 `106b44f`..`a7c18ca`
+> ＝ 四个加固修复 + 机器门）。CI 项在该次采集里是 **NOT RUN**（无 Run ID，gotchas G43）——不要把它读成 CI 绿。
+> 因此 **P2-B 的 HTML 正文提取（Task 4 / 5 / 7，`--extract`）现在可以开工**；反过来，若改动让
+> “本阶段未新增迁移编号”或 `tests/test_p2b0_gate.py` 的任何一条自证失效（例如新增 `0002` 却没同步
+> 期望集合），G2-B0 的结论也随之作废。
 
 ---
 
@@ -149,8 +157,8 @@ gitleaks dir . --config .gitleaks.toml --redact --exit-code 1   # 期望 exit 0
 | `connect_timeout_seconds` 未单独生效 | 由总超时覆盖 | `2026-12-11-p2c-retrieval-reliability.md` **Task 9** |
 | Retry-After 的 HTTP-date 形式未解析 | 按退避处理 | `2026-12-11-p2c-retrieval-reliability.md` **Task 9** |
 | 只有标题、既无 GUID 也无链接的条目每轮重复入库（见 gotchas [G35](gotchas.md)） | 这些源的 `articles` 计数只增不减，去重率/新增数不可信 | `2026-12-11-p2b-knowledge-foundation.md` **Task 2**（`IncompleteIdentityError` 跳过并计数） |
-| DNS 校验与实际连接之间存在 TOCTOU，敌意权威 DNS 可把连接指到私有地址（见 gotchas [G36](gotchas.md)） | 仅限攻击者掌控权威 DNS；重定向路径逐跳重新校验，不受影响 | `2026-12-11-p2b0-critical-hardening.md` **Task 2**（解析结果钉进连接器 + 逐跳重解析；原计划在 P2-C，现已在 P2-B.0） |
-| `Settings.http_proxy` 对入库路径完全无效（见 gotchas [G38](gotchas.md)） | 受限网络里“配了代理还是抽不到”且无告警 | `2026-12-11-p2b0-critical-hardening.md` **Task 2**（决策：入库路径 DIRECT only，`http_proxy` 非空即显式报错；**不**转发给 aiohttp） |
+| ~~DNS 校验与实际连接之间的 TOCTOU~~（见 gotchas [G36](gotchas.md)） | **FIXED_VERIFIED**（Gate G2-B0）：解析结果钉进 session 级 `PinnedResolver`，每跳重解析；残余风险只有“注入的外部 session 若 connector 不同源”与“代理侧解析” | `2026-12-11-p2b0-critical-hardening.md` **Task 2**（已落地，`tests/test_dns_binding.py`） |
+| ~~`Settings.http_proxy` 对入库路径完全无效~~（见 gotchas [G38](gotchas.md)） | **FIXED_VERIFIED**（Gate G2-B0）：入库路径 DIRECT only，`http_proxy` 非空即退出码 3 显式报错；**没有**“代理也能用”的实现 | `2026-12-11-p2b0-critical-hardening.md` **Task 2**（已落地，`tests/test_dns_binding.py::test_http_proxy_on_ingest_path_is_an_explicit_error`） |
 | `per_host_concurrency` 只认配置里的主机（见 gotchas [G37](gotchas.md)） | 跳过 CDN 后该主机并发峰值可超配 | **尚无任务承接**：`2026-12-11-p2c-retrieval-reliability.md` Task 1–9 都不含它，要开工必须先修订该计划 |
 | >5 MiB 的合法 Feed 被报成 `POLICY_BLOCKED` 且永不重试（见 gotchas [G39](gotchas.md)） | 大源静默永久失败，还会被统计成“策略拒绝”，带偏排障 | **尚无任务承接**：同上（Task 9 的四项不含“独立超限状态 + 每源上限”） |
 | 整轮被预算取消时退出码是 4（见 gotchas [G40](gotchas.md)） | 调度脚本会把主动放弃当成源故障 | **尚无任务承接**：它要求“新增退出码或改写退出码契约”，属独立决定，不在 P2-C Task 9 |

@@ -758,3 +758,75 @@ gate result: PASS
 - **`attempt_number` 在入库失败行上 +1**：`fetch_attempts` 没有 `(run_id, source_id, attempt_number)`
   唯一约束，这一行是"抓取那次成功尝试之后的入库阶段失败"，`status='ingest_failed'` 是它的类型标记。
   想按"HTTP 尝试次数"统计的人必须过滤掉 `status='ingest_failed'`。
+
+---
+
+## Gate G2-B0
+
+### 结论
+
+**`G2-B0 PASS`**（2026-12-14T11:13:54Z 采集，分支 `p2b0/critical-hardening`，实测 HEAD `a7c18ca`）。
+
+* 机器输出在 `docs/evidence/P2/critical-hardening-gate.md`：由 `scripts/verify_p2b0.sh` 逐项生成，
+  每条都带**真实命令 + 真实退出码 + 输出摘要**，末尾 `gate result: PASS`。本节是结论与解释，
+  不是替代品——数字对不上时以那份文件为准。
+* 那次运行发生在**代码 + 脚本**提交 `a7c18ca` 上（本节与下游文档随后提交），所以证据指向它测量的
+  代码状态，而不是"文档提交的 HEAD"。
+* **CI：NOT RUN**。没有 Run ID 就写 NOT RUN（gotchas G43）：本地门禁与 CI 是两个独立事实。
+  P2-A 的 run `49240886926`（`docs/evidence/ci-run.md`）**不覆盖**本阶段。
+  `tests/test_p2b0_gate.py` 让 CI 一旦跑起来就自动守住本阶段的结构约定（见下"CI"行）。
+* 门禁规则（与 `docs/ROADMAP.md` 同一句）：**G2-B0 未 PASS → P2-B 不启用 HTML 正文提取**——
+  P2-B Task 4 / 5 / 7 不得开始，`fetch` 不得接入 `--extract`。
+* 脚本名：本次任务指派为 `scripts/verify_p2b0.sh`（计划正文写作 `scripts/verify_g2b0.sh`，
+  检查项与之逐条对应，见 `docs/AGENT_HANDOFF.md` §6）。
+
+### 条件逐条
+
+| 条件 | 状态 | 命令 | 实际输出摘要 |
+|---|---|---|---|
+| 迁移原子性（BF-DB-001） | PASS | `pytest tests/test_migration_atomicity.py -q` | `14 passed`。失败迁移回滚后 `sqlite_master` 对象集合 / 业务行数 / `applied_versions()` 三者不变；marker 写失败不留表；SIGKILL 中途不留半套 schema；两个进程并发只应用一次 |
+| checksum（BF-DB-001） | PASS | `pytest tests/test_migration_atomicity.py -q` + Gate §4 | `0001` 的 `sha256 = c4665dbf…d7a5`；篡改已应用文件 → `StorageError`（含 checksum 与文件名）且**不应用**新迁移；老库升级补 `checksum` 列并按当前基线回填，`newly == []` |
+| 本阶段未新增迁移编号 | PASS | `bash scripts/verify_p2b0.sh` §4 | 迁移目录清单 = `0001_initial.sql`（唯一）；`applied_versions() == [1]`；`verify_applied_migrations() == [1]` |
+| 唯一 schema 变化 = `schema_migrations.checksum` | PASS | `pytest tests/test_p2b0_gate.py::test_only_schema_difference_from_a_pre_phase_database_is_the_checksum_column` | 10 张表逐表比较 `PRAGMA table_info`：`before == after`，唯 `schema_migrations` 由 `[version, applied_at]` 变成 `[version, applied_at, checksum]` |
+| DNS 解析与连接绑定（G36） | PASS | `pytest tests/test_dns_binding.py -q` | `30 passed`。rebinding 复现 `(validated_hits, rebound_hits) == (1, 0)`；证据是"哪个实例收到请求 + `Host` 头"，不是"策略函数被调用过"；TLS 主机名校验对象仍是原主机名 |
+| 代理裁定（G38） | PASS | `pytest tests/test_dns_binding.py -q` + `tests/test_p2b0_gate.py::test_g38_http_proxy_on_the_ingest_path_is_a_config_error` | `http_proxy` 非空 → `ProxyNotSupportedError`，`exit_code == EXIT_CONFIG == 3`，**在建立任何连接之前**；代理从不转发给 aiohttp |
+| 身份多键冲突（BF-ID-001） | PASS | `pytest tests/test_identity_conflict.py -q` | `13 passed`。GUID 指 A、URL 指 B：A、B 都不改、不合并、不删除，`articles`/`article_identities`/`article_versions` 快照逐字段相同；kind 落 `crawl_runs.failure_categories["identity_conflict_*"]` |
+| run 生命周期与恢复（BF-RUN-001） | PASS | `pytest tests/test_run_recovery.py -q` | `14 passed`。抓取期间 `crawl_runs` 已有 `status='running'` 行；真实 `kill -9` 后下一次启动把陈旧行收尾为 `failed` + `failure_categories["abandoned"]`（含 `attempts`/`last_attempt_at`）；单源入库失败只影响自己 |
+| P0 探针 | PASS | `python scripts/reproduce_p0.py` | `合计 10 项：PRESENT=0  ABSENT=10  BLOCKED=0` / `结论: 全部 P0 缺陷 ABSENT` |
+| 变异验证 | PASS | `python scripts/mutation_check.py` | `变异验证通过：9 项缺陷全部能被对应回归测试捕获`（9 条都标 `FAIL -> PASS`） |
+| SQLite 完整性 / 外键 | PASS | `bash scripts/verify_p2b0.sh` §4 | 全新库（迁移后）`integrity_check() == "ok"`、`foreign_key_check() == []`；失败迁移、恢复、冲突路径的用例各自另断言一遍 |
+| 全量测试只增不减 | PASS | `pytest -q` | `431 passed`（350 → 364 → 394 → 407 → 421 → **431**，本阶段 +81；唯一被改写的既有期望是 BF-RUN-001 §连带修改 那条，改法更严，未放宽任何保证） |
+| 静态检查 | PASS | `ruff check .` / `ruff format --check .` / `mypy` | `All checks passed!` / `79 files already formatted` / `Success: no issues found in 43 source files` |
+| secret 扫描 | PASS | `gitleaks dir . --config .gitleaks.toml --redact --exit-code 1` | `no leaks found` |
+| CI | **NOT RUN** | `gh run view <id>`（未提供 Run ID） | 没有 Run ID 就不写"通过"。本阶段的 CI 等价物是 `tests/test_p2b0_gate.py` 的 10 条结构断言 + 全量 `pytest`，它们在 CI 的既有 `pytest` job 里执行 |
+
+四个缺陷各自的 **RED（未修复代码上的 FAIL 输出）→ GREEN** 对照在本文件上半部分逐节给出：
+BF-DB-001 §RED/GREEN、G36+G38 §复现与 GREEN、BF-ID-001 §RED/GREEN、BF-RUN-001 §RED/GREEN。
+
+### 这次门**没有**证明的东西
+
+1. **没有任何正文提取能力**。`--extract` 不存在，`fetch` 只存 Feed 摘要；本阶段只解除"P2-B 可以开始
+   提取工作"的门禁，不产出提取结果。评测集、降级链、Trafilatura 依赖全部仍未落地。
+2. **没有真实网络重跑**。92 源审计（76/92）与基准数据仍是 P1 的旧值（`docs/evidence/live-source-audit.json`、
+   `benchmark-results.json`）；本阶段的 DNS 钉住只在本机 fixture server 上被证明。
+3. **BF-RUN-001 的 `kill -9` 窗口仍在**：被杀在"最后一个源入库已提交"与 `finish_run()` 之间时，
+   文章在库、run 行仍 `running`、计数为 0，靠下一次启动标 `failed` + `abandoned` 收尾；
+   "这一轮到底收了几篇"只能查 `article_observations`。
+4. **`canonical_url_conflict` / `url_alias_collision` 只在"已存在的冲突库"上可达**：当前写入路径
+   已写不出那种形状，相关用例用显式 SQL 构造历史形状；正常库上不会出现这两类 kind。
+5. **代理路径钉不住地址**（G36/G38 的共同残余风险）：有代理时解析发生在代理侧，`proxy_curl` 只做
+   目标侧校验，该路径仅限手工排障；入库路径的选择是"配了代理就报错"，不是"代理也安全"。
+6. **注入的外部 session 钉不住**：只有用同一个 `PinnedResolver` 构造的 connector 才真正被钉住；
+   生产链路由 `core.run_async` 建钉住 session，测试注入裸 `ClientSession` 只证明"逐跳校验 + 不自动跟随"。
+7. **恢复阈值是策略不是事实**：`stale_after_seconds = 3600` 由人设定；并发跑 `fetch` 时可能误收
+   慢跑的那一轮（当前 CLI 没有并发互斥）。
+8. **CI 未实跑**（本节 CI 行 NOT RUN）；另外本地门禁能证明的是"这台机器上这棵树是绿的"，
+   不能证明 GitHub Actions 的 job 配置等价（gotchas G43 的教训）。
+
+### 判定
+
+**`G2-B0 PASS`**。四个缺陷都在未修复代码上留下过 FAIL、修复后各有专属回归套件；
+本阶段未新增迁移编号（目录仍只有 `0001_initial.sql`，`applied_versions() == [1]`）；
+唯一的 schema 变化是 `schema_migrations.checksum`；P0 探针 10/10 ABSENT、变异验证 9/9、
+SQLite 完整性全绿。**P2-B 的 HTML 正文提取（Task 4 / 5 / 7）现在可以开工**；
+上面"没有证明的东西"随 P2-B 各任务逐条兑现，不得用本节的 PASS 代替它们的证据。
