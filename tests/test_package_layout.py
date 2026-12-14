@@ -55,9 +55,15 @@ def test_new_package_layout_importable() -> None:
     import blogfeeds.storage.repository  # noqa: F401
 
 
-def _violations_in(py: Path) -> List[str]:
+#: 扫描范围（相对仓库根）。``scripts`` 必须在内：gate 脚本里的 shell heredoc 会内嵌
+#: ``python -c`` 片段，旧路径写在那里同样会 ImportError，但 pytest 从不执行那些行，
+#: 所以只有静态扫描能发现（``verify_p1.sh`` 的三处旧 import 就是这样漏掉的）。
+SCAN_ROOTS = ("src", "tests", "scripts")
+
+
+def _violations_in(path: Path) -> List[str]:
     """返回该文件中命中的旧模块名（``DATA_FILE_NAMES`` 只在作为字面量时放行）。"""
-    text = py.read_text(encoding="utf-8")
+    text = path.read_text(encoding="utf-8")
     found = []
     for m in OLD_MODULE_PATTERN.finditer(text):
         if m.group(0) in DATA_FILE_NAMES and text[m.end() : m.end() + 1] in ('"', "'"):
@@ -68,11 +74,14 @@ def _violations_in(py: Path) -> List[str]:
 
 def test_no_legacy_import_paths_remain() -> None:
     """迁移后不得再出现旧模块路径（用正则收尾，避免误伤以旧名为前缀的新路径）。"""
-    src = REPO_ROOT / "src"
-    assert src.is_dir(), f"锚定的扫描根不存在: {src}"
+    paths = [REPO_ROOT / "feed.py"]
+    for root in SCAN_ROOTS:
+        base = REPO_ROOT / root
+        assert base.is_dir(), f"锚定的扫描根不存在: {base}"
+        paths.extend([*base.rglob("*.py"), *base.rglob("*.sh")])
     violations = []
-    for py in [*src.rglob("*.py"), *(REPO_ROOT / "tests").rglob("*.py"), REPO_ROOT / "feed.py"]:
-        violations.extend(f"{py.relative_to(REPO_ROOT)}: {name}" for name in _violations_in(py))
+    for path in paths:
+        violations.extend(f"{path.relative_to(REPO_ROOT)}: {name}" for name in _violations_in(path))
     assert violations == [], violations
 
 

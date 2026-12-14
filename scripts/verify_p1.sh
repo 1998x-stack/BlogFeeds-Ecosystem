@@ -120,9 +120,8 @@ record "迁移幂等（dry-run）" ./.venv/bin/python feed.py sources migrate --
 record_note "## 5. 数据库自检"
 record "doctor --json" ./.venv/bin/python feed.py doctor --json
 record "integrity_check / foreign_key_check" bash -c './.venv/bin/python -c "
-from blogfeeds.db import Database
-from blogfeeds.config import Settings
-from blogfeeds.db.database import DEFAULT_DB_RELPATH
+from blogfeeds.domain.config import Settings
+from blogfeeds.storage.database import DEFAULT_DB_RELPATH, Database
 s = Settings.from_env(); db = Database(s.base_dir / DEFAULT_DB_RELPATH); db.migrate()
 print(\"integrity:\", db.integrity_check()); print(\"foreign_keys:\", db.foreign_key_check()); print(\"counts:\", db.table_counts())
 "'
