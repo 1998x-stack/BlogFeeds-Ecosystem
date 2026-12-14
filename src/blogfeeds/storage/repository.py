@@ -28,8 +28,10 @@
 
 写库策略
 --------
-单写者：所有写操作都在 :meth:`Repository.ingest_source` 内部的**一个事务**里完成，
-调用方（采集引擎）在写阶段串行调用，避免 SQLite 并发写竞争。
+单写者：一批写操作都在**一个事务**里完成（:meth:`Repository.ingest_source` 一源一事务、
+:meth:`Repository.apply_extraction` 一条版本一事务），调用方（采集引擎 / 提取流水线）在写阶段
+串行调用，避免 SQLite 并发写竞争。两个入口**互不改写对方负责的列**：``ingest_source`` 管
+身份/版本/观察，``apply_extraction`` 只管版本上的正文与提取审计（七列 + attempt 行）。
 """
 
 from __future__ import annotations
@@ -40,17 +42,39 @@ import sqlite3
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from enum import Enum
-from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
+from typing import TYPE_CHECKING, Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
 from ..acquisition.normalize import ArticleCandidate
-from ..domain.errors import IncompleteIdentityError
+from ..domain.errors import IncompleteIdentityError, StorageError
 from ..domain.identity import SKIPPED_NO_IDENTITY, resolve_identity_keys
+from ..domain.quality import ContentQuality
 from ..domain.sources import FeedSource
 from ..runtime.logging import get_logger
 from .database import Database, format_ts, parse_ts
 from .raw_store import RawObjectStore
 
+if TYPE_CHECKING:  # pragma: no cover - 仅类型：processing.extract 会连带 import trafilatura
+    from ..processing.extract import ExtractionResult
+
 logger = get_logger("db.repository")
+
+#: 版本的初始提取状态（0002 迁移的默认值）："这次提取还没发生过"。
+#: 它不是一种提取结论，所以 :meth:`Repository.apply_extraction` 的不降级规则**不**把它当作
+#: "更好的存量内容"（理由见该方法的 docstring）。
+EXTRACTION_NOT_ATTEMPTED = "not_attempted"
+
+#: 内容等级由低到高的顺序（"绝不降级"规则用它比较；顺序 = coverage 顺序，见 domain.quality）。
+_QUALITY_RANK: Dict[str, int] = {
+    ContentQuality.L0_TITLE_ONLY.value: 0,
+    ContentQuality.L1_FEED_SUMMARY.value: 1,
+    ContentQuality.L2_PARTIAL_CONTENT.value: 2,
+    ContentQuality.L3_FULL_CONTENT.value: 3,
+}
+
+#: 提取所需的版本投影（三条选择 SQL 共用；列名与 ``ExtractionRequest`` 字段一一对应）。
+_EXTRACTION_PROJECTION = (
+    "SELECT v.version_id, v.article_id, v.title, v.url, v.summary FROM article_versions v"
+)
 
 
 class IdentityConflictKind(str, Enum):
@@ -833,6 +857,171 @@ class Repository:
         )
         return int(cursor.lastrowid or 0), True
 
+    # ── 正文提取（P2-B Task 7）───────────────────────────────
+    def apply_extraction(self, version_id: int, result: ExtractionResult) -> bool:
+        """把一次提取结果回填到版本行，并留下一条 ``extraction_attempts`` 记录（单事务）。
+
+        回填的七列：``content_text`` / ``content_quality`` / ``extraction_method`` /
+        ``extractor_version`` / ``extraction_status`` / ``error_reason`` / ``content_length``。
+        刻意**不动** ``content_hash``：那是 Feed 内容指纹（身份/版本规则的输入），
+        抓回来的正文改不了“这一版 Feed 说了什么”，重跑提取也不得让它变化。
+
+        **不降级规则**：存量版本的等级**高于**本次结果时，只写 attempt 行，版本行的
+        ``content_text`` / ``content_quality`` / ``content_length``（连同状态、方法、原因）
+        一律保持原样 —— 已经有了 ``L3`` 全文，一次 ``L1`` 的失败重试不得把全文掘成摘要。
+        “更高”按 ``L0 < L1 < L2 < L3`` 比较（coverage 顺序，见 :mod:`blogfeeds.domain.quality`）。
+
+        ``extraction_status='not_attempted'`` 的行**不受**上述规则保护：那个状态意味着“还没有
+        任何一次提取结论”，它的 ``L1`` 只是 0002 迁移给旧行写的默认值，不是内容。若把它当成
+        “更好的存量”，一次 ``L0/skipped``（既无正文也无摘要）就永远写不进去，该行会永远停在
+        ``not_attempted`` 而反复被 ``--pending`` 选中（甚至把后面真正待处理的版本饿死）。
+
+        幂等：同一份 ``result`` 重复应用，版本行逐字段相同，仅每次多一条 attempt 行
+        （“一次调用一行”是 attempt 表的本意，它记录**尝试次数**而不是快照）。
+
+        Args:
+            version_id: 要回填的版本 id（必须已存在）。
+            result: 提取结论（:class:`blogfeeds.processing.extract.ExtractionResult`）。
+
+        Returns:
+            ``True`` = 版本行被本次结果覆盖；``False`` = 因不降级只写了 attempt 行。
+
+        Raises:
+            StorageError: ``version_id`` 不存在（回填无处可写，不静默丢弃结果）。
+        """
+        content_length = None if result.content_text is None else len(result.content_text)
+        # 中文注释：attempt 行里的 content_hash 是**提取出来的正文**的指纹（不是版本指纹），
+        # 用来回答“两次尝试抽到的正文是否一模一样”；没有正文时就是 NULL。
+        extracted_hash = (
+            None
+            if result.content_text is None
+            else hashlib.sha256(result.content_text.encode("utf-8")).hexdigest()
+        )
+        now = format_ts(datetime.now(timezone.utc))
+        assert now is not None, "format_ts(datetime.now()) 不会返回 None"
+        with self.db.transaction() as conn:
+            row = conn.execute(
+                "SELECT article_id, content_quality, extraction_status"
+                " FROM article_versions WHERE version_id = ?",
+                (version_id,),
+            ).fetchone()
+            if row is None:
+                raise StorageError("version_id=%s 不存在，提取结果无处回填" % version_id)
+            applied = not _is_downgrade(
+                stored_quality=str(row["content_quality"]),
+                stored_status=str(row["extraction_status"]),
+                incoming_quality=result.quality,
+            )
+            if applied:
+                conn.execute(
+                    """
+                    UPDATE article_versions SET
+                        content_text = ?, content_quality = ?, extraction_method = ?,
+                        extractor_version = ?, extraction_status = ?, error_reason = ?,
+                        content_length = ?
+                    WHERE version_id = ?
+                    """,
+                    (
+                        result.content_text,
+                        result.quality,
+                        result.method,
+                        result.extractor_version,
+                        result.status,
+                        result.error_reason,
+                        content_length,
+                        version_id,
+                    ),
+                )
+            conn.execute(
+                """
+                INSERT INTO extraction_attempts(
+                    article_id, version_id, method, extractor_version, raw_sha256,
+                    content_hash, content_length, quality, status, error_reason, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    int(row["article_id"]),
+                    version_id,
+                    result.method,
+                    result.extractor_version,
+                    None,
+                    extracted_hash,
+                    content_length,
+                    result.quality,
+                    result.status,
+                    result.error_reason,
+                    now,
+                ),
+            )
+        logger.debug(
+            "extract.applied",
+            extra={
+                "version_id": version_id,
+                "status": result.status,
+                "quality": result.quality,
+                "applied": applied,
+            },
+        )
+        return applied
+
+    def pending_extraction_versions(self, limit: Optional[int] = None) -> List[Dict[str, Any]]:
+        """选出尚未提取过的版本（``extraction_status='not_attempted'``），按版本号升序。
+
+        ``ORDER BY version_id`` 是**续跑契约**的一部分：被处理过的版本写成终态后离开这个集合，
+        所以同样的 ``limit`` 第二次调用拿到的是**下一批**，不是同一批。
+
+        Args:
+            limit: 本批最多几条；``None`` 表示不设上限。
+
+        Returns:
+            版本投影行：``version_id`` / ``article_id`` / ``title`` / ``url`` / ``summary``。
+        """
+        sql = _EXTRACTION_PROJECTION + " WHERE v.extraction_status = ? ORDER BY v.version_id"
+        params: List[Any] = [EXTRACTION_NOT_ATTEMPTED]
+        if limit is not None:
+            sql += " LIMIT ?"
+            params.append(int(limit))
+        return [dict(row) for row in self.db.conn.execute(sql, params).fetchall()]
+
+    def current_version_for_extraction(self, article_id: int) -> Optional[Dict[str, Any]]:
+        """文章的**当前**版本（``articles.current_version_id``）的提取投影。
+
+        刻意**不看** ``extraction_status``：显式点名一篇文章就是“就算已经试过也再来一次”，
+        重试已终态的版本（例如换了一个提取器版本之后）必须办得到。
+
+        Args:
+            article_id: 文章 id。
+
+        Returns:
+            版本投影行；文章不存在或没有当前版本时返回 ``None``。
+        """
+        row = self.db.conn.execute(
+            _EXTRACTION_PROJECTION
+            + " JOIN articles a ON a.current_version_id = v.version_id WHERE a.article_id = ?",
+            (article_id,),
+        ).fetchone()
+        return None if row is None else dict(row)
+
+    def observed_versions_for_extraction(self, run_id: str) -> List[Dict[str, Any]]:
+        """本轮（``run_id``）观察到的版本（``fetch --extract`` 用：只提取刚入库的那些）。
+
+        依据 ``article_observations.seen_version_id``，不靠时间窗口推断：同一篇文章被重复观察到
+        也只返回一行（``GROUP BY``），并且不包含“以前入库、本轮没被看到”的口径不明版本。
+
+        Args:
+            run_id: 运行 id。
+
+        Returns:
+            版本投影行（按 ``version_id`` 升序）；该轮没有可提取的版本时为空列表。
+        """
+        rows = self.db.conn.execute(
+            _EXTRACTION_PROJECTION
+            + " JOIN article_observations o ON o.seen_version_id = v.version_id"
+            " WHERE o.run_id = ? GROUP BY v.version_id ORDER BY v.version_id",
+            (run_id,),
+        ).fetchall()
+        return [dict(row) for row in rows]
+
     # ── 查询 ─────────────────────────────────────────────────
     def list_runs(self, limit: int = 20) -> List[Dict[str, Any]]:
         rows = self.db.conn.execute(
@@ -980,6 +1169,18 @@ _UNSTABLE_IDENTITY_WHERE = (
     "  AND (a.canonical_url IS NULL\n"
     "       OR (a.canonical_url NOT LIKE 'http://%' AND a.canonical_url NOT LIKE 'https://%'))"
 )
+
+
+def _is_downgrade(*, stored_quality: str, stored_status: str, incoming_quality: str) -> bool:
+    """本次结果是否会把存量内容写成更差的一级（是则不得覆盖）。
+
+    只有当存量**已有提取结论**（``extraction_status`` 不是 ``not_attempted``）时才比较等级：
+    ``not_attempted`` 行的等级是迁移默认值，不是内容（判定与理由见
+    :meth:`Repository.apply_extraction` 的 docstring）。
+    """
+    if stored_status == EXTRACTION_NOT_ATTEMPTED:
+        return False
+    return _QUALITY_RANK[stored_quality] > _QUALITY_RANK[incoming_quality]
 
 
 def _bump_run_category(conn: sqlite3.Connection, run_id: str, key: str, count: int = 1) -> None:

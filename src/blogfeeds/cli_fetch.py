@@ -1,4 +1,7 @@
-"""``fetch`` / ``runs`` / ``articles`` / ``stats`` / ``doctor`` / ``export`` 子命令（P1-D）。
+"""``fetch`` / ``extract`` / ``runs`` / ``articles`` / ``stats`` / ``doctor`` / ``export`` 子命令。
+
+（``fetch`` / ``runs`` / ``articles`` / ``stats`` / ``doctor`` / ``export`` 来自 P1-D；
+``extract`` 是 P2-B Task 7。）
 
 CLI 契约
 --------
@@ -19,6 +22,12 @@ from typing import Any, Dict, List, Optional, Sequence
 
 from .acquisition.service import AcquisitionPolicy
 from .application.fetch_service import IngestionRunner
+from .application.knowledge_service import (
+    ExtractionBatchReport,
+    extract_article,
+    extract_ingested,
+    extract_pending,
+)
 from .domain import errors
 from .domain.config import Settings
 from .domain.models import FetchStatus
@@ -86,6 +95,17 @@ def exit_code_for_report(report: Any) -> int:
     return errors.EXIT_ALL_FAILED
 
 
+def exit_code_for_extraction(report: ExtractionBatchReport) -> int:
+    """把提取批次映射为退出码：只有"抛异常被隔离"才算进程失败。
+
+    ``status=failed``（降级到摘要）与 ``status=skipped``（无正文也无摘要）是**提取结论**，
+    不是命令失败：它们已经如实写库，重跑也是同样的结果。空批次同样是成功。
+    """
+    if report.errors == 0:
+        return errors.EXIT_OK
+    return errors.EXIT_PARTIAL_FAILURE if report.processed else errors.EXIT_ALL_FAILED
+
+
 # ───────────────────────── fetch ─────────────────────────
 
 
@@ -149,6 +169,20 @@ def cmd_fetch(settings: Settings, ns: argparse.Namespace) -> int:
     )
     try:
         result = asyncio.run(runner.run(sources=selected))
+        extraction: Optional[ExtractionBatchReport] = None
+        if getattr(ns, "extract", False):
+            # 中文注释：只提**本轮刚入库**的版本；历史积压是 `extract --pending` 的职责。
+            # 第二个事件循环是刻意的：run() 已经收尾（run 行写完），两段工作不共享 session。
+            extraction = asyncio.run(
+                extract_ingested(
+                    Repository(db),
+                    settings,
+                    result.report.run_id,
+                    policy=UrlPolicy(
+                        allow_private_networks=bool(getattr(ns, "allow_private_networks", False))
+                    ),
+                )
+            )
         payload = result.report.as_dict()
         payload["ingest"] = {
             "new_articles": result.ingest.new_articles,
@@ -157,6 +191,10 @@ def cmd_fetch(settings: Settings, ns: argparse.Namespace) -> int:
             "new_observations": result.ingest.new_observations,
             "skipped_no_identity": result.ingest.skipped_no_identity,
         }
+        if extraction is not None:
+            # 中文注释：提取不改变 fetch 的退出码——那个码描述的是采集（契约已锁定）；
+            # 提取的异常在 payload["extraction"]["errors"] 里可见。
+            payload["extraction"] = extraction.as_dict()
         payload["database"] = {"integrity": db.integrity_check(), "counts": db.table_counts()}
         lines = [
             "run_id: %s" % result.report.run_id,
@@ -183,10 +221,76 @@ def cmd_fetch(settings: Settings, ns: argparse.Namespace) -> int:
                 "failure_categories: %s"
                 % json.dumps(result.report.failure_categories, ensure_ascii=False)
             )
+        if extraction is not None:
+            lines.append(
+                "extraction: processed=%d kept=%d errors=%d by_status=%s"
+                % (
+                    extraction.processed,
+                    extraction.kept,
+                    extraction.errors,
+                    json.dumps(extraction.as_dict()["by_status"], ensure_ascii=False),
+                )
+            )
         _emit(payload, bool(ns.json), lines)
         if not ns.json:
             print("\n退出码将由失败统计决定。", file=sys.stderr)
         return exit_code_for_report(result.report)
+    finally:
+        db.close()
+
+
+# ───────────────────────── extract（P2-B Task 7）─────────────────────────
+
+
+def cmd_extract(settings: Settings, ns: argparse.Namespace) -> int:
+    """``extract --pending`` / ``extract --article ID``：正文提取（唯一入口是应用层）。
+
+    契约：
+
+    * ``--json`` 时 stdout 只有一份 JSON（``processed`` / ``by_status`` / ``by_quality`` /
+      ``kept`` / ``errors``），进度日志走 stderr；
+    * **空批次是成功**（退出码 0）——"没有待提取的版本"不是错误；
+    * ``status=failed`` / ``skipped`` 是提取**结论**（降级到摘要 / 无正文可提），不是进程失败；
+      只有抛异常被隔离掉的条数（``errors``）会映成退出码 4 / 5（见 ``exit_code_for_extraction``）；
+    * ``--article`` 指向不存在的文章是用法错误（退出码 2），与 ``runs show`` 的口径一致。
+
+    ``--pending`` 可续跑：处理过的版本会写终态，下一次同样的 ``--limit`` 拿到的是下一批。
+    """
+    db = open_database(settings)
+    try:
+        repository = Repository(db)
+        policy = UrlPolicy(
+            allow_private_networks=bool(getattr(ns, "allow_private_networks", False))
+        )
+        article_id = getattr(ns, "article", None)
+        if article_id is not None:
+            report = asyncio.run(
+                extract_article(repository, settings, int(article_id), policy=policy)
+            )
+            if report is None:
+                _emit(
+                    {"ok": False, "error": "article_not_found", "article_id": int(article_id)},
+                    bool(ns.json),
+                    ["未找到文章: %s" % article_id],
+                )
+                return errors.EXIT_USAGE
+        else:
+            report = asyncio.run(
+                extract_pending(
+                    repository,
+                    settings,
+                    policy=policy,
+                    limit=getattr(ns, "limit", None),
+                )
+            )
+        payload: Dict[str, Any] = {"ok": True, **report.as_dict()}
+        lines = [
+            "processed=%d kept=%d errors=%d" % (report.processed, report.kept, report.errors),
+            "by_status: %s" % json.dumps(payload["by_status"], ensure_ascii=False),
+            "by_quality: %s" % json.dumps(payload["by_quality"], ensure_ascii=False),
+        ]
+        _emit(payload, bool(ns.json), lines)
+        return exit_code_for_extraction(report)
     finally:
         db.close()
 
@@ -489,6 +593,7 @@ def cmd_sources_health(settings: Settings, ns: argparse.Namespace) -> int:
 
 DISPATCH = {
     ("fetch", None): cmd_fetch,
+    ("extract", None): cmd_extract,
     ("runs", "list"): cmd_runs_list,
     ("runs", "show"): cmd_runs_show,
     ("articles", "list"): cmd_articles_list,

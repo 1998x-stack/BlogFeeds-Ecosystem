@@ -129,8 +129,23 @@ def build_parser() -> argparse.ArgumentParser:  # noqa: PLR0915 - 参数定义�
     fetch.add_argument("--retry-failed", action="store_true", help="只重试历史失败/连续失败的源")
     fetch.add_argument("--limit", type=int, default=None, help="最多采集 N 个信源")
     fetch.add_argument("--no-raw", action="store_true", help="不保存原始响应")
+    fetch.add_argument(
+        "--extract", action="store_true", help="入库后立即提取本轮新增版本的正文（默认不开）"
+    )
     fetch.add_argument("--json", action="store_true", help="以 JSON 输出到 stdout")
     _add_test_only_policy_flag(fetch)
+
+    extract = subcommands.add_parser("extract", help="正文提取（按待提取队列或指定文章）")
+    extract_target = extract.add_mutually_exclusive_group(required=True)
+    extract_target.add_argument(
+        "--pending", action="store_true", help="提取所有 extraction_status='not_attempted' 的版本"
+    )
+    extract_target.add_argument(
+        "--article", type=int, default=None, metavar="ARTICLE_ID", help="只重提这篇文章的当前版本"
+    )
+    extract.add_argument("--limit", type=int, default=None, help="--pending 时最多处理 N 条")
+    extract.add_argument("--json", action="store_true", help="以 JSON 输出到 stdout")
+    _add_test_only_policy_flag(extract)
 
     runs = subcommands.add_parser("runs", help="查看运行记录")
     runs_actions = runs.add_subparsers(dest="runs_action", metavar="ACTION")
