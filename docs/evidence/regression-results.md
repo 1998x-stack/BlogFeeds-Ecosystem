@@ -4,9 +4,9 @@
 
 | 项 | 值 |
 |---|---|
-| 采集时间 (UTC) | 2026-12-14T06:04:58Z |
+| 采集时间 (UTC) | 2026-12-14T06:17:31Z |
 | 分支 | p2a/repository-governance |
-| HEAD | `a79fa74891e6c43c347cfaaa743ef21a6d98a0b7` |
+| HEAD | `4b37eff591671380efe61ebd528c0c3d587a96d1` |
 | P1 基线 | `eaf22be9937f18480aeef16ff4fa193d51dcc69c` |
 | 工作树 | dirty |
 | OS | Darwin 27.3.0 arm64 |
@@ -65,10 +65,10 @@ $ ./.venv/bin/python -m pytest -q
 ```text
 ........................................................................ [ 21%]
 ........................................................................ [ 43%]
-........................................................................ [ 65%]
+........................................................................ [ 64%]
 ........................................................................ [ 86%]
-............................................                             [100%]
-332 passed in 57.98s
+..............................................                           [100%]
+334 passed in 58.94s
 ```
 
 **exit code: 0**
@@ -82,10 +82,10 @@ $ /tmp/bf39/bin/python -m pytest -q
 ```text
 ........................................................................ [ 21%]
 ........................................................................ [ 43%]
-........................................................................ [ 65%]
+........................................................................ [ 64%]
 ........................................................................ [ 86%]
-............................................                             [100%]
-332 passed in 59.26s
+..............................................                           [100%]
+334 passed in 59.35s
 ```
 
 **exit code: 0**
@@ -127,20 +127,20 @@ $ ./.venv/bin/python scripts/mutation_check.py
 
 ```text
 D4   不校验 fetcher 链名称                  FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
-      变异后: 1 failed, 7 passed in 4.05s
-      恢复后: 8 passed in 4.05s
+      变异后: 1 failed, 7 passed in 4.08s
+      恢复后: 8 passed in 4.07s
 D8   统计最新一份 summary 而非请求日期            FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
-      变异后: 1 failed in 0.07s
+      变异后: 1 failed in 0.08s
       恢复后: 1 passed in 0.06s
 D9   确定性模式下仍用墙钟                       FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
-      变异后: 1 failed in 0.57s
-      恢复后: 1 passed in 0.57s
+      变异后: 1 failed in 0.58s
+      恢复后: 1 passed in 0.56s
 D5   损坏 Feed 仍算成功（忽略解析器告警）            FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
       变异后: 1 failed in 0.03s
       恢复后: 1 passed in 0.02s
 D6   HTTP 错误响应仍算成功（不看状态码）             FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
       变异后: 1 failed in 0.57s
-      恢复后: 1 passed in 0.57s
+      恢复后: 1 passed in 0.58s
 D7   合法空 Feed 仍算失败                    FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
       变异后: 1 failed in 0.03s
       恢复后: 1 passed in 0.02s
@@ -171,7 +171,7 @@ $ ./.venv/bin/python -m pytest tests/test_acquisition.py tests/test_ingestion_e2
 
 ```text
 ............................................                             [100%]
-44 passed in 19.79s
+44 passed in 19.87s
 ```
 
 **exit code: 0**
@@ -184,7 +184,7 @@ $ ./.venv/bin/python -m pytest tests/test_db.py -q
 
 ```text
 ....................                                                     [100%]
-20 passed in 0.14s
+20 passed in 0.15s
 ```
 
 **exit code: 0**
@@ -279,7 +279,7 @@ $ ./.venv/bin/python feed.py doctor --json
       "detail": "/Users/x/Desktop/codes/BlogFeeds-Ecosystem/data/raw"
     }
   ],
-  "generated_at": "2026-12-14T06:07:39.326654+00:00"
+  "generated_at": "2026-12-14T06:20:13.691817+00:00"
 }
 ```
 
@@ -415,8 +415,8 @@ $ gitleaks dir . --config .gitleaks.toml --redact --no-banner --exit-code 1
 ```
 
 ```text
-[90m2:07PM[0m [32mINF[0m [1mscanned ~1946648 bytes (1.95 MB) in 167ms[0m
-[90m2:07PM[0m [32mINF[0m [1mno leaks found[0m
+[90m2:20PM[0m [32mINF[0m [1mscanned ~1952335 bytes (1.95 MB) in 168ms[0m
+[90m2:20PM[0m [32mINF[0m [1mno leaks found[0m
 ```
 
 **exit code: 0**
@@ -429,7 +429,7 @@ $ ./.venv/bin/python -m pytest tests/test_secrets.py tests/test_clashx_removed.p
 
 ```text
 ..............................................................           [100%]
-62 passed in 0.22s
+62 passed in 0.26s
 ```
 
 **exit code: 0**

@@ -5,9 +5,9 @@
 
 | 项 | 值 |
 |---|---|
-| 采集时间 (UTC) | 2026-12-14T06:02:13Z |
+| 采集时间 (UTC) | 2026-12-14T06:14:45Z |
 | 分支 | p2a/repository-governance |
-| HEAD | `a79fa74891e6c43c347cfaaa743ef21a6d98a0b7` |
+| HEAD | `4b37eff591671380efe61ebd528c0c3d587a96d1` |
 | 基线 | `811a86a5b405a0810f44086cf605667536e1c4d3` |
 | 工作树 | dirty |
 | 操作系统 | Darwin 27.3.0 arm64 |
@@ -66,10 +66,10 @@ $ ./.venv/bin/python -m pytest -q
 ```text
 ........................................................................ [ 21%]
 ........................................................................ [ 43%]
-........................................................................ [ 65%]
+........................................................................ [ 64%]
 ........................................................................ [ 86%]
-............................................                             [100%]
-332 passed in 58.21s
+..............................................                           [100%]
+334 passed in 59.74s
 ```
 
 **exit code: 0**
@@ -83,10 +83,10 @@ $ /tmp/bf39/bin/python -m pytest -q
 ```text
 ........................................................................ [ 21%]
 ........................................................................ [ 43%]
-........................................................................ [ 65%]
+........................................................................ [ 64%]
 ........................................................................ [ 86%]
-............................................                             [100%]
-332 passed in 59.88s
+..............................................                           [100%]
+334 passed in 59.14s
 ```
 
 **exit code: 0**
@@ -259,7 +259,7 @@ $ ./.venv/bin/python -m pytest tests/test_date_and_stats.py tests/test_idempoten
 
 ```text
 ............                                                             [100%]
-12 passed in 4.69s
+12 passed in 4.67s
 ```
 
 **exit code: 0**
@@ -271,8 +271,8 @@ $ ./.venv/bin/python -m pytest tests/test_cli_contract.py tests/test_feed_valida
 ```
 
 ```text
-..............................................                           [100%]
-46 passed in 15.77s
+...............................................                          [100%]
+47 passed in 16.37s
 ```
 
 **exit code: 0**
@@ -285,28 +285,28 @@ $ ./.venv/bin/python scripts/mutation_check.py
 
 ```text
       变异后: 1 error in 0.09s
-      恢复后: 1 passed in 0.59s
+      恢复后: 1 passed in 0.61s
 D3   保存时忽略 run_date                   FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
-      变异后: 1 failed in 0.56s
+      变异后: 1 failed in 0.57s
       恢复后: 1 passed in 0.57s
 D4   不校验 fetcher 链名称                  FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
-      变异后: 1 failed, 7 passed in 4.03s
-      恢复后: 8 passed in 4.03s
+      变异后: 1 failed, 7 passed in 4.06s
+      恢复后: 8 passed in 4.07s
 D8   统计最新一份 summary 而非请求日期            FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
       变异后: 1 failed in 0.07s
       恢复后: 1 passed in 0.06s
 D9   确定性模式下仍用墙钟                       FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
-      变异后: 1 failed in 0.56s
-      恢复后: 1 passed in 0.56s
+      变异后: 1 failed in 0.57s
+      恢复后: 1 passed in 0.57s
 D5   损坏 Feed 仍算成功（忽略解析器告警）            FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
       变异后: 1 failed in 0.03s
       恢复后: 1 passed in 0.02s
 D6   HTTP 错误响应仍算成功（不看状态码）             FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
-      变异后: 1 failed in 0.57s
+      变异后: 1 failed in 0.58s
       恢复后: 1 passed in 0.57s
 D7   合法空 Feed 仍算失败                    FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
-      变异后: 1 failed in 0.03s
-      恢复后: 1 passed in 0.02s
+      变异后: 1 failed in 0.08s
+      恢复后: 1 passed in 0.03s
 
 变异验证通过：9 项缺陷全部能被对应回归测试捕获
 ```
@@ -322,8 +322,8 @@ $ gitleaks dir . --config .gitleaks.toml --redact --no-banner --exit-code 1
 ```
 
 ```text
-[90m2:04PM[0m [32mINF[0m [1mscanned ~1946648 bytes (1.95 MB) in 179ms[0m
-[90m2:04PM[0m [32mINF[0m [1mno leaks found[0m
+[90m2:17PM[0m [32mINF[0m [1mscanned ~1952335 bytes (1.95 MB) in 165ms[0m
+[90m2:17PM[0m [32mINF[0m [1mno leaks found[0m
 ```
 
 **exit code: 0**
@@ -336,7 +336,7 @@ $ ./.venv/bin/python -m pytest tests/test_secrets.py -q
 
 ```text
 ......                                                                   [100%]
-6 passed in 0.10s
+6 passed in 0.11s
 ```
 
 **exit code: 0**
@@ -423,10 +423,10 @@ $ bash -c
 ```
 
 ```text
-2026-12-14T14:04:57+0800 INFO    combined.written date=2026-06-19 sources=21
-2026-12-14T14:04:57+0800 INFO    index.written date=2026-06-19 blogs=92 entries_on_date=208
-2026-12-14T14:04:57+0800 INFO    combined.written date=2026-06-19 sources=21
-2026-12-14T14:04:57+0800 INFO    index.written date=2026-06-19 blogs=92 entries_on_date=208
+2026-12-14T14:17:30+0800 INFO    combined.written date=2026-06-19 sources=21
+2026-12-14T14:17:30+0800 INFO    index.written date=2026-06-19 blogs=92 entries_on_date=208
+2026-12-14T14:17:30+0800 INFO    combined.written date=2026-06-19 sources=21
+2026-12-14T14:17:30+0800 INFO    index.written date=2026-06-19 blogs=92 entries_on_date=208
 OK  index.json 两次构建逐字节一致
 OK  combined 两次构建逐字节一致
 OK  与 legacy/ 中已提交版本一致（可复现）
