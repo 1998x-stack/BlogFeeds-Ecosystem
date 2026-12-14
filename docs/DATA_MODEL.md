@@ -204,7 +204,24 @@ SUCCESS_STATUSES = frozenset({OK, EMPTY})   # 唯一成功集合
 
 ## 6b. SQLite 契约（P1-C）
 
-DDL 唯一来源：`src/blogfeeds/storage/migrations/0001_initial.sql`。表与关键约束：
+DDL 唯一来源：`src/blogfeeds/storage/migrations/`（按序执行，每份带 sha256 校验）。
+当前版本 **2**：`0001_initial.sql`（P1-C 基础表）、`0002_article_content.sql`（P2-B 正文/质量/提取审计）。
+
+`0002` 新增：
+
+| 变更 | 内容 |
+|------|------|
+| `article_versions` +7 列 | `content_text`、`content_quality`（CHECK ∈ L0_TITLE_ONLY/L1_FEED_SUMMARY/L2_PARTIAL_CONTENT/L3_FULL_CONTENT，默认 `L1_FEED_SUMMARY`）、`extraction_method`、`extractor_version`、`extraction_status`（默认 `not_attempted`）、`error_reason`、`content_length` |
+| `articles` +1 列 | `language`（可空） |
+| `extraction_attempts` | 每次提取一行（article_id/version_id/method/extractor_version/raw_sha256/content_hash/content_length/quality/status/error_reason/created_at） |
+| `article_identity_conflicts` | 身份冲突的**持久**记录（P2-B.0 只在 summary/log 里计数，0002 起落库） |
+| `legacy_import_records` | legacy 导入逐文件记账（path/sha256/run id/计数） |
+
+**内容质量语义**：等级只表达**覆盖度**，不代表真实性或可信度；`L3` 必须有理由相信正文基本完整，
+不能仅凭长度判定。未知发布时间保持 `NULL`，绝不伪造。
+
+| 表 | 关键列 | 唯一/外键约束 |
+
 
 | 表 | 关键列 | 唯一/外键约束 |
 |----|--------|----------------|
