@@ -1,4 +1,10 @@
-"""信源注册表：从 ``{blog}/index.md`` 与 ``feeds.opml`` 读取信源元数据。
+"""信源注册表：从信源目录的 ``index.md`` 与 ``feeds.opml`` 读取信源元数据。
+
+位置
+----
+P2-A 起信源 Markdown 数据归档在 ``legacy/sources/{folder}/``，``feeds.opml`` 归档在
+``legacy/``；迁移前布局则直接放在数据根目录下。两者的解析入口分别是
+:func:`blogfeeds.config.legacy_sources_dir` 与 :func:`blogfeeds.config.legacy_asset_path`。
 
 数据契约
 --------
@@ -20,6 +26,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
+from .config import legacy_asset_path, legacy_sources_dir
 from .errors import SourceRegistryError
 from .log import get_logger
 
@@ -47,14 +54,15 @@ def sanitize_folder(name: str) -> str:
 
 
 def load_from_index_md(base_dir: Path) -> List[BlogSource]:
-    """扫描 ``base_dir`` 下的信源目录，解析各自 index.md。
+    """扫描信源数据目录（见 :func:`blogfeeds.config.legacy_sources_dir`）下的 index.md。
 
     Raises:
         SourceRegistryError: 目录不可读。
     """
     base = Path(base_dir)
     try:
-        entries = sorted(base.iterdir())
+        directory = legacy_sources_dir(base)
+        entries = sorted(directory.iterdir())
     except OSError as exc:
         raise SourceRegistryError("无法读取数据根目录 %s: %s" % (base, exc)) from exc
 
@@ -137,7 +145,7 @@ def url_drift(base_dir: Optional[Path] = None) -> Dict[str, Tuple[str, str]]:
     from .config import default_base_dir
 
     base = Path(base_dir) if base_dir else default_base_dir()
-    opml_path = base / "feeds.opml"
+    opml_path = legacy_asset_path(base, "feeds.opml")
     by_opml: Dict[str, str] = {}
     if opml_path.is_file():
         for source in load_from_opml(opml_path):

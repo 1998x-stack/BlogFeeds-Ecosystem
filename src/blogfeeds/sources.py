@@ -407,6 +407,10 @@ def migrate_from_legacy(
 ) -> Tuple[Tuple[FeedSource, ...], MigrationReport]:
     """从历史资产（``feeds.opml`` + ``{folder}/index.md``）生成信源列表。
 
+    资产位置解析见 :func:`blogfeeds.config.legacy_sources_dir` 与
+    :func:`blogfeeds.config.legacy_asset_path`：P2-A 之后它们在 ``legacy/`` 下，
+    迁移前布局与测试 fixture 则直接放在 ``base_dir`` 下。
+
     规则（显式、可审计）：
     * 以 ``index.md`` 为运行期事实来源（历史代码一直是这样读的）；
     * OPML 用于交叉校验，缺失/漂移都会写进报告，**不静默覆盖**；
@@ -421,6 +425,7 @@ def migrate_from_legacy(
         再追加"仅存在于 OPML"的信源。
     """
     from . import registry as legacy_registry
+    from .config import legacy_asset_path
     from .registry import BlogSource
 
     base = Path(base_dir)
@@ -431,7 +436,7 @@ def migrate_from_legacy(
     report.index_md_count = len(index_sources)
 
     opml_sources: Sequence[BlogSource] = ()
-    opml_path = base / "feeds.opml"
+    opml_path = legacy_asset_path(base, "feeds.opml")
     if opml_path.is_file():
         opml_sources = legacy_registry.load_from_opml(opml_path)
     report.opml_count = len(opml_sources)

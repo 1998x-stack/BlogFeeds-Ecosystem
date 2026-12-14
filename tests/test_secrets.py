@@ -13,7 +13,12 @@ import subprocess
 from pathlib import Path
 from typing import Iterator, List, Set, Tuple
 
+from blogfeeds.config import legacy_sources_dir
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
+
+#: P2-A 之后 92 个历史 crawler.py 在 ``legacy/sources/`` 下
+LEGACY_CRAWLERS = legacy_sources_dir(REPO_ROOT)
 
 #: 需要扫描的文本类型
 SCAN_SUFFIXES = (".py", ".md", ".sh", ".yml", ".yaml", ".toml", ".json", ".cfg", ".txt")
@@ -91,7 +96,7 @@ def test_no_hardcoded_credentials_in_working_tree() -> None:
 
 def test_legacy_crawlers_have_no_credentials() -> None:
     offenders = []
-    for path in sorted(REPO_ROOT.glob("*/crawler.py")):
+    for path in sorted(LEGACY_CRAWLERS.glob("*/crawler.py")):
         text = path.read_text(encoding="utf-8", errors="replace")
         for pattern in _PATTERNS:
             if pattern.search(text):

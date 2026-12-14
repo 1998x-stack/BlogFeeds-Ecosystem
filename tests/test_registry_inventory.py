@@ -12,9 +12,13 @@ from pathlib import Path
 import pytest
 
 from blogfeeds import registry
+from blogfeeds.config import legacy_asset_path, legacy_sources_dir
 from blogfeeds.registry import SKIP_DIRS, all_sources, load_from_opml, url_drift
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+
+#: P2-A 之后信源 Markdown 数据在 ``legacy/sources/``（迁移前在仓库根目录）
+LEGACY_SOURCES = legacy_sources_dir(REPO_ROOT)
 
 #: Phase 0 基线信源数（仓库所有者确认的资产规模）
 EXPECTED_SOURCE_COUNT = 92
@@ -47,7 +51,7 @@ def test_every_source_has_folder_and_url() -> None:
     for source in all_sources(REPO_ROOT):
         assert source.folder == source.folder.strip()
         assert source.rss_url.startswith(("http://", "https://")), source
-        assert (REPO_ROOT / source.folder / "index.md").is_file()
+        assert (LEGACY_SOURCES / source.folder / "index.md").is_file()
 
 
 def test_sources_are_sorted_and_unique() -> None:
@@ -57,7 +61,7 @@ def test_sources_are_sorted_and_unique() -> None:
 
 
 def test_opml_matches_index_md_except_known_drift() -> None:
-    opml_path = REPO_ROOT / "feeds.opml"
+    opml_path = legacy_asset_path(REPO_ROOT, "feeds.opml")
     assert opml_path.is_file()
     opml = load_from_opml(opml_path)
     assert len(opml) == EXPECTED_SOURCE_COUNT
@@ -66,7 +70,7 @@ def test_opml_matches_index_md_except_known_drift() -> None:
 
 def test_legacy_crawler_scripts_are_preserved() -> None:
     """92 个历史 crawler.py 属于受保护资产，不得被顺手删除。"""
-    crawlers = sorted(p for p in REPO_ROOT.glob("*/crawler.py"))
+    crawlers = sorted(LEGACY_SOURCES.glob("*/crawler.py"))
     assert len(crawlers) == EXPECTED_SOURCE_COUNT
 
 

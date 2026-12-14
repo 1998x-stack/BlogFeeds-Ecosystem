@@ -34,6 +34,13 @@ ENV_MAX_ENTRIES = "BLOG_FEEDS_MAX_ENTRIES_PER_SUMMARY"
 ENV_STRICT_VALIDATION = "BLOG_FEEDS_STRICT_FEED_VALIDATION"
 ENV_DETERMINISTIC = "BLOG_FEEDS_DETERMINISTIC"
 
+#: 历史数据归档目录（相对仓库根目录）。P2-A 起 92 个信源目录与根目录历史产物都在这里，
+#: 并且**受版本控制**：放进 gitignored 的 ``data/`` 会让历史数据只剩工作区副本。
+LEGACY_ROOT = Path("legacy")
+
+#: 信源数据在 ``legacy/`` 下的子目录名（``legacy/sources/{folder}/index.md``）。
+LEGACY_SOURCES_SUBDIR = "sources"
+
 #: 全部可识别环境变量（测试锁定：新增配置必须登记，防止"隐式配置"）
 ENV_VARS = (
     ENV_BASE_DIR,
@@ -252,3 +259,40 @@ class Settings:
 def default_base_dir() -> Path:
     """仓库根目录（``src/blogfeeds/config.py`` 向上三级）。"""
     return Path(__file__).resolve().parents[2]
+
+
+def legacy_sources_dir(base_dir: Path) -> Path:
+    """返回信源 Markdown 数据目录（各个 ``{folder}/index.md`` 所在处）。
+
+    历史布局把 ``{folder}/…`` 直接放在数据根目录下；P2-A 之后整目录归档到
+    ``legacy/sources/``。根目录下仍存在信源目录时（迁移前布局、测试 fixture、
+    ``scripts/reproduce_p0.py`` 复制出的工作区）以根目录为准，否则用 ``legacy/sources``。
+
+    Args:
+        base_dir: 数据根目录（``Settings.base_dir``）。
+
+    Returns:
+        含信源目录的路径；两处都没有时返回 ``base_dir`` 本身（调用方会读到空列表）。
+    """
+    base = Path(base_dir)
+    if any((entry / "index.md").is_file() for entry in base.iterdir() if entry.is_dir()):
+        return base
+    legacy_sources = base / LEGACY_ROOT / LEGACY_SOURCES_SUBDIR
+    return legacy_sources if legacy_sources.is_dir() else base
+
+
+def legacy_asset_path(base_dir: Path, name: str) -> Path:
+    """返回根目录历史产物（``feeds.opml`` / ``index.json`` 等）的当前路径。
+
+    ``legacy/{name}`` 存在时用它，否则退回 ``{base_dir}/{name}``（迁移前布局与测试 fixture）。
+
+    Args:
+        base_dir: 数据根目录。
+        name: 资产文件名，例如 ``"feeds.opml"``。
+
+    Returns:
+        该资产当前所在路径（不保证存在）。
+    """
+    base = Path(base_dir)
+    legacy_path = base / LEGACY_ROOT / name
+    return legacy_path if legacy_path.is_file() else base / name
