@@ -21,9 +21,13 @@ from .registry import SKIP_DIRS
 logger = get_logger("combined")
 
 
-def collect_summaries(base_dir: Path, run_date: str) -> List[Path]:
-    """返回 ``{blog}/Daily/summary_{date}.md`` 的排序列表。"""
-    base = Path(base_dir)
+def collect_summaries(exports_dir: Path, run_date: str) -> List[Path]:
+    """返回 ``{exports}/{blog}/Daily/summary_{date}.md`` 的排序列表。
+
+    扫描根必须是 :attr:`Settings.exports_dir`，与 ``summary_path`` 的落点一致；
+    否则写进去的 summary 永远合并不到 combined（仓库根已持有历史数据）。
+    """
+    base = Path(exports_dir)
     found: List[Path] = []
     try:
         entries = sorted(base.iterdir())
@@ -40,7 +44,7 @@ def collect_summaries(base_dir: Path, run_date: str) -> List[Path]:
 
 def build(settings: Settings, run_date: str) -> int:
     """生成 ``combined_raw_{date}.md``，返回合并的信源数量。"""
-    summaries = collect_summaries(settings.base_dir, run_date)
+    summaries = collect_summaries(settings.exports_dir, run_date)
     if not summaries:
         logger.warning("combined.skipped", extra={"date": run_date, "reason": "no_summaries"})
         print("combined_raw_%s.md skipped: 没有当天的 summary" % run_date)

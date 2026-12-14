@@ -149,14 +149,27 @@ def feed_server() -> Iterator[FixtureServer]:
 
 
 def write_source(base: Path, folder: str, rss_url: str) -> Path:
-    """在迷你仓库中写入一个信源目录（index.md）。"""
+    """在迷你仓库中写入一个信源目录（index.md）。
+
+    ``index.md`` 是**读**路径（注册表从这里取 URL），仍在数据根目录下；
+    summary 等**写**产物一律落在 :func:`exports_dir` 下。
+    """
     source_dir = base / folder
-    (source_dir / "Daily").mkdir(parents=True, exist_ok=True)
+    source_dir.mkdir(parents=True, exist_ok=True)
     (source_dir / "index.md").write_text(
         "# %s\n\n- **RSS URL**: %s\n- **Website**: %s\n" % (folder, rss_url, rss_url),
         encoding="utf-8",
     )
     return source_dir
+
+
+def exports_dir(base: Path) -> Path:
+    """legacy Markdown 流水线的产物根目录（``{base}/data/exports``）。
+
+    产物不写进数据根目录（正常运行时即仓库根），这样裸跑 ``feed.py`` 不会把
+    信源目录与 ``index.json`` 重新长出到仓库根（P2 要求 §6）。
+    """
+    return make_settings(base).exports_dir
 
 
 @pytest.fixture()

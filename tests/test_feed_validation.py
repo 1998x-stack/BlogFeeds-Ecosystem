@@ -15,7 +15,7 @@ import pytest
 
 from blogfeeds import feedparse
 from blogfeeds.models import SUCCESS_STATUSES, FetchStatus
-from conftest import FixtureServer, make_settings, run_cli
+from conftest import FixtureServer, exports_dir, make_settings, run_cli
 
 VALID = (
     '<?xml version="1.0"?><rss version="2.0"><channel><title>t</title>'
@@ -132,7 +132,7 @@ def test_empty_feed_does_not_fail_the_run(mixed_repo: Path) -> None:
     assert result.returncode == 0, result.stdout + result.stderr
     assert "EMPTY" in result.stdout
     # 空 Feed 也应留下"当天检查过"的痕迹
-    summary = mixed_repo / "fixture-empty.com" / "Daily" / "summary_2026-06-19.md"
+    summary = exports_dir(mixed_repo) / "fixture-empty.com" / "Daily" / "summary_2026-06-19.md"
     assert summary.is_file()
     assert "*No new entries found.*" in summary.read_text(encoding="utf-8")
 
@@ -142,7 +142,7 @@ def test_empty_feed_is_counted_separately_in_index(mixed_repo: Path) -> None:
 
     result = run_cli(["--date", "2026-06-19", "--chain", "direct"], mixed_repo)
     assert result.returncode == 0, result.stdout + result.stderr
-    document = json.loads((mixed_repo / "index.json").read_text(encoding="utf-8"))
+    document = json.loads((exports_dir(mixed_repo) / "index.json").read_text(encoding="utf-8"))
     blog = document["blogs"]["fixture-empty.com"]
     assert blog["has_data_on_date"] is True
     assert blog["entries_on_date"] == 0
@@ -163,4 +163,6 @@ def test_malformed_feed_does_not_write_summary(tmp_path: Path, feed_server: Fixt
     assert report.total == 1
     assert report.failed and not report.succeeded
     assert report.failed[0].detail.startswith("malformed")
-    assert not (base / "fixture-bad.com" / "Daily" / "summary_2026-06-19.md").exists()
+    # 不依赖布局：整棵树里都不允许存在当天 summary
+    written = sorted(path.name for path in base.rglob("summary_2026-06-19.md"))
+    assert written == [], "非法 Feed 仍写出了 summary: %s" % written

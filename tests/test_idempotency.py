@@ -10,11 +10,11 @@ import json
 from pathlib import Path
 
 from blogfeeds import core, index
-from conftest import make_settings
+from conftest import exports_dir, make_settings
 
 
 def _seed_summary(repo: Path, folder: str, date: str, count: int = 2) -> None:
-    daily = repo / folder / "Daily"
+    daily = exports_dir(repo) / folder / "Daily"
     daily.mkdir(parents=True, exist_ok=True)
     lines = ["# %s Daily Summary - %s" % (folder, date), ""]
     lines += ["- [e%d](https://example.invalid/%d)" % (i, i) for i in range(count)]
@@ -27,7 +27,7 @@ def test_deterministic_index_bytes_are_stable(mini_repo: Path) -> None:
     settings = make_settings(mini_repo, BLOG_FEEDS_DETERMINISTIC="1")
     first = index.build(settings, "2026-06-19")
     assert first is not None
-    payload_first = (mini_repo / "index.json").read_bytes()
+    payload_first = (exports_dir(mini_repo) / "index.json").read_bytes()
     document = json.loads(payload_first)
     # 仅比较字节在同一秒内可能"碰巧相同"，因此必须直接锁定确定性语义
     assert document["metadata"]["generated_at"] == "2026-06-19T00:00:00+08:00"
@@ -35,7 +35,7 @@ def test_deterministic_index_bytes_are_stable(mini_repo: Path) -> None:
 
     second = index.build(settings, "2026-06-19")
     assert second is not None
-    payload_second = (mini_repo / "index.json").read_bytes()
+    payload_second = (exports_dir(mini_repo) / "index.json").read_bytes()
     assert payload_first == payload_second
 
 
@@ -69,9 +69,9 @@ def test_index_content_is_stable_across_clock_changes(mini_repo: Path) -> None:
     _seed_summary(mini_repo, "fixture-a.com", "2026-06-19")
     settings = make_settings(mini_repo)
     index.build(settings, "2026-06-19")
-    first = json.loads((mini_repo / "index.json").read_text(encoding="utf-8"))
+    first = json.loads((exports_dir(mini_repo) / "index.json").read_text(encoding="utf-8"))
     index.build(settings, "2026-06-19")
-    second = json.loads((mini_repo / "index.json").read_text(encoding="utf-8"))
+    second = json.loads((exports_dir(mini_repo) / "index.json").read_text(encoding="utf-8"))
 
     assert first["blogs"] == second["blogs"]
     first_meta = dict(first["metadata"])
@@ -84,6 +84,6 @@ def test_index_content_is_stable_across_clock_changes(mini_repo: Path) -> None:
 def test_blog_order_is_sorted(mini_repo: Path) -> None:
     settings = make_settings(mini_repo)
     asyncio.run(core.run_async(settings, fetcher_chain=["direct"], run_date="2026-06-19"))
-    document = json.loads((mini_repo / "index.json").read_text(encoding="utf-8"))
+    document = json.loads((exports_dir(mini_repo) / "index.json").read_text(encoding="utf-8"))
     keys = list(document["blogs"])
     assert keys == sorted(keys)

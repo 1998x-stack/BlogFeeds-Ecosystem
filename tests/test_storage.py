@@ -9,6 +9,7 @@ import pytest
 from blogfeeds import storage
 from blogfeeds.errors import StorageError
 from blogfeeds.models import FeedEntry
+from conftest import make_settings
 
 
 def test_atomic_write_creates_file(tmp_path: Path) -> None:
@@ -51,3 +52,18 @@ def test_count_summary_entries(tmp_path: Path) -> None:
     path.write_text("# t\n\n- [a](https://x/1)\n- [b](https://x/2)\n", encoding="utf-8")
     assert storage.count_summary_entries(path) == 2
     assert storage.count_summary_entries(tmp_path / "missing.md") == 0
+
+
+def test_legacy_pipeline_writes_under_data_exports_not_repo_root(tmp_path: Path) -> None:
+    """P2 要求 §6：生成产物只能落在 gitignored 的 ``data/exports/``，绝不回到仓库根。"""
+    settings = make_settings(tmp_path)
+    # from_env 会 resolve base_dir（macOS 上 /var 是 /private/var 的软链），先对齐再比
+    base = settings.base_dir
+    assert base == tmp_path.resolve()
+    assert settings.summary_path("example.com", "2026-06-19") == (
+        base / "data/exports/example.com/Daily/summary_2026-06-19.md"
+    )
+    assert settings.combined_path("2026-06-19") == (
+        base / "data/exports/combined_raw_2026-06-19.md"
+    )
+    assert settings.index_path == base / "data/exports/index.json"

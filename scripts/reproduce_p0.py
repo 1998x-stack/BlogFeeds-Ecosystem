@@ -258,7 +258,9 @@ class Workspace:
 
         for folder, fixture in self.feeds.items():
             fdir = os.path.join(self.dir, folder)
-            os.makedirs(os.path.join(fdir, "Daily"), exist_ok=True)
+            os.makedirs(fdir, exist_ok=True)
+            # 产物目录：summary 写在 data/exports 下，index.md 仍在数据根目录（读路径）
+            os.makedirs(self.exports(folder, "Daily"), exist_ok=True)
             with open(os.path.join(fdir, "index.md"), "w", encoding="utf-8") as fh:
                 fh.write(
                     "# %s\n\n- **RSS URL**: %s\n- **Website**: %s\n"
@@ -285,11 +287,18 @@ class Workspace:
                     ),
                 )
             )
-        # 清掉随仓库携带的历史产物，避免干扰
-        for entry in list(os.listdir(self.dir)):
-            if entry.startswith("combined_raw_") or entry == "index.json":
-                os.remove(os.path.join(self.dir, entry))
+        # 清掉随仓库携带的历史产物，避免干扰（P2-A 起产物在 data/exports 下）
+        self._remove_carried_artifacts()
         return self
+
+    def _remove_carried_artifacts(self) -> None:
+        """删除工作区里随仓库复制过来的 ``index.json`` / ``combined_raw_*``。"""
+        for base in (self.dir, self.exports()):
+            if not os.path.isdir(base):
+                continue
+            for entry in os.listdir(base):
+                if entry.startswith("combined_raw_") or entry == "index.json":
+                    os.remove(os.path.join(base, entry))
 
     def __exit__(self, *exc: object) -> None:
         shutil.rmtree(self.dir, ignore_errors=True)
@@ -319,11 +328,19 @@ class Workspace:
             timeout=timeout,
         )
 
+    def exports(self, *parts) -> str:
+        """产物路径（``{workspace}/data/exports/...``）——与 ``Settings.exports_dir`` 对齐。
+
+        P2-A 起 legacy Markdown 流水线不再向数据根目录写产物，
+        否则裸跑一次 ``feed.py`` 就会把信源目录与 ``index.json`` 重新长回仓库根。
+        """
+        return os.path.join(self.dir, "data", "exports", *parts)
+
     def path(self, *parts) -> str:
         return os.path.join(self.dir, *parts)
 
     def summary_files(self, folder):
-        ddir = self.path(folder, "Daily")
+        ddir = self.exports(folder, "Daily")
         if not os.path.isdir(ddir):
             return []
         return sorted(os.listdir(ddir))
@@ -411,7 +428,7 @@ def probe_d3_date_propagation(root, report, verbose):
         with ws:
             ws.run_stub("2026-01-01")
             files = ws.summary_files("fixture-a.com")
-            combined = ws.path("combined_raw_2026-01-01.md")
+            combined = ws.exports("combined_raw_2026-01-01.md")
             combined_empty = True
             if os.path.isfile(combined):
                 with open(combined, encoding="utf-8") as fh:
@@ -437,8 +454,8 @@ def probe_d4_cli_validation(root, report, verbose):
         with ws:
             ws.run_stub("2026-06-19")
             idx_before = None
-            if os.path.isfile(ws.path("index.json")):
-                with open(ws.path("index.json"), "rb") as fh:
+            if os.path.isfile(ws.exports("index.json")):
+                with open(ws.exports("index.json"), "rb") as fh:
                     idx_before = fh.read()
             cases = {
                 "未知参数 --bogus-flag": ["--bogus-flag"],
@@ -452,8 +469,8 @@ def probe_d4_cli_validation(root, report, verbose):
                 if proc.returncode != 2:
                     bad.append("%s→exit %d" % (label, proc.returncode))
             idx_after = None
-            if os.path.isfile(ws.path("index.json")):
-                with open(ws.path("index.json"), "rb") as fh:
+            if os.path.isfile(ws.exports("index.json")):
+                with open(ws.exports("index.json"), "rb") as fh:
                     idx_after = fh.read()
             if idx_before is not None and idx_after != idx_before:
                 bad.append("无效参数仍改写了 index.json")
@@ -552,19 +569,21 @@ def probe_d8_stats_consistency(root, report, verbose):
         )
         with ws:
             # 造两份不同日期的 summary，其中"最新"那份不属于请求日期
-            os.makedirs(ws.path("fixture-a.com", "Daily"), exist_ok=True)
+            os.makedirs(ws.exports("fixture-a.com", "Daily"), exist_ok=True)
             for date, count in (("2026-01-01", 2), ("2026-06-19", 5)):
                 lines = "# fixture-a.com Daily Summary - %s\n\n" % date
                 lines += "".join("- [e%d](https://x/%d)\n" % (i, i) for i in range(count))
                 with open(
-                    ws.path("fixture-a.com", "Daily", "summary_%s.md" % date), "w", encoding="utf-8"
+                    ws.exports("fixture-a.com", "Daily", "summary_%s.md" % date),
+                    "w",
+                    encoding="utf-8",
                 ) as fh:
                     fh.write(lines)
             ws.run(["--build-raw", "--date", "2026-01-01"])
-            if not os.path.isfile(ws.path("index.json")):
+            if not os.path.isfile(ws.exports("index.json")):
                 report.add("D8", "统计数据与日期不一致", BLOCKED, "index.json 未生成")
                 return
-            with open(ws.path("index.json"), encoding="utf-8") as fh:
+            with open(ws.exports("index.json"), encoding="utf-8") as fh:
                 meta = json.load(fh).get("metadata", {})
             problems = []
             if meta.get("run_date") != "2026-01-01":
@@ -587,24 +606,26 @@ def probe_d9_idempotency(root, report, verbose):
     with LocalFeedServer() as server:
         ws = Workspace(root, server, {"fixture-a.com": "valid.xml"})
         with ws:
-            os.makedirs(ws.path("fixture-a.com", "Daily"), exist_ok=True)
+            os.makedirs(ws.exports("fixture-a.com", "Daily"), exist_ok=True)
             with open(
-                ws.path("fixture-a.com", "Daily", "summary_2026-06-19.md"), "w", encoding="utf-8"
+                ws.exports("fixture-a.com", "Daily", "summary_2026-06-19.md"),
+                "w",
+                encoding="utf-8",
             ) as fh:
                 fh.write("# fixture-a.com Daily Summary - 2026-06-19\n\n- [e](https://x/1)\n")
             args = ["--build-raw", "--date", "2026-06-19", "--deterministic"]
             ws.run(args)
             first = {
-                name: open(ws.path(name), "rb").read()
+                name: open(ws.exports(name), "rb").read()
                 for name in ("index.json", "combined_raw_2026-06-19.md")
-                if os.path.isfile(ws.path(name))
+                if os.path.isfile(ws.exports(name))
             }
             time.sleep(1.1)  # 基线 generated_at 取墙钟，必须跨秒才能暴露不确定性
             ws.run(args)
             second = {
-                name: open(ws.path(name), "rb").read()
+                name: open(ws.exports(name), "rb").read()
                 for name in ("index.json", "combined_raw_2026-06-19.md")
-                if os.path.isfile(ws.path(name))
+                if os.path.isfile(ws.exports(name))
             }
             diffs = [n for n in first if first[n] != second.get(n)]
             missing = [n for n in ("index.json", "combined_raw_2026-06-19.md") if n not in first]

@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from blogfeeds import errors
-from conftest import run_cli
+from conftest import exports_dir, run_cli
 
 pytestmark = pytest.mark.usefixtures("mini_repo")
 
@@ -67,15 +67,15 @@ def test_invalid_arguments_exit_usage_error(mini_repo: Path, args: list) -> None
 def test_invalid_arguments_do_not_touch_artifacts(mini_repo: Path) -> None:
     """D4 核心不变量：参数错误绝不能改写 index.json / combined_raw。"""
     # 先直接铺一份产物作为基线（不依赖抓取路径，聚焦"参数校验"这一条不变量）
-    daily = mini_repo / "fixture-a.com" / "Daily"
+    daily = exports_dir(mini_repo) / "fixture-a.com" / "Daily"
     daily.mkdir(parents=True, exist_ok=True)
     (daily / "summary_2026-06-19.md").write_text(
         "# fixture-a.com Daily Summary - 2026-06-19\n\n- [a](https://x/1)\n", encoding="utf-8"
     )
     first = run_cli(["--build-raw", "--date", "2026-06-19", "--deterministic"], mini_repo)
     assert first.returncode == errors.EXIT_OK, first.stderr
-    index_path = mini_repo / "index.json"
-    combined_path = mini_repo / "combined_raw_2026-06-19.md"
+    index_path = exports_dir(mini_repo) / "index.json"
+    combined_path = exports_dir(mini_repo) / "combined_raw_2026-06-19.md"
     before = (index_path.read_bytes(), combined_path.read_bytes())
 
     for bad in (["--chain", "nosuch"], ["--bogus-flag"], ["--date", "nope"]):
@@ -101,11 +101,21 @@ def test_missing_base_dir_exits_config_error(tmp_path: Path) -> None:
 def test_crawl_writes_summary_combined_and_index(mini_repo: Path) -> None:
     result = run_cli(["--date", "2026-06-19", "--chain", "direct"], mini_repo)
     assert result.returncode == errors.EXIT_OK, result.stdout + result.stderr
-    summary = mini_repo / "fixture-a.com" / "Daily" / "summary_2026-06-19.md"
+    exports = exports_dir(mini_repo)
+    summary = exports / "fixture-a.com" / "Daily" / "summary_2026-06-19.md"
     assert summary.is_file()
     assert "Entry One" in summary.read_text(encoding="utf-8")
-    assert (mini_repo / "combined_raw_2026-06-19.md").is_file()
-    assert (mini_repo / "index.json").is_file()
+    assert (exports / "combined_raw_2026-06-19.md").is_file()
+    assert (exports / "index.json").is_file()
+
+
+def test_full_run_creates_no_artifacts_at_data_root(mini_repo: Path) -> None:
+    """P2 要求 §6：一次完整跑批只在数据根目录新增 gitignored 的 ``data/``。"""
+    before = {path.name for path in mini_repo.iterdir()}
+    result = run_cli(["--date", "2026-06-19", "--chain", "direct"], mini_repo)
+    assert result.returncode == errors.EXIT_OK, result.stdout + result.stderr
+    after = {path.name for path in mini_repo.iterdir()}
+    assert after - before == {"data"}, "数据根目录出现了生成产物: %s" % sorted(after - before)
 
 
 def test_json_log_format_is_machine_readable(mini_repo: Path) -> None:

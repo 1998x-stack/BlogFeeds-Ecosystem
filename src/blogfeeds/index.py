@@ -46,9 +46,13 @@ def _summary_dates(daily_dir: Path) -> List[str]:
     return sorted(dates)
 
 
-def collect_blogs(base_dir: Path, run_date: str) -> Dict[str, Dict[str, Any]]:
-    """收集全部信源的索引信息（按目录名排序，保证确定性）。"""
-    base = Path(base_dir)
+def collect_blogs(exports_dir: Path, run_date: str) -> Dict[str, Dict[str, Any]]:
+    """收集全部信源的索引信息（按目录名排序，保证确定性）。
+
+    与 ``summary_path`` 一致，只能扫 :attr:`Settings.exports_dir`：
+    产物已不再写进数据根目录（仓库根），那里也不再长信源目录。
+    """
+    base = Path(exports_dir)
     blogs: Dict[str, Dict[str, Any]] = {}
     try:
         entries = sorted(base.iterdir())
@@ -88,7 +92,7 @@ def build_document(
     settings: Settings, run_date: str, now: Optional[datetime] = None
 ) -> Dict[str, Any]:
     """构造 index.json 的完整文档（纯函数，便于测试）。"""
-    blogs = collect_blogs(settings.base_dir, run_date)
+    blogs = collect_blogs(settings.exports_dir, run_date)
     with_data = sum(1 for info in blogs.values() if info["has_data_on_date"])
     entries_on_date = sum(int(info["entries_on_date"]) for info in blogs.values())
     return {

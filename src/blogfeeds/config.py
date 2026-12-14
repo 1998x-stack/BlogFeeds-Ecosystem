@@ -41,6 +41,11 @@ LEGACY_ROOT = Path("legacy")
 #: 信源数据在 ``legacy/`` 下的子目录名（``legacy/sources/{folder}/index.md``）。
 LEGACY_SOURCES_SUBDIR = "sources"
 
+#: legacy Markdown 流水线的产物目录（相对数据根目录）。P2 要求 §6 规定仓库根不得存放
+#: 生成产物与历史 summary；``data/`` 已被 .gitignore 覆盖，是运行时产物的唯一归处。
+#: 该流水线等 P2-B 的 SQLite 路径落地后整体退休，因此这里只挪落点、不改语义。
+EXPORTS_DIR = Path("data") / "exports"
+
 #: 全部可识别环境变量（测试锁定：新增配置必须登记，防止"隐式配置"）
 ENV_VARS = (
     ENV_BASE_DIR,
@@ -179,16 +184,29 @@ class Settings:
         return self.base_dir / "feeds.opml"
 
     @property
+    def exports_dir(self) -> Path:
+        """legacy Markdown 流水线的产物根目录（``{base_dir}/data/exports``）。
+
+        产物落在 gitignored 的 ``data/`` 下，而不是数据根目录（正常运行时即仓库根），
+        否则跑一次抓取就会在仓库根重新长出信源目录与 ``index.json``。
+        """
+        return self.base_dir / EXPORTS_DIR
+
+    @property
     def index_path(self) -> Path:
-        return self.base_dir / "index.json"
+        """``index.json`` 的落点：``{base_dir}/data/exports/index.json``。"""
+        return self.exports_dir / "index.json"
 
     def combined_path(self, run_date: str) -> Path:
-        return self.base_dir / ("combined_raw_%s.md" % run_date)
+        """``combined_raw_{date}.md`` 的落点（同上，产物不进仓库根）。"""
+        return self.exports_dir / ("combined_raw_%s.md" % run_date)
 
     def daily_dir(self, folder: str) -> Path:
-        return self.base_dir / folder / "Daily"
+        """某信源的每日 summary 目录：``{base_dir}/data/exports/{folder}/Daily``。"""
+        return self.exports_dir / folder / "Daily"
 
     def summary_path(self, folder: str, run_date: str) -> Path:
+        """``summary_{date}.md`` 的落点（同上，按信源分目录）。"""
         return self.daily_dir(folder) / ("summary_%s.md" % run_date)
 
     def with_overrides(self, **overrides: object) -> Settings:
