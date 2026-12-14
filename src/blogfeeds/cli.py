@@ -147,6 +147,17 @@ def build_parser() -> argparse.ArgumentParser:  # noqa: PLR0915 - 参数定义�
     extract.add_argument("--json", action="store_true", help="以 JSON 输出到 stdout")
     _add_test_only_policy_flag(extract)
 
+    migrate = subcommands.add_parser("migrate", help="历史数据迁移（legacy Markdown → 数据库）")
+    migrate_actions = migrate.add_subparsers(dest="migrate_action", metavar="ACTION")
+    migrate_actions.required = True
+    migrate_legacy = migrate_actions.add_parser(
+        "legacy", help="导入 legacy/ 下的 Markdown 快照（幂等，不伪造发布时间）"
+    )
+    migrate_legacy.add_argument(
+        "--dry-run", action="store_true", help="只报告不写库（在真库影子副本上跑同一套代码）"
+    )
+    migrate_legacy.add_argument("--json", action="store_true", help="以 JSON 输出到 stdout")
+
     runs = subcommands.add_parser("runs", help="查看运行记录")
     runs_actions = runs.add_subparsers(dest="runs_action", metavar="ACTION")
     runs_actions.required = True

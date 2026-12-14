@@ -458,13 +458,14 @@ class Repository:
         return digest
 
     # ── 文章增量入库 ─────────────────────────────────────────
-    def ingest_source(
+    def ingest_source(  # noqa: PLR0917 - 逐字段入库，全部关键字调用
         self,
         run_id: str,
         source_id: str,
         candidates: Sequence[ArticleCandidate],
         raw_object_hash: Optional[str] = None,
         observed_at: Optional[datetime] = None,
+        extraction_method: Optional[str] = None,
     ) -> IngestSummary:
         """把一次抓取得到的候选文章增量写入数据库（单事务）。
 
@@ -474,6 +475,9 @@ class Repository:
             candidates: 候选文章（顺序无所谓）。
             raw_object_hash: 本次响应内容的哈希（可选，用于回溯）。
             observed_at: 观察时间；缺省为当前 UTC。
+            extraction_method: 新建版本的来源标记（如 legacy 导入的 ``legacy_markdown``）。
+                缺省 None = 不写，Feed 采集路径保持原样；只影响**本次新建**的版本行，
+                已存在的版本不改写（它是不可变快照，见模块 docstring）。
 
         Returns:
             :class:`IngestSummary`（新增/更新/未变化/新观察计数）。
@@ -504,7 +508,13 @@ class Repository:
                 is_new = resolution.is_new
                 fingerprint = content_fingerprint(candidate)
                 version_id, changed = self._apply_version(
-                    conn, article_id, candidate, fingerprint, stamp, raw_object_hash
+                    conn,
+                    article_id,
+                    candidate,
+                    fingerprint,
+                    stamp,
+                    raw_object_hash,
+                    extraction_method,
                 )
                 conn.execute(
                     """
@@ -807,6 +817,7 @@ class Repository:
         fingerprint: str,
         stamp: Optional[str],
         raw_object_hash: Optional[str],
+        extraction_method: Optional[str] = None,
     ) -> Tuple[int, bool]:
         """按内容指纹决定当前版本；返回 ``(version_id, 是否有变化)``。
 
@@ -838,8 +849,8 @@ class Repository:
             """
             INSERT INTO article_versions(
                 article_id, version_number, content_hash, title, summary, url, author,
-                published_at, updated_at, fetched_at, raw_object_hash)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                published_at, updated_at, fetched_at, raw_object_hash, extraction_method)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 article_id,
@@ -853,9 +864,125 @@ class Repository:
                 format_ts(candidate.updated_at),
                 stamp,
                 raw_object_hash,
+                extraction_method,
             ),
         )
         return int(cursor.lastrowid or 0), True
+
+    # ── legacy 导入账本（P2-B Task 6）───────────────────────
+    def record_legacy_import(  # noqa: PLR0917 - 逐字段记录，调用点固定
+        self,
+        run_id: str,
+        path: str,
+        sha256: str,
+        parsed_entries: int,
+        inserted_articles: int,
+        inserted_versions: int,
+        deduplicated: int,
+        skipped: int,
+        created_at: Optional[datetime] = None,
+    ) -> None:
+        """登记**一个**被 legacy 导入消费的文件（一行 = 一份 Markdown 快照）。
+
+        ``legacy_import_records`` 回答的是“这一轮到底读了哪些文件、各自摘要与产出多少”：
+        文件是只读的历史资产，账本是唯一能让读者核对“消费了什么”的地方（``sha256`` 与
+        ``legacy/MANIFEST.json`` 可比）。每次运行都追加新行，不更新旧行——同一文件在不同
+        run 里的产出会变化（首次导入 207 篇，第二次 0 篇），历史不能被最后一次覆盖。
+
+        Args:
+            run_id: 本次导入的 run（必须已存在）。
+            path: 相对 ``legacy_root`` 的 POSIX 路径。
+            sha256: 该文件字节的 sha256（同时用于核对 ``legacy/`` 未被改写）。
+            parsed_entries: 从该文件解析出的条目数（含被去重/跳过的）。
+            inserted_articles: 本次因该文件新建的文章数。
+            inserted_versions: 本次因该文件新建的版本数。
+            deduplicated: 与同日 summary 重复而被计数的条目数。
+            skipped: 被跳过的条目数（原因分布见导入报告）。
+            created_at: 写入时间；缺省为当前 UTC。
+        """
+        with self.db.transaction() as conn:
+            conn.execute(
+                """
+                INSERT INTO legacy_import_records(
+                    run_id, path, sha256, parsed_entries, inserted_articles,
+                    inserted_versions, deduplicated, skipped, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    run_id,
+                    path,
+                    sha256,
+                    int(parsed_entries),
+                    int(inserted_articles),
+                    int(inserted_versions),
+                    int(deduplicated),
+                    int(skipped),
+                    format_ts(created_at or datetime.now(timezone.utc)),
+                ),
+            )
+
+    def finish_import_run(
+        self,
+        run_id: str,
+        *,
+        new_articles: int = 0,
+        updated_articles: int = 0,
+        finished_at: Optional[datetime] = None,
+        status: str = "completed",
+    ) -> None:
+        """收尾一次 **非采集** 的 run（当前唯一使用者是 legacy 导入）。
+
+        为什么不能复用 :meth:`finish_run`：那个入口的参数是一份 ``AcquisitionReport``
+        （抓取轮次的字段：attempted/successful/empty/cancelled 信源数），而 legacy 导入根本
+        没有抓取，硬造一份报告只会让 ``crawl_runs`` 里出现假的抓取统计。这里只写回真实存在的
+        三项：终态、结束时间、实际新增/更新的文章数（``runs list`` 才不会把 207 篇显示成 0）。
+
+        ``duration_ms`` 按 ``started_at`` 到本次结束计算；``run_id`` 不存在时静默不写
+        （与 ``UPDATE ... WHERE`` 的语义一致），因为账本行已带 run_id，读者能看出没有收尾。
+
+        Args:
+            run_id: 要收尾的 run。
+            new_articles: 本次新建的文章数。
+            updated_articles: 本次更新（新增版本）的文章数。
+            finished_at: 结束时间；缺省为当前 UTC。
+            status: 终态，只允许 ``crawl_runs`` 的既有取值（默认 ``completed``）。
+        """
+        moment = finished_at or datetime.now(timezone.utc)
+        with self.db.transaction() as conn:
+            row = conn.execute(
+                "SELECT started_at FROM crawl_runs WHERE run_id = ?", (run_id,)
+            ).fetchone()
+            started_at = None if row is None else _iso(row[0])
+            conn.execute(
+                """
+                UPDATE crawl_runs SET
+                    finished_at = ?, status = ?, duration_ms = ?,
+                    new_articles = ?, updated_articles = ?
+                WHERE run_id = ?
+                """,
+                (
+                    format_ts(moment),
+                    status,
+                    _elapsed_ms(started_at, moment),
+                    int(new_articles),
+                    int(updated_articles),
+                    run_id,
+                ),
+            )
+
+    def registered_source_ids(self) -> Set[str]:
+        """返回 ``sources`` 表里的全部信源 ID（注册表快照）。
+
+        legacy 导入用它判定 ``missing_source``：``articles.source_id`` 有外键指向 ``sources``，
+        所以“不在注册表里”与“不可能入库”是同一件事——这类条目只能保持 pending，
+        等信源同步后再跑一次。
+        """
+        rows = self.db.conn.execute("SELECT source_id FROM sources").fetchall()
+        return {str(row[0]) for row in rows}
+
+    def count_versions(self) -> int:
+        """``article_versions`` 的当前行数（legacy 导入据此给出“本次新增了几个版本”）。"""
+        return int(self.db.conn.execute("SELECT COUNT(*) FROM article_versions").fetchone()[0])
 
     # ── 正文提取（P2-B Task 7）───────────────────────────────
     def apply_extraction(self, version_id: int, result: ExtractionResult) -> bool:
