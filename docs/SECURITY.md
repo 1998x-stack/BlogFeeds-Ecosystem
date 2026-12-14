@@ -134,10 +134,14 @@ git push --force --all && git push --force --tags
 
 补充规则：
 
-* **DNS 多地址任一私有即拒绝**（防 rebinding）。
+* **DNS 多地址任一私有即拒绝**（防 rebinding），并把**通过校验的地址钉进连接**：
+  `UrlPolicy.resolve_and_validate()` 的结果经 `PinnedResolver` 交给连接器，连接器不再自行解析
+  主机名（G36，见 `docs/evidence/P2/critical-hardening.md`）。
 * **每一跳重定向重新校验**（鲜跳 SSRF 是最常见的绕过手法）。
 * 响应体上限 5 MiB（**解压后**），流式截断。
-* `trust_env=False`：不隐式读取环境代理；代理必须显式配置。
+* `trust_env=False`：不隐式读取环境代理。入库路径（`feed.py fetch`）**不支持代理**：
+  `BLOG_FEEDS_HTTP_PROXY` 非空即 `ProxyNotSupportedError`（退出码 3），因为远端代理自己解析目标，
+  会把地址钉住作废；该变量只影响 legacy `--chain proxy_curl`（手工排障用）。
 * `DummyCookieJar`：不跨请求保存 Cookie（减少跨域信息泄漏与状态污染）。
 * 测试放行只有两个显式入口：`UrlPolicy(allowed_hosts=...)`（精确主机）与 CLI
   `--allow-private-networks`。CLI 那个是**双重开关**：必须同时满足

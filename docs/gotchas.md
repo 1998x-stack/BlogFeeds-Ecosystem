@@ -250,13 +250,17 @@ valid / empty / truncated / atom / notafeed 五种 fixture。加新 fixture 时�
   解析出的 IP 钉进连接器（自定义 `aiohttp.abc.AbstractResolver`，而不是“直连 IP + 手写 Host 头”：后者会把
   TLS 的 SNI 与证书校验对象变成 IP，容易退化成关校验），并保持“每一跳重定向都重新解析 + 校验”。
   2026-12-15 改派：此前记在 P2-C，但 `2026-12-11-p2c-retrieval-reliability.md` 的 Task 1–9 从未覆盖它。
-* 回归测试：`UrlPolicy` 已支持注入 `resolver`；落地时用“注入 resolver 第二次答案指向放行集合之外，
-  且连接器**零次**自行解析”的注入测试锁定（不是“策略函数被调用过”）。
-* 现状：未修。`docs/pr/PR-A.md` / `PR-B.md` 已把它记为已知限制；`docs/SECURITY.md` 只承诺
-  “多地址任一私有即拒绝”（那是对**校验时**的答案而言）。
+* 回归测试：`tests/test_dns_binding.py`——用“两个回环地址各起一个 fixture server、连接落在哪个实例”
+  作为证据（`(validated_hits, rebound_hits) == (1, 0)`），不是“策略函数被调用过”。
+* 现状：**已修**（P2-B.0 Task 2）。解析结果变成契约（`UrlPolicy.resolve_and_validate()` →
+  `ResolvedTarget`），每跳钉进 session 级的 `PinnedResolver`，连接器 `use_dns_cache=False` +
+  `force_close=True`；一次运行仍然只有一个 `ClientSession`。复现与机制见
+  `docs/evidence/P2/critical-hardening.md` §「G36 + G38」。
 * 残余风险：威胁模型上是“攻击者掌控目标域名的权威 DNS”。**不要**把它写成“SSRF 可绕过”：
-  重定向路径逐跳重新校验（`async_http.py:181`），重定向到私有地址会被拒；剩下的窗口只是
-  同一次 check 与紧随其后的 connect 之间，且必须由敌意 DNS 配合。
+  重定向路径逐跳重新校验，重定向到私有地址会被拒。修好之后剩下的窗口只有两处：
+  ①注入的外部 session 若其 connector 不是用同一个 `PinnedResolver` 构造的，钉住不生效
+  （生产 legacy 链路已由 `core.run_async` 建钉住 session，测试注入裸 session 只验证策略与重定向）；
+  ②`proxy_curl` 走代理时解析发生在代理侧，无法钉住。
 
 ### G37. `per_host_concurrency` 只认**配置里的**主机，重定向换主机后配额失效
 * 现象：配了 `max_concurrency: 8` / `per_host_concurrency: 2`，但如果多个源都跳到同一个 CDN，
@@ -291,9 +295,12 @@ valid / empty / truncated / atom / notafeed 五种 fixture。加新 fixture 时�
   远端代理**自己**解析目标，`UrlPolicy` 校验过的地址不再是实际连接的地址，那等于把 G36 的修复作废。
   legacy `proxy_curl` 路径保留（手工排障用），但它**无法**钉住地址（解析发生在代理侧），
   这一点作为 G36 的残余风险写进 `docs/evidence/P2/critical-hardening.md`。
-  具体实现与回归测试见该计划 Task 2；本条只记录决定，**未修**。
-* 现状：未修；`BLOG_FEEDS_HTTP_PROXY` 目前只影响 legacy `proxy_curl` 链。
-* 残余风险：用户按 `.env.example` 配好代理会以为已生效——静默无效是这里最坏的部分。
+  具体实现与回归测试见该计划 Task 2。
+* 现状：**已修**。入库路径（`feed.py fetch`）配了 `BLOG_FEEDS_HTTP_PROXY` 就在第一次请求前以退出码 3
+  失败，消息指向 `--chain proxy_curl`；`.env.example` 已写明代理只影响 legacy 链。
+  回归测试：`tests/test_dns_binding.py::test_http_proxy_on_ingest_path_is_an_explicit_error`。
+* 残余风险：“代理只影响 legacy 链”仍可能被误解；显式报错把“静默无效”换成了“启动即失败”，
+  但没有提供任何入库路径的代理实现。
 
 ### G39. 超限响应被报成 `POLICY_BLOCKED`：>5 MiB 的**合法** Feed 永久失败，且看起来像“被安全策略拒绝”
 * 现象：某源每轮都失败，`status=policy_blocked`、`error_code=response_too_large`；

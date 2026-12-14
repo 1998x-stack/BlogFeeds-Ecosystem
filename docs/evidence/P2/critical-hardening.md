@@ -131,3 +131,140 @@ c4665dbffc29889eea604accb7ecb41e3cc35a7757d32e099d27f245cb22d7a5   # 与计划�
 - **并发上限**：靠 `BEGIN IMMEDIATE` + `busy_timeout`（默认 5s）。超时者得到 `StorageError`
   （CLI 退出码 6），不会退化成部分应用，但需要重试。
 - 迁移顺序仍由文件名 4 位数字前缀决定；编号表新增 `0002+` 时必须继续遵守 spec §5。
+
+## G36 + G38（Task 2）：DNS 校验与真正连接绑定；入库路径 DIRECT only
+
+### 复现（同一 fixture，修复前 vs 修复后）
+
+两个 fixture server 监听同一端口的两个回环地址（`::1` 与 `127.0.0.1`），"连接落在哪个地址"
+由**哪个实例收到了请求**回答；策略侧的 resolver 只答 `::1`，同时把 `socket.getaddrinfo`
+改成对 `rebind.test` 答 `127.0.0.1`（= 攻击者掌控权威 DNS）。脚本走两条路：修复前
+（策略校验通过后把**主机名**交给 aiohttp）与修复后（同一个 `AsyncHttpClient`）：
+
+```text
+$ .venv/bin/python /tmp/repro_rebinding.py
+修复前 (validated, rebound) = (0, 1) | host=rebind.test:55225 client_port=55226
+修复后 (validated, rebound) = (1, 0) | status 200
+```
+
+修复前：URL 策略判的是 `::1`，实际连接打到了第二次解析的答案 `127.0.0.1`。
+该场景已固化为 `tests/test_dns_binding.py::test_rebinding_answer_is_never_dialled`
+（断言 `(validated_hits, rebound_hits) == (1, 0)`）。
+
+### 根因（`106b44f`，改前）
+
+- `src/blogfeeds/acquisition/async_http.py:181` `await self.policy.check_async(current)` —— 只返回
+  "放行/拒绝"，**解析出的 IP 被丢弃**；
+- `:203-204` 随后把主机名交给 aiohttp（默认 resolver），由它**再解析一次** → 两次解析之间可以不同；
+- `src/blogfeeds/domain/url_policy.py:250` `_validate_addresses` 的结论只用于判真假，没有变成连接契约；
+- legacy 旁路更宽：`fetchers/direct.py:30` 直接 `self.session.get(url)`（无策略、自动跟随重定向）；
+  `fetchers/proxy_curl.py:25-26` 拉起 curl 前不做任何目标侧校验，且 `build_command()` 没有 `--resolve`，
+  DNS 完全由 curl 自己解析。
+
+### 绑定机制：为什么钉住放在 resolver 里
+
+`PinnedResolver`（`src/blogfeeds/acquisition/pinned_resolver.py`）是
+`aiohttp.abc.AbstractResolver` 的实现：连接器问"host→地址"时，它只回答**已通过 URL 策略**的地址，
+未登记的 host 抛 `OSError`（**绝不**回退系统解析，失败即关闭）。只替换"解析"这一步，
+SNI 与证书校验对象仍是原主机名（`async_http.default_ssl_context`：`CERT_REQUIRED` + `check_hostname`）。
+
+钉住表是**可变的**（`PinnedResolver.pin(host, addresses)`），每跳由
+`async_http.py:315` 用当跳 `resolve_and_validate()` 的结果更新，配套
+`build_pinned_connector(..., use_dns_cache=False, force_close=True)`（`:79-102`）——不缓存解析结果、
+不复用连接，所以"每跳重新钉住"真的生效。
+
+为什么不再"每跳自建 connector + session"（计划原方案）：resolver 属于 connector、connector 属于
+session，aiohttp 没有"每请求换 resolver"的公开能力，于是那次实现让一次运行创建 N 个 session，
+与 D2 不变量（一次运行恰好一个 `ClientSession`）冲突，且注入的 session 变成"必需但不用"。
+把钉住下沉到 resolver 后：**同一个 session 跨跳复用**，`AsyncHttpClient` 自己在 `__aenter__` 里
+建它（`build_pinned_session`），在 `aclose()` 里关它；legacy 链由 `legacy_pipeline/core.py` 建
+一个带同一钉住表的 session 并传给 fetcher（`build_chain(..., pinned_resolver=...)`）。
+钉住的正确性不再依赖"谁拥有 session"，只依赖"连接器的 resolver 是不是这张表"。
+
+钉住表里**只可能**出现通过校验的地址（唯一写入点是 `pin`），所以"连接落在表里的地址"
+仍等价于"连接落在已校验地址"；并发下同一主机被多个任务连续 `pin` 也只会换成另一个**已校验**地址。
+
+### 目标侧策略如何到达 fetcher（I2）
+
+- `BaseFetcher` 持有 `url_policy`（默认 `UrlPolicy()` = 完整生产策略）与 `pinned_resolver`，
+  由链装配点通过 `attach_target_security(url_policy=..., pinned_resolver=...)` 一次注入
+  （`DirectFetcher.__init__` 的签名文本被 D1 变异探针逐字锁定，不能新增参数）；
+- `build_chain(settings, session, names, url_policy, pinned_resolver)` 把同一对实例发给链上每个 fetcher；
+- 生产链路自带默认值：`AcquisitionService`/`IngestionRunner`/`core.run_async()` 的 `url_policy`
+  缺省都是 `None` → fetcher 用 `UrlPolicy()`；CLI 只有 `--allow-private-networks`
+  **且** `BLOG_FEEDS_ENV=test` 双闸门通过时才传 `UrlPolicy(allow_private_networks=True)`；
+- 测试显式注入：`tests/conftest.py::local_url_policy` = `UrlPolicy(allowed_hosts=["127.0.0.1"])`，
+  传给 `core.run_async(url_policy=...)` 或 `fetcher.attach_target_security(...)`。
+  没有环境变量开关，默认策略一个字节都没放宽。
+
+装配未完成时的 RED：`13 failed, 381 passed`，其中 12 条是本地 fixture 被
+`policy_blocked:private_address` 拒绝（断言本身没问题，是策略没被装配进去），
+1 条是 `test_single_session_per_run` 的 `assert 2 == 1`。
+
+### curl 路径（legacy `proxy_curl`）
+
+`ProxyCurlFetcher.fetch()` 先过 `UrlPolicy.resolve_and_validate`，**在子进程启动之前**拒绝私有目标
+（策略拒绝 → `POLICY_BLOCKED`，DNS 失败 → `NETWORK_ERROR/dns_error`）；无代理时把已校验地址传给
+`curl --resolve host:port:ip`（IPv6 加方括号），并且 `build_command()` 一律带 `--max-redirs 0`、
+不加 `-L`：3xx 原样回报为 HTTP 状态，不跟随，因此每一跳都必须回到 Python 侧重过策略。
+`tests/test_dns_binding.py::test_proxy_curl_fetcher_validates_target_before_spawning_curl` 由红转绿。
+
+### 代理裁定（G38）
+
+入库路径 **DIRECT only**：`Settings.http_proxy` 非空 → `ProxyNotSupportedError`
+（`exit_code = EXIT_CONFIG = 3`，配置错误而不是抓取失败），错误消息点名唯一替代路径
+（`--chain proxy_curl`，仅手工排障）。不把代理转发给 aiohttp：远端代理**自己**解析目标，
+校验过的地址就不再是实际连接的地址，那样做等于把 G36 作废。文档已同步：
+`docs/gotchas.md` G38（现状改为已修 + 残余风险）、`.env.example`（代理说明）、
+`errors.py`/`async_http.py` docstring。
+
+### 回归测试
+
+`tests/test_dns_binding.py`（30 条）：已校验地址就是实际连接的地址（`Host` 头与服务端命中数）、
+rebinding 复现、连续两次请求按新校验重钉、不可访问网段/云元数据一律拒绝、跨主机重定向重新校验与
+重钉、TLS 主机名校验仍以主机名为对象（真握手，证书只对 `good.test` 有效）、钉住解析器拒绝未登记
+host、connector 不关 TLS 校验、`http_proxy` 显式报错、生产构造点不注入 session、入库路径不走 legacy
+传输栈、legacy 两条 fetcher 先过策略、`--resolve`/`--max-redirs 0` 参数锁定。
+`tests/test_fetchers.py`、`tests/test_acquisition.py`、`tests/test_curl_transport.py`、
+`tests/test_cli_contract.py`、`tests/test_date_and_stats.py`、`tests/test_feed_validation.py`、
+`tests/test_idempotency.py` 的 fixture 构造改为显式注入策略（**断言未放宽**）。
+
+### Gate
+
+```text
+$ .venv/bin/python -m pytest -q
+394 passed
+
+$ .venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/mypy
+All checks passed! / 76 files already formatted / Success: no issues found in 43 source files
+
+$ .venv/bin/python scripts/reproduce_p0.py
+合计 10 项：PRESENT=0  ABSENT=10  BLOCKED=0 / 结论: 全部 P0 缺陷 ABSENT
+
+$ .venv/bin/python scripts/mutation_check.py
+变异验证通过：9 项缺陷全部能被对应回归测试捕获
+
+$ bash scripts/verify_p1.sh 2>&1 | tail -3
+[OK] gitleaks（工作树）                                  exit=0
+[OK] 安全相关 pytest                                      exit=0
+gate result: PASS
+```
+
+`scripts/mutation_check.py` 的 D2 探针原文字随实现更新（session 现在由
+`build_pinned_session(...)` 创建，`async with` 与关闭语义不变）；D1 的
+`DirectFetcher.__init__` 签名文本未改动。
+
+### 剩余风险
+
+- **注入 session 的钉住依赖 connector 同源**：只有用 `build_pinned_connector` + 同一个
+  `PinnedResolver` 构造的 session 才真的被钉住；测试里注入的裸 `aiohttp.ClientSession` 只能证明
+  "逐跳校验 + 不自动跟随"，钉不住地址（生产链路由 `core.run_async` 建钉住 session，已覆盖）。
+- **代理路径钉不住**：有代理时解析发生在代理侧，`proxy_curl` 只做目标侧校验；该路径仅限手工排障。
+- **钉住表是进程内共享的可变状态**：并发下同一主机的两次校验会先后覆盖表项。表里只会有
+  "通过校验"的地址，所以不会连到未校验地址；代价是"某次请求实际用到的是同一主机**另一次已校验**的
+  地址"这种无害错位。
+- **不做连接复用**（`force_close=True`、`use_dns_cache=False`）：每跳一次握手，抓取 RT 略增；
+  这是"每跳重新钉住"的必要代价。
+- `check_host`/`check_async` 仍保留给不需要连接契约的调用方（配置/OPML 校验）；请求路径必须走
+  `resolve_and_validate`，若将来新增请求路径却只调 `check_async`，钉住会被绕过——目前由
+  `async_http.get()` 是唯一传输出口这一点保证，没有静态守卫。
