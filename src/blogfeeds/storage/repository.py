@@ -4,8 +4,12 @@
 -----------------------------
 1. 同一信源内的稳定 ``external_id``（GUID/ID）；
 2. 已验证的 URL 别名（``article_identities`` 里 type=url 的历史键）；
-3. 保守规范化后的 URL；
+3. 保守规范化后的 URL（兜底查 ``articles.canonical_url``）；
 4. 以上都无 -> **不复用**任何已有记录，新建独立文章（宁可重复，不可错并）。
+
+**冲突而非静默取第一个（BF-ID-001）**：上述三段命中会先**全部**收集，再看它们是否指向同一
+篇文章。多个键指向**不同**文章时不覆盖、不合并、不删除，只留证据并跳过该条目
+（判定表见 :meth:`Repository._resolve_article` 的 docstring）。
 
 版本规则（需求 10.3）
 --------------------
@@ -27,8 +31,9 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
+from enum import Enum
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
 from ..acquisition.normalize import ArticleCandidate
@@ -40,6 +45,43 @@ from .raw_store import RawObjectStore
 logger = get_logger("db.repository")
 
 
+class IdentityConflictKind(str, Enum):
+    """身份冲突的分类（判定表见 :meth:`Repository._resolve_article`）。"""
+
+    MULTI_KEY_DIFFERENT_ENTITY = "multi_key_different_entity"
+    CANONICAL_URL_CONFLICT = "canonical_url_conflict"
+    URL_ALIAS_COLLISION = "url_alias_collision"
+    EXTERNAL_ID_REUSE = "external_id_reuse"
+
+
+@dataclass(frozen=True)
+class IdentityConflict:
+    """一次拒绝入库的身份冲突证据（冲突条目**一行都不写**，只留下这份记录）。"""
+
+    source_id: str
+    external_id: Optional[str]
+    url: Optional[str]
+    title: str
+    article_ids: Tuple[int, ...]
+    kind: IdentityConflictKind
+    observed_at: str
+
+
+@dataclass(frozen=True)
+class ArticleResolution:
+    """一条候选的身份解析结果。
+
+    Attributes:
+        article_id: 命中/新建的文章；**冲突时为 None**（调用方必须跳过该条目）。
+        is_new: 是否新建了文章。
+        conflict: 冲突证据；无冲突时为 None。
+    """
+
+    article_id: Optional[int]
+    is_new: bool
+    conflict: Optional[IdentityConflict]
+
+
 @dataclass
 class IngestSummary:
     """一次信源入库的结果。"""
@@ -48,12 +90,16 @@ class IngestSummary:
     updated_articles: int = 0
     unchanged_articles: int = 0
     new_observations: int = 0
+    #: 身份冲突计数（``IdentityConflictKind`` 值 -> 次数）
+    identity_conflicts: Dict[str, int] = field(default_factory=dict)
 
     def merge(self, other: IngestSummary) -> None:
         self.new_articles += other.new_articles
         self.updated_articles += other.updated_articles
         self.unchanged_articles += other.unchanged_articles
         self.new_observations += other.new_observations
+        for kind, count in other.identity_conflicts.items():
+            self.identity_conflicts[kind] = self.identity_conflicts.get(kind, 0) + count
 
 
 def content_fingerprint(candidate: ArticleCandidate) -> str:
@@ -263,9 +309,19 @@ class Repository:
         summary = IngestSummary()
         moment = observed_at or datetime.now(timezone.utc)
         stamp = format_ts(moment)
+        assert stamp is not None, "moment 一定非 None，format_ts 不会返回 None"
         with self.db.transaction() as conn:
             for candidate in candidates:
-                article_id, is_new = self._resolve_article(conn, source_id, candidate, stamp)
+                resolution = self._resolve_article(conn, source_id, candidate, stamp)
+                if resolution.article_id is None:
+                    conflict = resolution.conflict
+                    assert conflict is not None, "解析结果必须二选一：文章或冲突"
+                    # 冲突条目**一行都不写**（不改 canonical_url、不写别名、不新增版本/观察、
+                    # 不删任何行），只留证据，然后继续处理同源的其余条目。
+                    self._record_identity_conflict(conn, run_id, conflict, summary)
+                    continue
+                article_id = resolution.article_id
+                is_new = resolution.is_new
                 fingerprint = content_fingerprint(candidate)
                 version_id, changed = self._apply_version(
                     conn, article_id, candidate, fingerprint, stamp, raw_object_hash
@@ -308,36 +364,71 @@ class Repository:
         conn: sqlite3.Connection,
         source_id: str,
         candidate: ArticleCandidate,
-        stamp: Optional[str],
-    ) -> Tuple[int, bool]:
-        """按"外部 ID -> URL 别名 -> 规范化 URL"顺序解析文章身份。"""
-        keys: List[Tuple[str, str]] = []
-        if candidate.external_id:
-            keys.append(("external_id", candidate.external_id))
+        stamp: str,
+    ) -> ArticleResolution:
+        """先收集**全部**身份命中，再判定归属；冲突时不写任何行。
+
+        身份键（同信源作用域）：``E`` = ``external_id`` 别名命中，``U`` = ``url`` 别名命中，
+        ``C`` = 历史 ``articles.canonical_url`` 兜底命中；``S = E ∪ U ∪ C``。
+
+        | ``|S|`` | 可观察条件 | 结果 |
+        |---|---|---|
+        | 0 | — | 新建文章（``is_new=True``） |
+        | 1 | — | 复用该文章，并把本次观察到的键补成别名 |
+        | ≥2 | ``E``、``U`` 各指一篇，``E`` 那篇已有别的 URL | ``external_id_reuse`` |
+        | ≥2 | ``E``、``U`` 各指一篇，``E`` 那篇没有 URL | ``multi_key_different_entity`` |
+        | ≥2 | ``C`` 命中 ``E ∪ U`` 之外的文章，且 ``E`` 非空 | ``canonical_url_conflict`` |
+        | ≥2 | ``C`` 命中 ``E ∪ U`` 之外的文章，且 ``E`` 为空 | ``url_alias_collision`` |
+
+        两行 ``external_id`` 类冲突的区别**不是判定顺序**，而是对已存状态的查询结论：
+        ``external_id_reuse`` 命中的那篇文章在 ``articles.canonical_url`` 或 url 别名里已经写着
+        一个与本条不同的 URL（这个 GUID 此前跟着别的 URL 出现过）；
+        ``multi_key_different_entity`` 命中的那篇文章一个 URL 都没有（当初只靠 GUID 建起来）。
+        两者都能用一条 SQL 复现，维护者不必相信这里的副词。
+
+        后两行描述的是**已经存在的历史冲突库**：``articles.canonical_url`` 指向某篇，而同一
+        URL 的别名行在另一篇或根本不存在（旧实现逐键 ``break`` + ``ON CONFLICT DO NOTHING``
+        能写出这种形状，当前代码已写不出）。``E`` 是否为空区分"还有一个 GUID 可判定归属，
+        确实涉及三篇"与"只有 URL 可看，别名已被占用"。
+
+        两条如实声明：单次观测无法区分"GUID 不变但 URL 变了"与"GUID 被复用"（反之亦然），
+        唯一判据是**是否产生多实体命中**；标题从不参与身份判定（见
+        ``acquisition/normalize.py``）。两个键都缺（只有标题）的条目仍走现状，归 P2-B Task 2
+        的 ``IncompleteIdentityError``（gotchas G35）—— 不要在这里补按标题判重的半个补丁。
+        """
+        external_hit = self._identity_article(conn, source_id, "external_id", candidate.external_id)
+        url_hit = self._identity_article(conn, source_id, "url", candidate.url)
+        canonical_hit: Optional[int] = None
         if candidate.url:
-            keys.append(("url", candidate.url))
-
-        found: Optional[int] = None
-        for identity_type, value in keys:
-            row = conn.execute(
-                "SELECT article_id FROM article_identities"
-                " WHERE source_id = ? AND identity_type = ? AND identity_value = ?",
-                (source_id, identity_type, value),
-            ).fetchone()
-            if row is not None:
-                found = int(row[0])
-                break
-
-        if found is None and candidate.url:
             # 兼容"历史上没有身份别名、但 canonical_url 相同"的记录
             row = conn.execute(
                 "SELECT article_id FROM articles WHERE source_id = ? AND canonical_url = ?",
                 (source_id, candidate.url),
             ).fetchone()
-            if row is not None:
-                found = int(row[0])
+            canonical_hit = None if row is None else int(row[0])
 
-        if found is None:
+        matched = {
+            article_id
+            for article_id in (external_hit, url_hit, canonical_hit)
+            if article_id is not None
+        }
+        if len(matched) >= 2:
+            return ArticleResolution(
+                article_id=None,
+                is_new=False,
+                conflict=IdentityConflict(
+                    source_id=source_id,
+                    external_id=candidate.external_id,
+                    url=candidate.url,
+                    title=candidate.title,
+                    article_ids=tuple(sorted(matched)),
+                    kind=self._classify_conflict(conn, candidate, external_hit, url_hit),
+                    observed_at=stamp,
+                ),
+            )
+
+        article_id = next(iter(matched), None)
+        if article_id is None:
             cursor = conn.execute(
                 """
                 INSERT INTO articles(source_id, canonical_url, title, first_seen_at, last_seen_at,
@@ -349,7 +440,6 @@ class Repository:
             article_id = int(cursor.lastrowid or 0)
             is_new = True
         else:
-            article_id = found
             is_new = False
             if candidate.url:
                 conn.execute(
@@ -359,7 +449,12 @@ class Repository:
                 )
 
         # 补齐身份别名（同一篇文章可以同时有 external_id 与 url 两种键）
-        for identity_type, value in keys:
+        for identity_type, value in (
+            ("external_id", candidate.external_id),
+            ("url", candidate.url),
+        ):
+            if not value:
+                continue
             conn.execute(
                 """
                 INSERT INTO article_identities(
@@ -369,7 +464,113 @@ class Repository:
                 """,
                 (article_id, source_id, identity_type, value, stamp),
             )
-        return article_id, is_new
+        return ArticleResolution(article_id=article_id, is_new=is_new, conflict=None)
+
+    def _identity_article(
+        self,
+        conn: sqlite3.Connection,
+        source_id: str,
+        identity_type: str,
+        identity_value: Optional[str],
+    ) -> Optional[int]:
+        """某种身份键当前指向哪篇文章（没有键或没命中 -> ``None``）。"""
+        if not identity_value:
+            return None
+        row = conn.execute(
+            "SELECT article_id FROM article_identities"
+            " WHERE source_id = ? AND identity_type = ? AND identity_value = ?",
+            (source_id, identity_type, identity_value),
+        ).fetchone()
+        return None if row is None else int(row[0])
+
+    def _classify_conflict(
+        self,
+        conn: sqlite3.Connection,
+        candidate: ArticleCandidate,
+        external_hit: Optional[int],
+        url_hit: Optional[int],
+    ) -> IdentityConflictKind:
+        """给"多实体命中"定性（判定表与证据见 :meth:`_resolve_article` 的 docstring）。"""
+        if external_hit is not None and url_hit is not None and external_hit != url_hit:
+            # 两个显式键各指一篇：看 external_id 那篇是否已经写着另一个 URL
+            if self._owns_url_other_than(conn, external_hit, candidate.url):
+                return IdentityConflictKind.EXTERNAL_ID_REUSE
+            return IdentityConflictKind.MULTI_KEY_DIFFERENT_ENTITY
+        # 显式键至多命中一篇，剩下的分歧只能来自历史 canonical_url 兜底
+        if external_hit is not None:
+            return IdentityConflictKind.CANONICAL_URL_CONFLICT
+        return IdentityConflictKind.URL_ALIAS_COLLISION
+
+    def _owns_url_other_than(
+        self,
+        conn: sqlite3.Connection,
+        article_id: int,
+        candidate_url: Optional[str],
+    ) -> bool:
+        """该文章是否已持有**一个不同于** ``candidate_url`` 的 URL（canonical_url 或 url 别名）。"""
+        values = set()
+        row = conn.execute(
+            "SELECT canonical_url FROM articles WHERE article_id = ?", (article_id,)
+        ).fetchone()
+        if row is not None and row[0]:
+            values.add(str(row[0]))
+        values.update(
+            str(alias[0])
+            for alias in conn.execute(
+                "SELECT identity_value FROM article_identities"
+                " WHERE article_id = ? AND identity_type = 'url'",
+                (article_id,),
+            ).fetchall()
+        )
+        return any(value != candidate_url for value in values)
+
+    def _record_identity_conflict(
+        self,
+        conn: sqlite3.Connection,
+        run_id: str,
+        conflict: IdentityConflict,
+        summary: IngestSummary,
+    ) -> None:
+        """记录一次身份冲突：内存计数 + ``crawl_runs.failure_categories`` + 结构化日志。
+
+        落库键是 ``identity_conflict_<kind>``。**注意值不全是整数**：``failure_categories``
+        里还会出现对象值（P2-B.0 的 ``abandoned`` 证据），读它的代码不得假设 ``int``。
+        冲突证据（全部候选 ``article_ids``）同时写进日志，便于事后取证；可查询的冲突表归
+        P2-B 的 0002 迁移（本阶段不新增迁移编号）。
+        """
+        kind = conflict.kind.value
+        summary.identity_conflicts[kind] = summary.identity_conflicts.get(kind, 0) + 1
+        key = "identity_conflict_" + kind
+        row = conn.execute(
+            "SELECT failure_categories FROM crawl_runs WHERE run_id = ?", (run_id,)
+        ).fetchone()
+        categories: Dict[str, Any] = {}
+        if row is not None and row[0]:
+            try:
+                loaded = json.loads(str(row[0]))
+            except json.JSONDecodeError:
+                loaded = {}
+            if isinstance(loaded, dict):
+                categories = loaded
+        previous = categories.get(key, 0)
+        categories[key] = (previous if isinstance(previous, int) else 0) + 1
+        conn.execute(
+            "UPDATE crawl_runs SET failure_categories = ? WHERE run_id = ?",
+            (json.dumps(categories, ensure_ascii=False, sort_keys=True), run_id),
+        )
+        logger.warning(
+            "ingest.identity_conflict",
+            extra={
+                "run_id": run_id,
+                "source_id": conflict.source_id,
+                "kind": kind,
+                "external_id": conflict.external_id,
+                "url": conflict.url,
+                "title": conflict.title,
+                "article_ids": list(conflict.article_ids),
+                "observed_at": conflict.observed_at,
+            },
+        )
 
     def _apply_version(  # noqa: PLR0917 - 内部方法，调用点固定
         self,

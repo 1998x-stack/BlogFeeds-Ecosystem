@@ -197,6 +197,13 @@ def test_same_url_with_extra_utm_resolves_via_alias_table() -> None:
 > （那时 `storage/backup.py` 的 `VACUUM INTO` 才存在，顺序不能倒）。
 > `article_identities` 表**不需新任务**：它已由 P1-C 的 `0001_initial.sql` 建表并由
 > `Repository` 写入（见 `tests/test_db.py`），本任务的 Task 2 只是把身份规则抽到 `domain/identity.py`。
+>
+> **0002 必须把 P2-B.0 的身份冲突证据落成表**（BF-ID-001 的欠账）：P2-B.0
+> （`2026-12-11-p2b0-critical-hardening.md` Task 3）只把冲突写进 `IngestSummary`、
+> `crawl_runs.failure_categories["identity_conflict_<kind>"]` 与结构化日志，**没有**可逐条查询的
+> 表——`0002_article_content.sql` 必须补一张（例如 `article_identity_conflicts(source_id, kind,
+> external_id, url, title, article_ids, observed_at, run_id)`）并让 `Repository` 同时在两处写入。
+> 否则那张表永远不会被建：计划里没有第二个任务记得它。
 
 **Files:**
 - Create: `src/blogfeeds/storage/migrations/0002_article_content.sql`

@@ -224,7 +224,9 @@ DDL 唯一来源：`src/blogfeeds/storage/migrations/0001_initial.sql`。表与�
 **内容指纹**：`sha256(title \x1f summary \x1f url \x1f published \x1f updated \x1f author)`，
 **不含** `discovered_at`（否则每次采集都会产生新版本）。
 
-**身份解析顺序**：`external_id` → `url` 别名 → `canonical_url` → 新建。
+**身份解析顺序**：收集 `external_id` → `url` 别名 → `canonical_url` 的**全部**命中再判定；0 命中 → 新建，
+唯一命中 → 复用并补别名，≥2 命中指向不同文章 → **身份冲突**（不覆盖、不合并、不删除，只记录证据并
+跳过该条目，见 `Repository._resolve_article` 的判定表与 `docs/evidence/P2/critical-hardening.md` BF-ID-001）。
 
 **原始响应**：`data/raw/<hash[:2]>/<sha256>.xml`，DB 只存引用；`data/` 已被 gitignore。
 

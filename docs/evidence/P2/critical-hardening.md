@@ -268,3 +268,189 @@ gate result: PASS
 - `check_host`/`check_async` 仍保留给不需要连接契约的调用方（配置/OPML 校验）；请求路径必须走
   `resolve_and_validate`，若将来新增请求路径却只调 `check_async`，钉住会被绕过——目前由
   `async_http.get()` 是唯一传输出口这一点保证，没有静态守卫。
+
+---
+
+## BF-ID-001（Task 3）：身份多键指向不同文章时静默取第一个
+
+### 缺陷：现状 vs 应有行为
+
+| | 现状（`HEAD` = `8b73cdb`） | 应有行为（本任务） |
+|---|---|---|
+| `external_id` 指 A、URL 别名指 B | 三个键**按顺序**查，命中第一个就 `break`：`external_id` 先查，所以静默复用 A，接着把 B 的 URL 通过 `COALESCE` 写到 A 的 `canonical_url` 上 | 收集**全部**命中 → 判定为冲突 → A、B 都不改，该条目跳过并计数 |
+| 同上，但 A 的 `canonical_url` 已被占用 | `UPDATE articles ... canonical_url` 撞 `UNIQUE(source_id, canonical_url)` → `sqlite3.IntegrityError` → **整个信源的事务回滚**（同一源其它正常条目一起丢） | 冲突在**任何写操作之前**判定，一个条目冲突只影响它自己 |
+| 历史 `canonical_url` 兜底命中第三篇 | 兜底同样 `break`，把第三篇当成这篇文章 | 归入冲突（`canonical_url_conflict` / `url_alias_collision`），不合并 |
+| 冲突后的可见性 | 无任何记录：既没有异常，也没有计数，run 报告与日志里都看不出来 | `IngestSummary.identity_conflicts` + `crawl_runs.failure_categories["identity_conflict_<kind>"]` + `logger.warning("ingest.identity_conflict", extra={...})` |
+| 删除/覆盖 | 不删行，但会**改写**已有文章的 `canonical_url`（数据被静默改口径） | 不覆盖、不合并、不删除、不新增版本/观察/别名 |
+
+### 根因（改前，`git show HEAD:src/blogfeeds/storage/repository.py`）
+
+- `:306-346` `_resolve_article()`：三段命中各自 `fetchone()`，**逐键比较、命中即 `break`**。
+- `:327-329` 第一段（`article_identities` 按 `external_id` / `url`）：`found = int(row[0]); break` ——
+  缺陷本体。命中之后**从不检查另一个键是否指向别处**。
+- `:331-338` 第二段（`articles.canonical_url` 兜底）：同一个 `break` 语义。
+- `:356-360` 复用分支：`UPDATE articles SET canonical_url = COALESCE(canonical_url, ?)` —— 把
+  本次观察到的 URL 无条件写进 `articles`，与"命中已存在文章"的结论无关；也是 `IntegrityError`
+  的来源。
+- `:364-371` 别名补齐：`ON CONFLICT(...) DO NOTHING` —— 键已被别的文章占用时**静默丢弃**，
+  两侧都不报错。这条静默丢弃正是历史库里"`canonical_url` 属 A、URL 别名属 B"形状的来源。
+- `:354` 之后没有任何"多实体命中"的判定，也没有任何计数出口：`IngestSummary`（`:43-58`）只有
+  new/updated/unchanged/observations 四个整型。
+
+### 修复：`_resolve_article` 改成"收集全部命中 → 判定"（判定表已写进 docstring）
+
+代码位置：`src/blogfeeds/storage/repository.py`（`IdentityConflictKind`、`IdentityConflict`、
+`ArticleResolution`、`_resolve_article`、`_identity_article`、`_classify_conflict`、
+`_owns_url_other_than`、`_record_identity_conflict`）。
+
+`E` = `external_id` 别名命中，`U` = `url` 别名命中，`C` = 历史 `articles.canonical_url` 兜底命中，
+`S = E ∪ U ∪ C`：
+
+| `|S|` | 可观察条件 | 结果 | 该 kind 的测试 |
+|---|---|---|---|---|
+| 0 | — | 新建文章（`is_new=True`） | `test_guid_unchanged_url_changed_reuses_article_and_adds_alias` |
+| 1 | — | 复用该文章，并把本次观察到的键补成别名 | `test_url_unchanged_guid_changed_reuses_article_and_adds_alias`、`test_same_title_different_article_is_not_merged`、`test_cross_source_republication_keeps_two_articles` |
+| ≥2 | `E`、`U` 各指一篇，`E` 那篇**已有别的 URL** | `external_id_reuse` | `test_external_id_reuse_across_urls_is_a_conflict` |
+| ≥2 | `E`、`U` 各指一篇，`E` 那篇**没有 URL** | `multi_key_different_entity` | `test_guid_and_url_pointing_at_different_articles_is_a_conflict`、`test_conflict_does_not_stop_the_rest_of_the_source`、`test_conflict_in_one_source_does_not_block_the_other_source` |
+| ≥2 | `C` 命中 `E ∪ U` 之外的文章，且 `E` 非空 | `canonical_url_conflict` | `test_canonical_url_conflict_is_a_conflict` |
+| ≥2 | `C` 命中 `E ∪ U` 之外的文章，且 `E` 为空 | `url_alias_collision` | `test_url_alias_collision_is_a_conflict` |
+
+**为什么 `external_id_reuse` 与 `multi_key_different_entity` 是两个 kind 而不是一个**：判据不是
+"判定顺序"，而是对**已存状态**的查询结论（维护者可用一条 SQL 复核）：
+
+```sql
+-- external_id_reuse：GUID 指向的那篇自己已经写着另一个 URL（GUID 此前跟着别的 URL 出现过）
+SELECT canonical_url FROM articles WHERE article_id = :a;          -- 非空且 != 候选 URL
+SELECT identity_value FROM article_identities
+ WHERE article_id = :a AND identity_type = 'url';                  -- 或有一条 != 候选 URL
+-- multi_key_different_entity：GUID 指向的那篇一个 URL 都没有（当初只靠 GUID 建起来）
+-- 即上面两个查询都为空
+```
+
+**后两行（`canonical_url_conflict` / `url_alias_collision`）只在"已经存在的冲突库"里出现**：
+`articles.canonical_url` 指向某篇，但同一 URL 的别名行在另一篇或根本不存在。旧实现的
+"逐键 `break` + `ON CONFLICT DO NOTHING`"能写出这种形状（见根因 `:364-371`），**当前代码已
+写不出**——所以这两个用例用显式 SQL 构造该历史形状（`insert_legacy_article`），并在测试 docstring
+里说明。`E` 是否为空区分"还有一个 GUID 可判定归属、确实涉及三篇"与"只有 URL 可看、别名已被占用"。
+
+`observed_at` 原样透传调用方给出的 `stamp`；`IdentityConflict.article_ids` 是全部命中
+（升序去重），冲突时 `ArticleResolution.article_id is None`，**调用方跳过该条目**。
+
+### 为什么不抛异常（而返回结果对象）
+
+`ingest_source()` 一个信源一个事务，在事务里抛异常会把**同一信源其它正常条目**一起回滚，正好
+违反"一个条目不得污染整轮"。因此冲突在**任何写操作之前**判定并返回，由 `ingest_source` 跳过并
+计数（既有 `IncompleteIdentityError` 的位置留给 P2-B Task 2 的"两个键都缺"）。本任务**没有**
+新增异常类型：需求给的是"抛专用异常**或**记录可复核状态"，计划选后者；加一个不会被 `raise` 的
+异常类就是死代码。
+
+### 证据的可持久化程度（本阶段 vs P2-B）
+
+冲突在本阶段存活于三处：`IngestSummary.identity_conflicts`（当轮返回）、
+`crawl_runs.failure_categories["identity_conflict_<kind>"]`（**落库、可事后查询**）、
+`logger.warning("ingest.identity_conflict", extra={run_id, source_id, kind, external_id, url,
+title, article_ids, observed_at})`（全部候选 `article_id` 在日志里）。**可逐条查询的冲突表归
+P2-B 的迁移 0002**——本阶段不新增迁移编号（0001 已被 checksum 锁定，且 Gate 测试断言迁移目录
+只有 `0001_initial.sql`）。已在 P2-B 计划的 Task 3（0002）里加了一条显式要求：0002 必须建表
+持久化"P2-B.0 目前只会计数"的冲突证据，否则那张表永远不会被建。
+
+`failure_categories` 的值形状从此不再全是整数（P2-B.0 Task 4 的 `abandoned` 会是对象）。
+当前读它的地方都不假设 `int`：`cli_fetch.py:180-184`（`json.dumps` 原样输出）、
+`cli_fetch.py:247`（打印原始字符串）、`scripts/live_audit.py:91`、`scripts/benchmark.py:113`
+（均 `dict(...)` 透传）。`_record_identity_conflict` 自己写入时也按"非 `int` 的旧值当作 0"处理，
+不会把对象值覆盖坏。
+
+### RED（新测试 vs 旧判定）
+
+```text
+$ git worktree add /tmp/bfid001-red HEAD && cp tests/test_identity_conflict.py /tmp/bfid001-red/tests/
+$ (cd /tmp/bfid001-red && .venv/bin/python -m pytest tests/test_identity_conflict.py -q)
+tests/test_identity_conflict.py:39: in <module>
+    from blogfeeds.storage.repository import IdentityConflictKind
+E   ImportError: cannot import name 'IdentityConflictKind' from 'blogfeeds.storage.repository'
+ERROR tests/test_identity_conflict.py
+1 error in 0.13s          # 判定接口此前根本不存在
+```
+
+接着只把**接口**（enum/dataclass/`IngestSummary.identity_conflicts`）加上、判定仍是旧的
+"逐键 `break`"（等价于 HEAD 的逻辑），行为层的 RED：
+
+```text
+$ .venv/bin/python -m pytest tests/test_identity_conflict.py -q
+9 failed, 4 passed in 0.75s
+
+E  sqlite3.IntegrityError: UNIQUE constraint failed: articles.source_id, articles.canonical_url
+   # test_guid_and_url_pointing_at_different_articles_is_a_conflict：
+   # 静默选中 A 后把 B 的 URL 写进 A.canonical_url，撞唯一约束 -> 整个信源事务回滚
+E  AssertionError: assert {} == {'external_id_reuse': 1}
+   # test_external_id_reuse_across_urls_is_a_conflict：旧逻辑静默复用 A，没有冲突记录
+E  AssertionError: assert {} == {'url_alias_collision': 1}
+   # test_url_alias_collision_is_a_conflict：旧逻辑静默选中 URL 别名那篇
+FAILED ... test_guid_and_url_pointing_at_different_articles_is_a_conflict
+FAILED ... test_external_id_reuse_across_urls_is_a_conflict
+FAILED ... test_url_alias_collision_is_a_conflict
+FAILED ... test_canonical_url_conflict_is_a_conflict
+FAILED ... test_conflict_does_not_stop_the_rest_of_the_source
+FAILED ... test_conflict_in_one_source_does_not_block_the_other_source
+FAILED ... test_resolution_returns_typed_conflict_evidence_without_writing
+FAILED ... test_conflict_is_readable_from_the_run_row_afterwards
+FAILED ... test_run_report_shows_the_conflict_count_and_the_run_completes
+```
+
+4 条"不是冲突"的用例（GUID/URL 单键变化、同名不同文章、跨源转载）在旧逻辑下**也是绿的**——
+它们是"修完别把正常复用改坏"的护栏，本来就不该在 RED 阶段失败。
+
+### GREEN
+
+```text
+$ .venv/bin/python -m pytest tests/test_identity_conflict.py -q
+13 passed in 0.63s
+
+$ .venv/bin/python -m pytest -q
+407 passed in 80.83s          # 基线 394 + 13 条新增
+
+$ .venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/mypy
+All checks passed! / 77 files already formatted / Success: no issues found in 43 source files
+
+$ .venv/bin/python scripts/reproduce_p0.py
+合计 10 项：PRESENT=0  ABSENT=10  BLOCKED=0 / 结论: 全部 P0 缺陷 ABSENT
+
+$ .venv/bin/python scripts/mutation_check.py
+变异验证通过：9 项缺陷全部能被对应回归测试捕获
+```
+
+### 这次测试实际记下来的冲突（每条都是"行数 + 归属"断言）
+
+| 用例 | 场景 | 记下的 kind | 断言要点 |
+|---|---|---|---|
+| `test_guid_and_url_pointing_at_different_articles_is_a_conflict` | `external_id`→A（A 没有 URL）、URL→B | `multi_key_different_entity` | 三表快照前后**逐字节相同**；`articles` 仍 2 行；`/b` 仍属 B；run 行里 `identity_conflict_multi_key_different_entity: 1` |
+| `test_external_id_reuse_across_urls_is_a_conflict` | GUID 已属 A（A 有自己的 `/a`），本次带 B 的 `/b` | `external_id_reuse` | 快照不变；`/b` 属 B；`guid-G` 仍属 A |
+| `test_url_alias_collision_is_a_conflict` | URL 别名属 B，同一 URL 又是 A 的历史 `canonical_url`，且本次没有 `external_id` | `url_alias_collision` | 快照不变；URL 别名**不得改挂**到 A |
+| `test_canonical_url_conflict_is_a_conflict` | `external_id`→A，历史 `canonical_url` 命中第三篇 | `canonical_url_conflict` | 快照不变；第三篇不受影响 |
+| `test_conflict_does_not_stop_the_rest_of_the_source` | 同源一条冲突 + 一条正常 | `multi_key_different_entity` | `new_articles == 1`，正常条目落到新 `article_id=3` |
+| `test_conflict_in_one_source_does_not_block_the_other_source` | 同一轮 s1 冲突、s2 正常 | `multi_key_different_entity` | s2 的 URL 键在其作用域内落到新文章 |
+| `test_conflict_is_readable_from_the_run_row_afterwards` | 同一轮两次冲突 | `multi_key_different_entity` | `crawl_runs.failure_categories` 里计数**累加**为 2 |
+| `test_run_report_shows_the_conflict_count_and_the_run_completes` | 真 CLI 链路：预置冲突后跑一轮两个源 | `multi_key_different_entity` | 两个源都成功；报告与 `crawl_runs` 都有 `identity_conflict_...: 1`；新条目照常入库 |
+
+计数并入 run 报告的位置在 `IngestionRunner.run()`（`application/fetch_service.py`），**不放**
+`finish_run()`：Task 4 会重写运行生命周期，放进 `finish_run()` 的合并会被那次重写静默丢掉
+（代码里留了同义注释）。
+
+### 剩余风险
+
+- **已存在的冲突库不会自愈，也不会被自动清理**。本任务的判定只保证"新的观测不再改写/合并/删除"，
+  已经写坏的行（`canonical_url` 属 A、URL 别名属 B，或同一 URL 有两篇）仍然留在库里，读侧看到
+  的仍是旧结论。人要做的事：按上面两条 SQL 找出"别名归属 ≠ canonical_url 归属"的文章对，
+  逐对人工判定哪一篇是真文章，然后（P2-B 建好冲突表之后）用一次性脚本合并/改挂并留审计记录；
+  **不要**直接 `DELETE` 文章——`article_versions` / `article_observations` 会跟着级联删掉。
+- **冲突会让该条目在本轮"消失"**（不建版本、不记观察）。run 报告只给计数，不给每一条明细；
+  逐条明细现在只有日志（`ingest.identity_conflict`）。要让运营/排障界面看到列表，得等 0002。
+- **分类依赖"URL 是唯一证据"这类历史形状**：`canonical_url_conflict` / `url_alias_collision` 在
+  正常写入路径下已不可能产生，只能来自旧库或人工改库。若将来有人手工清理 `article_identities`，
+  这两类会重新出现——这是设计意图（宁可报冲突，不可静默合并），但需要读日志的人知道。
+- **两个键都缺（只有标题）的条目仍走现状**：每轮新增一行 `articles`，归 P2-B Task 2 的
+  `IncompleteIdentityError`（gotchas G35）。本任务在 `_resolve_article` 的 docstring 里指回该任务，
+  没有在这里补"按标题判重"——那会制造跨文章误合并。
+- **`failure_categories` 的值不再全是整数**（本轮新增 `identity_conflict_*`，Task 4 还会加
+  `abandoned` 对象）。目前没有读侧假设 `int`；将来新增读侧时不得假设（已写进
+  `_record_identity_conflict` 的 docstring）。

@@ -162,6 +162,12 @@ class IngestionRunner:
 
         report.new_articles = total.new_articles
         report.updated_articles = total.updated_articles
+        # 身份冲突计数在这里并入 report —— **不要**把这段挪进 finish_run()：Task 4 会重写运行
+        # 生命周期（start_run/finish_run 不再是"最后一次性写回"），放进 finish_run() 的合并
+        # 会被那次重写静静丢掉。
+        for kind, count in total.identity_conflicts.items():
+            key = "identity_conflict_%s" % kind
+            report.failure_categories[key] = report.failure_categories.get(key, 0) + count
         self.repository.finish_run(report)
         logger.info(
             "ingest.done",
@@ -170,6 +176,7 @@ class IngestionRunner:
                 "new": total.new_articles,
                 "updated": total.updated_articles,
                 "unchanged": total.unchanged_articles,
+                "identity_conflicts": dict(sorted(total.identity_conflicts.items())),
             },
         )
         return IngestionResult(report=report, ingest=total)
