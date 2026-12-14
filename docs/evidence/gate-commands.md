@@ -5,9 +5,9 @@
 
 | 项 | 值 |
 |---|---|
-| 采集时间 (UTC) | 2026-12-14T07:16:28Z |
+| 采集时间 (UTC) | 2026-12-14T07:39:58Z |
 | 分支 | p2a/repository-governance |
-| HEAD | `414a153549bb29fd5a0d8279caacb6bd54865079` |
+| HEAD | `43b7e969603404c83894245c597f6f03445221d5` |
 | 基线 | `811a86a5b405a0810f44086cf605667536e1c4d3` |
 | 工作树 | dirty |
 | 操作系统 | Darwin 27.3.0 arm64 |
@@ -15,48 +15,7 @@
 
 ## 1. 全新环境安装
 
-### 创建全新虚拟环境
-
-```bash
-$ uv venv --python 3.11 /tmp/p0-clean-venv
-```
-
-```text
-Using CPython 3.11.18 interpreter at: /opt/homebrew/opt/python@3.11/bin/python3.11
-Creating virtual environment at: /tmp/p0-clean-venv
-Activate with: source /tmp/p0-clean-venv/bin/activate
-```
-
-**exit code: 0**
-
-### 锁定依赖安装（uv sync --frozen）
-
-```bash
-$ bash -c cd "$0" && VIRTUAL_ENV=/tmp/p0-clean-venv UV_PROJECT_ENVIRONMENT=/tmp/p0-clean-venv uv sync --frozen --extra dev --quiet && /tmp/p0-clean-venv/bin/python -c "import blogfeeds, aiohttp, feedparser; print(\"import ok\", blogfeeds.__version__)" /Users/x/Desktop/codes/BlogFeeds-Ecosystem
-```
-
-```text
-import ok 0.3.0
-```
-
-**exit code: 0**
-
-### 全新环境 pytest
-
-```bash
-$ /tmp/p0-clean-venv/bin/python -m pytest -q
-```
-
-```text
-........................................................................ [ 20%]
-........................................................................ [ 41%]
-........................................................................ [ 61%]
-........................................................................ [ 82%]
-..............................................................           [100%]
-350 passed in 73.12s (0:01:13)
-```
-
-**exit code: 0**
+> NOT RUN（未传 `--clean`）。执行 `bash scripts/verify_p0.sh --clean` 可补跑。
 
 ## 2. 静态检查
 
@@ -110,7 +69,7 @@ $ ./.venv/bin/python -m pytest -q
 ........................................................................ [ 61%]
 ........................................................................ [ 82%]
 ..............................................................           [100%]
-350 passed in 68.37s (0:01:08)
+350 passed in 68.35s (0:01:08)
 ```
 
 **exit code: 0**
@@ -127,7 +86,7 @@ $ /tmp/bf39/bin/python -m pytest -q
 ........................................................................ [ 61%]
 ........................................................................ [ 82%]
 ..............................................................           [100%]
-350 passed in 68.15s (0:01:08)
+350 passed in 68.76s (0:01:08)
 ```
 
 **exit code: 0**
@@ -300,7 +259,7 @@ $ ./.venv/bin/python -m pytest tests/test_date_and_stats.py tests/test_idempoten
 
 ```text
 ............                                                             [100%]
-12 passed in 4.74s
+12 passed in 4.75s
 ```
 
 **exit code: 0**
@@ -313,7 +272,7 @@ $ ./.venv/bin/python -m pytest tests/test_cli_contract.py tests/test_feed_valida
 
 ```text
 ...............................................                          [100%]
-47 passed in 16.62s
+47 passed in 16.63s
 ```
 
 **exit code: 0**
@@ -326,28 +285,28 @@ $ ./.venv/bin/python scripts/mutation_check.py
 
 ```text
       变异后: 1 error in 0.09s
-      恢复后: 1 passed in 0.59s
+      恢复后: 1 passed in 0.60s
 D3   保存时忽略 run_date                   FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
-      变异后: 1 failed in 0.58s
+      变异后: 1 failed in 0.62s
       恢复后: 1 passed in 0.58s
 D4   不校验 fetcher 链名称                  FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
-      变异后: 1 failed, 7 passed in 4.05s
+      变异后: 1 failed, 7 passed in 4.04s
       恢复后: 8 passed in 4.05s
 D8   统计最新一份 summary 而非请求日期            FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
       变异后: 1 failed in 0.07s
       恢复后: 1 passed in 0.06s
 D9   确定性模式下仍用墙钟                       FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
       变异后: 1 failed in 0.57s
-      恢复后: 1 passed in 0.57s
+      恢复后: 1 passed in 0.56s
 D5   损坏 Feed 仍算成功（忽略解析器告警）            FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
-      变异后: 1 failed in 0.04s
-      恢复后: 1 passed in 0.05s
+      变异后: 1 failed in 0.03s
+      恢复后: 1 passed in 0.02s
 D6   HTTP 错误响应仍算成功（不看状态码）             FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
-      变异后: 1 failed in 0.59s
-      恢复后: 1 passed in 0.59s
+      变异后: 1 failed in 0.58s
+      恢复后: 1 passed in 0.57s
 D7   合法空 Feed 仍算失败                    FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
-      变异后: 1 failed in 0.04s
-      恢复后: 1 passed in 0.03s
+      变异后: 1 failed in 0.03s
+      恢复后: 1 passed in 0.02s
 
 变异验证通过：9 项缺陷全部能被对应回归测试捕获
 ```
@@ -363,8 +322,8 @@ $ gitleaks dir . --config .gitleaks.toml --redact --no-banner --exit-code 1
 ```
 
 ```text
-[90m3:20PM[0m [32mINF[0m [1mscanned ~2015083 bytes (2.02 MB) in 223ms[0m
-[90m3:20PM[0m [32mINF[0m [1mno leaks found[0m
+[90m3:43PM[0m [32mINF[0m [1mscanned ~2029529 bytes (2.03 MB) in 179ms[0m
+[90m3:43PM[0m [32mINF[0m [1mno leaks found[0m
 ```
 
 **exit code: 0**
@@ -377,7 +336,7 @@ $ ./.venv/bin/python -m pytest tests/test_secrets.py -q
 
 ```text
 ......                                                                   [100%]
-6 passed in 0.12s
+6 passed in 0.11s
 ```
 
 **exit code: 0**
@@ -394,7 +353,7 @@ $ ./.venv/bin/python -m pytest tests/test_registry_inventory.py -q
 
 ```text
 ..........                                                               [100%]
-10 passed in 0.03s
+10 passed in 0.02s
 ```
 
 **exit code: 0**
@@ -464,10 +423,10 @@ $ bash -c
 ```
 
 ```text
-2026-12-14T15:20:46+0800 INFO    combined.written date=2026-06-19 sources=21
-2026-12-14T15:20:46+0800 INFO    index.written date=2026-06-19 blogs=92 entries_on_date=208
-2026-12-14T15:20:46+0800 INFO    combined.written date=2026-06-19 sources=21
-2026-12-14T15:20:46+0800 INFO    index.written date=2026-06-19 blogs=92 entries_on_date=208
+2026-12-14T15:43:02+0800 INFO    combined.written date=2026-06-19 sources=21
+2026-12-14T15:43:02+0800 INFO    index.written date=2026-06-19 blogs=92 entries_on_date=208
+2026-12-14T15:43:02+0800 INFO    combined.written date=2026-06-19 sources=21
+2026-12-14T15:43:02+0800 INFO    index.written date=2026-06-19 blogs=92 entries_on_date=208
 OK  index.json 两次构建逐字节一致
 OK  combined 两次构建逐字节一致
 OK  与 legacy/ 中已提交版本一致（可复现）
