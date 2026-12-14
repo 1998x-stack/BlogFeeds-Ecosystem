@@ -5,9 +5,9 @@
 
 | 项 | 值 |
 |---|---|
-| 采集时间 (UTC) | 2026-12-14T02:18:07Z |
+| 采集时间 (UTC) | 2026-12-14T02:27:00Z |
 | 分支 | p2a/repository-governance |
-| HEAD | `8255a399344dcda573d675286b0035441d5ef9cc` |
+| HEAD | `c43dfdb9c202b632f53933f2504ecaac2f0b9ce8` |
 | 基线 | `811a86a5b405a0810f44086cf605667536e1c4d3` |
 | 工作树 | dirty |
 | 操作系统 | Darwin 27.3.0 arm64 |
@@ -68,8 +68,8 @@ $ ./.venv/bin/python -m pytest -q
 ........................................................................ [ 46%]
 ........................................................................ [ 69%]
 ........................................................................ [ 92%]
-......................                                                   [100%]
-310 passed in 55.32s
+........................                                                 [100%]
+312 passed in 56.17s
 ```
 
 **exit code: 0**
@@ -85,8 +85,8 @@ $ /tmp/bf39/bin/python -m pytest -q
 ........................................................................ [ 46%]
 ........................................................................ [ 69%]
 ........................................................................ [ 92%]
-......................                                                   [100%]
-310 passed in 55.92s
+........................                                                 [100%]
+312 passed in 56.46s
 ```
 
 **exit code: 0**
@@ -271,8 +271,8 @@ $ ./.venv/bin/python -m pytest tests/test_cli_contract.py tests/test_feed_valida
 ```
 
 ```text
-..........................................                               [100%]
-42 passed in 13.22s
+...........................................                              [100%]
+43 passed in 13.95s
 ```
 
 **exit code: 0**
@@ -288,10 +288,10 @@ $ ./.venv/bin/python scripts/mutation_check.py
       恢复后: 1 passed in 0.58s
 D3   保存时忽略 run_date                   FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
       变异后: 1 failed in 0.57s
-      恢复后: 1 passed in 0.56s
+      恢复后: 1 passed in 0.57s
 D4   不校验 fetcher 链名称                  FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
-      变异后: 1 failed, 7 passed in 4.04s
-      恢复后: 8 passed in 4.05s
+      变异后: 1 failed, 7 passed in 4.06s
+      恢复后: 8 passed in 4.06s
 D8   统计最新一份 summary 而非请求日期            FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
       变异后: 1 failed in 0.07s
       恢复后: 1 passed in 0.06s
@@ -322,8 +322,8 @@ $ gitleaks dir . --config .gitleaks.toml --redact --no-banner --exit-code 1
 ```
 
 ```text
-[90m10:20AM[0m [32mINF[0m [1mscanned ~2313646 bytes (2.31 MB) in 185ms[0m
-[90m10:20AM[0m [32mINF[0m [1mno leaks found[0m
+[90m10:29AM[0m [32mINF[0m [1mscanned ~2320088 bytes (2.32 MB) in 187ms[0m
+[90m10:29AM[0m [32mINF[0m [1mno leaks found[0m
 ```
 
 **exit code: 0**
@@ -336,7 +336,7 @@ $ ./.venv/bin/python -m pytest tests/test_secrets.py -q
 
 ```text
 ......                                                                   [100%]
-6 passed in 0.07s
+6 passed in 0.11s
 ```
 
 **exit code: 0**
@@ -401,33 +401,33 @@ $ bash -c
     fi
   }
   # P2-A 起已提交的产物在 legacy/ 下，而 index/combined 生成器只扫描
-  # base_dir 下的 {folder}/Daily/summary_*.md，所以用一份临时工作区把
-  # legacy/sources/ 还原成"信源目录在根"的旧布局再构建 —— 构建目标始终是
-  # 临时目录，legacy/ 里的历史产物只读。
+  # exports_dir（= base_dir/data/exports）下的 {folder}/Daily/summary_*.md，
+  # 所以用一份临时工作区把 legacy/sources/ 铺成 exports_dir 的布局再构建；
+  # 构建目标始终是临时目录，legacy/ 里的历史产物只读。
   WORK=/tmp/p0-index-repro
   rm -rf "$WORK"
-  mkdir -p "$WORK"
-  cp -a legacy/sources/. "$WORK/"
+  mkdir -p "$WORK/data/exports"
+  cp -a legacy/sources/. "$WORK/data/exports/"
   cp legacy/index.json /tmp/p0-index-before.json
   cp legacy/combined_raw_2026-06-19.md /tmp/p0-combined-before.md
   BLOG_FEEDS_DETERMINISTIC=1 BLOG_FEEDS_BASE_DIR="$WORK" ./.venv/bin/python feed.py --build-raw --date 2026-06-19 >/dev/null
-  cp "$WORK/index.json" /tmp/p0-index-1.json
-  cp "$WORK/combined_raw_2026-06-19.md" /tmp/p0-combined-1.md
+  cp "$WORK/data/exports/index.json" /tmp/p0-index-1.json
+  cp "$WORK/data/exports/combined_raw_2026-06-19.md" /tmp/p0-combined-1.md
   BLOG_FEEDS_DETERMINISTIC=1 BLOG_FEEDS_BASE_DIR="$WORK" ./.venv/bin/python feed.py --build-raw --date 2026-06-19 >/dev/null
-  assert_same /tmp/p0-index-1.json "$WORK/index.json" "index.json 两次构建逐字节一致"
-  assert_same /tmp/p0-combined-1.md "$WORK/combined_raw_2026-06-19.md" "combined 两次构建逐字节一致"
-  assert_same /tmp/p0-index-before.json "$WORK/index.json" "与 legacy/ 中已提交版本一致（可复现）"
-  assert_same /tmp/p0-combined-before.md "$WORK/combined_raw_2026-06-19.md" "combined 与 legacy/ 中已提交版本一致"
+  assert_same /tmp/p0-index-1.json "$WORK/data/exports/index.json" "index.json 两次构建逐字节一致"
+  assert_same /tmp/p0-combined-1.md "$WORK/data/exports/combined_raw_2026-06-19.md" "combined 两次构建逐字节一致"
+  assert_same /tmp/p0-index-before.json "$WORK/data/exports/index.json" "与 legacy/ 中已提交版本一致（可复现）"
+  assert_same /tmp/p0-combined-before.md "$WORK/data/exports/combined_raw_2026-06-19.md" "combined 与 legacy/ 中已提交版本一致"
   cp /tmp/p0-index-before.json legacy/index.json
   cp /tmp/p0-combined-before.md legacy/combined_raw_2026-06-19.md
   echo "legacy/ 中已提交版本已复原"
 ```
 
 ```text
-2026-12-14T10:20:40+0800 INFO    combined.written date=2026-06-19 sources=21
-2026-12-14T10:20:40+0800 INFO    index.written date=2026-06-19 blogs=92 entries_on_date=208
-2026-12-14T10:20:40+0800 INFO    combined.written date=2026-06-19 sources=21
-2026-12-14T10:20:40+0800 INFO    index.written date=2026-06-19 blogs=92 entries_on_date=208
+2026-12-14T10:29:36+0800 INFO    combined.written date=2026-06-19 sources=21
+2026-12-14T10:29:36+0800 INFO    index.written date=2026-06-19 blogs=92 entries_on_date=208
+2026-12-14T10:29:36+0800 INFO    combined.written date=2026-06-19 sources=21
+2026-12-14T10:29:36+0800 INFO    index.written date=2026-06-19 blogs=92 entries_on_date=208
 OK  index.json 两次构建逐字节一致
 OK  combined 两次构建逐字节一致
 OK  与 legacy/ 中已提交版本一致（可复现）
