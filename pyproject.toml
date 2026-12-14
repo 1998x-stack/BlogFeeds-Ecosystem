@@ -23,6 +23,7 @@ dependencies = [
   "aiohttp>=3.9,<4",
   "feedparser>=6.0,<7",
   "pyyaml>=6.0,<7",
+  "trafilatura>=1.8",
 ]
 
 [project.optional-dependencies]
@@ -151,6 +152,10 @@ markers = [
 filterwarnings = [
   "error",
   "ignore::DeprecationWarning:aiohttp.*",
+  # trafilatura -> courlan -> urllib3.contrib.socks 在 import 时对"未装 PySocks"发
+  # DependencyWarning。入库路径是 DIRECT only（G38），本项目从不使用 SOCKS 代理：
+  # 这条警告对我们要执行的代码没有任何含义，按模块 + 类别精确忽略，其余仍是错误。
+  "ignore:SOCKS support in urllib3:urllib3.exceptions.DependencyWarning",
 ]
 
 [tool.coverage.run]

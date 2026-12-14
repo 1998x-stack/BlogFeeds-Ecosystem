@@ -212,3 +212,199 @@ gate result: PASS
 4. **文档状态尚未改口**：`docs/gotchas.md` §G35 与 `docs/AGENT_HANDOFF.md` §7 仍写着"现状：未修"。
    本任务只写本证据文件，状态区的改口留给计划收尾那次统一更新（与 P2-B.0 给 G36/G38 加
    `FIXED_VERIFIED` 的做法一致）。
+
+---
+
+## P2-B Task 4-5 — 正文提取
+
+> 分支 `p2b/knowledge-foundation`。本节覆盖 **Task 4（安全 HTML → 结构化块，
+> `src/blogfeeds/processing/html.py`）** 与 **Task 5（提取器，`src/blogfeeds/processing/extract.py`）**。
+> Task 5 新增依赖 `trafilatura`（计划要求的唯一新依赖），因此本节同时记录版本与 3.9 下界的核查结果。
+
+### 1. 结论
+
+| 项 | 结果 |
+|---|---|
+| Task 4 `to_blocks` / `to_plain_text`（手写 `html.parser`，无 BeautifulSoup） | 交付；`tests/test_html_blocks.py` **17 passed**（计划 3 条 + 14 条安全/结构守卫） |
+| Task 5 `ArticleExtractor`（固定降级链） | 交付；`tests/test_extraction.py` **17 passed**（计划 3 条 + 14 条分支/证明用例） |
+| 全量测试 | **499 passed**（465 基线 + 17 + 17） |
+| `ruff check` / `ruff format --check` / `mypy --strict` | 全绿（89 files / 48 source files） |
+| `scripts/reproduce_p0.py` | `PRESENT=0  ABSENT=10`（10/10 ABSENT） |
+| `scripts/mutation_check.py` | 9/9 变异全部被捕获 |
+| `bash scripts/verify_p2b0.sh` | `gate result: PASS` |
+| `uv lock --check` / `uv sync --locked --extra dev` | 均成功（77 packages 解析一致，locked sync 无变更） |
+| 新增依赖 | `trafilatura>=1.8`；锁定 **2.0.0**（最后一个支持 Python 3.9 的版本，见 §5） |
+
+`verify_p2b0.sh` 会重写 `docs/evidence/P2/critical-hardening-gate.md`（那个文件写死了 P2-B.0 的分支/HEAD）。
+本次与 Task 1-2 一样：跑完确认 `gate result: PASS` 后把该文件还原，不把 P2-B 的 HEAD 写进 P2-B.0 的证据。
+
+### 2. 降级链：每条分支的真实抓取结果
+
+探针（未入库，`/tmp/p2b_extract_probe.py`）启动进程内 fixture server，用**同一个** `AsyncHttpClient`
+跑一批 6 条请求，原样输出：
+
+```text
+trafilatura_version: trafilatura@2.0.0
+hits_before: 0
+hits_after_batch: 4
+
+version_id         method        status    quality            error_reason       chars   kinds
+----------------------------------------------------------------------------------------------
+v1-inline          feed_inline   succeeded L3_FULL_CONTENT    -                  1861    code,heading,math,paragraph,table
+v2-trafilatura     trafilatura   succeeded L3_FULL_CONTENT    -                  474     heading,paragraph
+v3-degrade-403     feed_inline   failed    L1_FEED_SUMMARY    http_403           3       paragraph
+v4-skip-metadata   none          skipped   L0_TITLE_ONLY      cloud_metadata_host 0       -
+v5-partial-short   trafilatura   partial   L2_PARTIAL_CONTENT content_too_short  31      paragraph
+v6-zh              trafilatura   succeeded L3_FULL_CONTENT    -                  456     heading,paragraph
+
+v1_plain_contains: True
+v6_zh_excerpt: 中文正文
+
+中文内容必须原样保留，不能变成乱码。
+inline_only: status=succeeded method=feed_inline hits_delta=0
+```
+
+| 分支（顺序固定） | 条件 | 实测一条 | `method` / `status` / `quality` |
+|---|---|---|---|
+| 1 | `feed_content` ≥ 1200 字 → 不发请求 | `v1-inline`（带代码/表格/公式的 Feed 全文） | `feed_inline` / `succeeded` / `L3_FULL_CONTENT` |
+| 2 | 否则经 `AsyncHttpClient` 抓取 + `trafilatura` 抽正文 ≥ 400 字 | `v2-trafilatura`（`/post/full`） | `trafilatura` / `succeeded` / `L3_FULL_CONTENT` |
+| 2b | 抽到了正文但不足 400 字，且没有可退的摘要 | `v5-partial-short`（`/post/short`） | `trafilatura` / `partial` / `L2_PARTIAL_CONTENT`（`content_too_short`） |
+| 3 | 抓取失败 / 非 200 / 无正文 / 过短 → 降级到 Feed 摘要 | `v3-degrade-403`（`/post/403` + 摘要） | `feed_inline` / `failed` / `L1_FEED_SUMMARY`（`http_403`） |
+| 4 | 两者皆无 | `v4-skip-metadata`（`169.254.169.254`） | `none` / `skipped` / `L0_TITLE_ONLY`（`cloud_metadata_host`） |
+
+`method` 记的是"这段正文是谁产出的"：分支 3 交付的是 Feed 摘要，所以仍是 `feed_inline`（但 `status=failed`
+与 `error_reason` 说明它是降级结果，不是全文）。`status` 由 `quality` 派生
+（`L3→succeeded` / `L2→partial` / `L1→failed` / `L0→skipped`），两者不可能各说各话。
+
+### 3. 零网络证明：正文随 Feed 下发时一个请求都不发
+
+证据是 **fixture server 的请求计数**（`AcqServer.hits()`），而不是"我们没调用某个函数"：
+
+```text
+inline_only: status=succeeded method=feed_inline hits_delta=0     # 只放 feed_inline 的一批
+hits_before: 0 → hits_after_batch: 4                              # 6 条里 4 条真的抓了
+```
+
+6 条批次里 `hits_after_batch==4` 也对得上：`v1`（inline）与 `v4`（被 URL 策略拦下）没有产生任何连接，
+`v2/v3/v5/v6` 各一次。测试侧的对应断言：
+
+* `test_inline_feed_content_avoids_network`：`acq.hits() == 0`；
+* `test_policy_blocked_fixture_url_issues_no_request`：用一个**真实可达**的 `127.0.0.1` 文章 URL +
+  默认（拒绝回环）策略，结果 `skipped`/`L0` 且 `acq.hits() == 0`；
+* `test_extraction_is_deterministic`：两次运行后 `acq.hits() == 4`（每条恰好一次，没有隐藏重试）。
+
+### 4. fixture 上的质量分布
+
+同一批 fixture，每条都跑两遍（**带** Feed 摘要 / **不带**），`/tmp/p2b_quality_probe.py` 原样输出：
+
+```text
+fixture                method        status    quality            error_reason         chars
+----------------------------------------------------------------------------------------------------
+with-summary/post/full trafilatura   succeeded L3_FULL_CONTENT    -                    474
+no-summary/post/full   trafilatura   succeeded L3_FULL_CONTENT    -                    474
+with-summary/post/rich trafilatura   succeeded L3_FULL_CONTENT    -                    405
+no-summary/post/rich   trafilatura   succeeded L3_FULL_CONTENT    -                    405
+with-summary/post/short feed_inline   failed    L1_FEED_SUMMARY    content_too_short    13
+no-summary/post/short  trafilatura   partial   L2_PARTIAL_CONTENT content_too_short    31
+with-summary/post/zh   trafilatura   succeeded L3_FULL_CONTENT    -                    456
+no-summary/post/zh     trafilatura   succeeded L3_FULL_CONTENT    -                    456
+with-summary/post/403  feed_inline   failed    L1_FEED_SUMMARY    http_403             13
+no-summary/post/403    none          skipped   L0_TITLE_ONLY      http_403             0
+with-summary/ok.xml    feed_inline   failed    L1_FEED_SUMMARY    extract_empty        13
+no-summary/ok.xml      none          skipped   L0_TITLE_ONLY      extract_empty        0
+with-summary/404       feed_inline   failed    L1_FEED_SUMMARY    http_404             13
+no-summary/404         none          skipped   L0_TITLE_ONLY      http_404             0
+
+quality: {'L3_FULL_CONTENT': 6, 'L1_FEED_SUMMARY': 4, 'L2_PARTIAL_CONTENT': 1, 'L0_TITLE_ONLY': 3}
+status: {'succeeded': 6, 'failed': 4, 'partial': 1, 'skipped': 3}
+```
+
+四个等级都出现了，且判定与"手里到底有什么"一致：
+
+* `/post/short` 在**带摘要**时降级成 `L1`（摘要不冒充正文），**不带摘要**时保留那 31 字真实正文记 `L2`
+  （若判成 `L0` 就等于把已有正文说成没有——`classify_quality` 的举证责任不允许）；
+* `/ok.xml`（拿到的是 RSS 而不是文章页）与 `/404`/`/403` 都是"抓取/解析失败"，有摘要 → `L1`，无摘要 → `L0`。
+
+### 5. trafilatura 版本与 Python 3.9 下界（必须先查再动手）
+
+`pyproject.toml` 声明 `requires-python = ">=3.9"`，而：
+
+```text
+$ curl -s https://pypi.org/pypi/trafilatura/json | ...   # 逐个版本读 requires_python
+2.0.0 {'>=3.8'}   2.1.0 {'>=3.10'}   2.2.0 {'>=3.10'}
+2.3.0 {'>=3.10'}  2.3.1 {'>=3.10'}   2.4.0 {'>=3.10'}
+```
+
+结论：**2.0.0 是最后一个支持 3.9 的版本**（1.x 全部 `>=3.6`，2.1 起抬到 `>=3.10`）。因此没有触发
+"需要升 Python 下界 -> 先写 ADR"的条件，也不需要给 `requires-python` 打补丁：`uv` 的 universal lock
+在 `>=3.9` 上把 `trafilatura` 解析成 **2.0.0**，并为 `python_full_version < '3.10'` 单独解析了更老的
+`courlan 1.3.2` / `htmldate 1.9.4` / `urllib3 2.6.3`（marker 见 `uv.lock` 的 `trafilatura` 条目），
+3.9 与 3.11 各自都能装上。
+
+```
+$ uv lock --check            -> Resolved 77 packages
+$ uv sync --locked --extra dev -> Checked 29 packages（无变更）
+$ .venv/bin/python -c "import trafilatura; print(trafilatura.__version__)"
+2.0.0
+```
+
+一处**必须**记录的环境细节：`trafilatura -> courlan -> urllib3.contrib.socks` 在 **import 时**对"未装
+PySocks"发 `DependencyWarning`，而本项目的 pytest 策略是"警告即错误"（`filterwarnings = error`）。
+入库路径是 DIRECT only（G38），本项目从不使用 SOCKS 代理，因此按"消息 + 类别"精确忽略这一条
+（`pyproject.toml` 的 `[tool.pytest.ini_options].filterwarnings`），其余警告仍然是错误。
+**不是**全局放宽：新增的忽略项只匹配 `SOCKS support in urllib3`。
+
+### 6. Task 4 的安全边界（每条都有测试）
+
+| 规则 | 实现 | 测试 |
+|---|---|---|
+| 不执行任何东西（无 JS 引擎、无网络、无文件系统、不加载图片） | 手写 `html.parser.HTMLParser` 状态机 | `test_image_keeps_only_the_src_and_is_never_loaded` |
+| `<script>`/`<style>`/`<iframe>`/`<head>` **连内容**丢弃 | `_DROPPED_TAGS` 深度计数 | `test_script_and_event_handlers_are_dropped`、`test_style_and_head_content_never_reach_the_blocks` |
+| 属性一律不保留（`on*`、`style`、`javascript:`） | 只读 `class`（代码语言）与 `img src` | `test_event_handler_attributes_never_survive` |
+| 代码块保留语言 | `language-xxx` / `lang-xxx`；`pre` 里套 `code` | `test_code_block_language_and_table_survive`、`test_code_indentation_is_preserved_verbatim` |
+| 表格保留 | 每行一拍，单元格以竖线连接；兼容 trafilatura 的 `row`/`cell` | `test_trafilatura_table_markup_is_understood` |
+| LaTeX 原样保留 | `<math>` 与 `class=math/latex` 容器**不折叠空白** | `test_latex_span_preserved_verbatim` |
+| 未闭合/畸形 HTML 不得抛异常 | 解析异常只记日志，返回已收口的块 | `test_malformed_html_does_not_raise` |
+| 资源上限 | `max_chars` 是硬预算（最后一块按剩余预算截断） | `test_max_chars_is_a_hard_budget`、`test_max_chars_must_be_positive` |
+
+Task 5 端到端的那条链条由 `test_technical_structure_survives_end_to_end` 锁住：
+feed HTML（`<pre><code class="language-python">` + `<table>` + `<span class="math">`）→
+`extract` → `blocks`（`code` 带 `language="python"`、`table`、`math`）→ `to_plain_text` 同时包含
+`print(1)` / `alpha` / `\frac{a}{b}`。抓取路径同样保留结构（`test_extracted_page_keeps_code_table_and_latex`：
+`trafilatura` 以 `output_format="html"` 输出，代码/表格仍是标签，才能变成块）。
+
+### 7. RED / GREEN（原样命令）
+
+```bash
+# RED（实现之前；两个文件都因模块不存在而在 collection 失败）
+$ .venv/bin/python -m pytest tests/test_html_blocks.py tests/test_extraction.py -q
+# E   ModuleNotFoundError: No module named 'blogfeeds.processing'
+# ERROR tests/test_html_blocks.py
+# ERROR tests/test_extraction.py
+# !!!! Interrupted: 2 errors during collection !!!!
+# 2 errors in 0.09s
+
+# GREEN
+$ .venv/bin/python -m pytest tests/test_html_blocks.py tests/test_extraction.py -q
+# ..................................                                       [100%]
+# 34 passed in 7.30s
+```
+
+### 8. 剩余风险
+
+1. **真实页面上的抽取质量尚未测量。** 本节所有数字都来自本进程 fixture server（刻意构造的
+   `<article>` 页面）。`trafilatura` 在真实博客上的召回/精度（导航噪声、付费墙截断页、
+   SPA 空壳页）要等真实信源审计（P2-C）才有数据；在此之前 `L3` 只代表"提取器与阈值认为够长"，
+   不代表"内容正确"。
+2. **`/post/short` 的实测里混进了 `home` 这类导航词。** boilerplate 剔除不是零成本：极短页面上
+   `trafilatura` 会把导航文字一起带出来。这些页面进 `L2/partial`，不会污染 `L3`，但"摘要级"
+   文本里可能有噪声。
+3. **MathJax 渲染后的 DOM 不会被还原成 LaTeX。** 本模块只保留**源码形态**的公式
+   （`class=math` 容器、MathML 的 `<math>` 及其 annotation）。只提供 `mjx-*` 渲染 DOM 的站点，
+   拿到的是渲染文本而不是 `\frac{a}{b}`。
+4. **`Repository.apply_extraction` 仍不存在。** Task 3 的计划接口（`apply_extraction(version_id,
+   result)`）在当前 HEAD 上只有迁移与 SQL 级测试，没有实现；Task 5 只负责**产出**
+   `ExtractionResult`，落库由 Task 7 接线时补齐。这一点不阻塞本任务的验收（`extract` 不写库），
+   但 Task 7 开工前必须先补上，否则 `extract --pending` 无处回填。
+5. **`method` 在降级分支上仍是 `feed_inline`。** 这是刻意的（"这段正文是谁产出的"），但读库的人
+   必须同时看 `status`/`error_reason` 才能知道它是降级结果——导出/展示侧不能只看 `method`。
