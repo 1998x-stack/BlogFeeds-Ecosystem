@@ -56,6 +56,19 @@ class ConfigError(BlogFeedsError):
     exit_code = EXIT_CONFIG
 
 
+class ProxyNotSupportedError(BlogFeedsError):
+    """入库路径不支持 HTTP 代理（G38 决策：DIRECT only）。
+
+    为什么不支持：远端代理**自己**解析目标主机，``UrlPolicy`` 校验过的地址就不再是
+    实际连接的地址——接上代理等于把 G36 的修复（把已校验地址钉进连接）作废。
+    因此 ``BLOG_FEEDS_HTTP_PROXY`` 对入库路径是非空即报错，而不是静默直连。
+
+    退出码是 ``EXIT_CONFIG``（3）：这是配置说错了，不是抓取失败。
+    """
+
+    exit_code = EXIT_CONFIG
+
+
 class SourceRegistryError(BlogFeedsError):
     """信源注册表读取失败（index.md / OPML 损坏）。"""
 

@@ -5,7 +5,6 @@ from __future__ import annotations
 import sqlite3
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import ClassVar
 
 import pytest
 
@@ -37,23 +36,10 @@ def seed_source(repository: Repository, source_id: str = "s1") -> None:
 
 
 def seed_run(repository: Repository, run_id: str = "run-1") -> None:
-    class _Report:
-        configured_sources = 1
-        enabled_sources = 1
-        finished_at = datetime.now(timezone.utc)
-        attempted_sources = 1
-        successful_sources = 1
-        not_modified_sources = 0
-        empty_sources = 0
-        failed_sources = 0
-        cancelled_sources = 0
-        new_articles = 0
-        updated_articles = 0
-        failure_categories: ClassVar[dict] = {}
-        duration_seconds = 0.5
-
-    _Report.run_id = run_id  # type: ignore[attr-defined]
-    repository.start_run(run_id, datetime.now(timezone.utc), _Report())
+    """预置一条运行记录（状态 running）。"""
+    repository.start_run(
+        run_id, datetime.now(timezone.utc), configured_sources=1, enabled_sources=1
+    )
 
 
 def candidate(**kwargs) -> ArticleCandidate:
@@ -324,7 +310,7 @@ def test_finish_run_persists_counts(tmp_path: Path) -> None:
     repository = repo(db)
     seed_source(repository)
     report = AcquisitionReport(run_id="run-x", started_at=datetime.now(timezone.utc))
-    repository.start_run(report.run_id, report.started_at, report)
+    repository.start_run(report.run_id, report.started_at, configured_sources=1, enabled_sources=1)
     report.finished_at = datetime.now(timezone.utc) + timedelta(seconds=2)
     report.attempted_sources = 1
     report.successful_sources = 1

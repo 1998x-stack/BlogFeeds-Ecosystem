@@ -30,8 +30,8 @@ MUTATIONS: List[Tuple[str, str, str, str, str, str]] = [
         "D2",
         "Session 未被关闭",
         "src/blogfeeds/legacy_pipeline/core.py",
-        "async with aiohttp.ClientSession(timeout=timeout, headers=headers) as session:",
-        "session = aiohttp.ClientSession(timeout=timeout, headers=headers)  # mutated: no close",
+        "async with build_pinned_session(settings, pinned_resolver) as session:",
+        "session = build_pinned_session(settings, pinned_resolver)  # mutated: no close",
         "tests/test_fetchers.py::test_exactly_one_session_per_run_and_it_is_closed",
     ),
     (

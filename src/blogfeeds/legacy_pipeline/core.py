@@ -3,7 +3,8 @@
 关键不变量
 ----------
 1. **单一 session**：整个运行期间只有一个 ``aiohttp.ClientSession``，
-   由 :func:`run_async` 用 ``async with`` 创建并保证关闭（修复 D2）。
+   由 :func:`run_async` 用 ``async with`` 创建并保证关闭（修复 D2）；它的 connector
+   带着整轮共享的 :class:`PinnedResolver`，fetcher 每跳把已校验地址钉进去（G36）。
 2. **日期贯穿**：``run_date`` 从 CLI 一直传到 summary 文件名、combined 文件名
    与 index.json 统计（修复 D3/D8）。模块内不再存在"导入时求值的 TODAY"。
 3. **顺序确定**：信源按目录名排序、逐源串行抓取，保证同一输入得到同一结果（D9）。
@@ -14,10 +15,10 @@ from __future__ import annotations
 import asyncio
 from typing import List, Optional, Sequence
 
-import aiohttp
-
 from ..acquisition import registry
+from ..acquisition.async_http import build_pinned_session
 from ..acquisition.fetcher import BaseFetcher, build_chain
+from ..acquisition.pinned_resolver import PinnedResolver
 from ..domain.config import Settings, legacy_scan_dir, today_in_beijing
 from ..domain.errors import ConfigError
 from ..domain.models import (
@@ -28,6 +29,7 @@ from ..domain.models import (
     RunReport,
     SourceOutcome,
 )
+from ..domain.url_policy import UrlPolicy
 from ..runtime.logging import get_logger
 from . import combined as combined_mod
 from . import storage
@@ -40,6 +42,7 @@ async def run_async(
     fetcher_chain: Optional[Sequence[str]] = None,
     run_date: Optional[str] = None,
     rebuild_index: bool = True,
+    url_policy: Optional[UrlPolicy] = None,
 ) -> RunReport:
     """执行一次完整流水线并返回报告。
 
@@ -48,6 +51,9 @@ async def run_async(
         fetcher_chain: fetcher 名称序列；``None`` 表示全部已注册的顺序。
         run_date: ``YYYY-MM-DD``；``None`` 表示北京时间当天。
         rebuild_index: 是否重建 index.json。
+        url_policy: 目标侧安全策略；``None`` 表示每个 fetcher 用默认的完整生产策略。
+            测试向本地 fixture server 抓取时**必须显式**传入放行那个主机的策略——
+            默认值故意不随环境变化。
 
     Raises:
         CliUsageError: 链路名称非法。
@@ -62,11 +68,16 @@ async def run_async(
         extra={"date": date, "sources": len(sources), "base_dir": str(settings.base_dir)},
     )
 
-    timeout = aiohttp.ClientTimeout(total=settings.http_timeout)
-    headers = {"User-Agent": settings.user_agent}
-    # 单一 session，整个运行期间复用，退出时确保关闭
-    async with aiohttp.ClientSession(timeout=timeout, headers=headers) as session:
-        chain = build_chain(settings, session=session, names=fetcher_chain)
+    # 单一 session，整个运行期间复用，退出时确保关闭；connector 带着整轮共享的钉住表
+    pinned_resolver = PinnedResolver()
+    async with build_pinned_session(settings, pinned_resolver) as session:
+        chain = build_chain(
+            settings,
+            session=session,
+            names=fetcher_chain,
+            url_policy=url_policy,
+            pinned_resolver=pinned_resolver,
+        )
         if not chain:
             raise ConfigError(
                 "没有可用的 fetcher（检查 --chain 参数与可用实现）：%s"
@@ -184,6 +195,7 @@ def run(
     today: Optional[str] = None,
     settings: Optional[Settings] = None,
     rebuild_index: bool = True,
+    url_policy: Optional[UrlPolicy] = None,
 ) -> RunReport:
     """同步入口（供脚本/兼容调用方使用）。
 
@@ -193,7 +205,11 @@ def run(
     resolved = settings or Settings.from_env()
     return asyncio.run(
         run_async(
-            resolved, fetcher_chain=fetcher_chain, run_date=today, rebuild_index=rebuild_index
+            resolved,
+            fetcher_chain=fetcher_chain,
+            run_date=today,
+            rebuild_index=rebuild_index,
+            url_policy=url_policy,
         )
     )
 

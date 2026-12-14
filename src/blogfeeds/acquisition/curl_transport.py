@@ -6,6 +6,18 @@
 成功内容（P0 缺陷 D6）。这里统一改用
 ``-o -`` + ``--write-out <marker>%{http_code}``，
 把 **HTTP 状态码** 显式取回来，交给 :mod:`blogfeeds.acquisition.feedparse` 判定。
+
+DNS 绑定（G36）
+---------------
+curl 自己解析主机名，若不加干预，"策略校验的地址"和"curl 实际连的地址"就会脱钩。
+因此：
+
+* 无代理时调用方必须传入 ``resolve=(host, port, ip)``，落到 ``--resolve host:port:ip``，
+  把已校验地址钉进 curl；
+* 任何情况下都带 ``--max-redirs 0`` 并且不加 ``-L``：**不自动跟随重定向**，这样每一跳
+  都必须回到 Python 侧重新过策略，而不是由 curl 内部悄悄跳走；
+* **有代理时无法钉住**（解析发生在代理侧）。这是 G36/G38 已记录在案的残余风险，
+  代理路径只用于手工排障（见 ``docs/evidence/P2/critical-hardening.md``）。
 """
 
 from __future__ import annotations
@@ -41,10 +53,29 @@ class CurlResponse:
         return self.exit_code == 0 and self.http_status is not None
 
 
+def format_resolve(host: str, port: int, address: str) -> str:
+    """把 ``--resolve`` 的取值拼成 ``host:port:address``（IPv6 地址要加方括号）。"""
+    target = "[%s]" % address if ":" in address else address
+    return "%s:%d:%s" % (host, port, target)
+
+
 def build_command(
-    url: str, proxy: Optional[str], timeout: float, extra: Optional[List[str]] = None
+    url: str,
+    proxy: Optional[str],
+    timeout: float,
+    extra: Optional[List[str]] = None,
+    resolve: Optional[Tuple[str, int, str]] = None,
 ) -> List[str]:
-    """构造 curl 命令（独立函数，便于单元测试锁定参数）。"""
+    """构造 curl 命令（独立函数，便于单元测试锁定参数）。
+
+    Args:
+        url: 目标 URL。
+        proxy: 代理地址；为 ``None`` 时直连（直连才可能钉住地址）。
+        timeout: ``--max-time`` 秒数。
+        extra: 追加参数（调用方自定义）。
+        resolve: ``(host, port, ip)``——把已校验地址钉进 curl 的 ``--resolve``。
+            有代理时不要传：解析发生在代理侧，钉住无意义且 curl 会忽略。
+    """
     cmd = ["curl", "-sS"]
     if proxy:
         cmd += ["-x", proxy]
@@ -53,11 +84,16 @@ def build_command(
         TLS_MAX,
         "--max-time",
         "%g" % timeout,
+        # 不自动跟随重定向：每一跳都必须回到 Python 侧重新校验 + 重新钉住
+        "--max-redirs",
+        "0",
         "-o",
         "-",
         "--write-out",
         STATUS_MARKER + "%{http_code}",
     ]
+    if resolve is not None:
+        cmd += ["--resolve", format_resolve(*resolve)]
     if extra:
         cmd += extra
     cmd.append(url)
@@ -77,10 +113,14 @@ def parse_output(stdout: str) -> Tuple[str, Optional[int]]:
 
 
 async def fetch_text(
-    url: str, proxy: Optional[str], timeout: float, extra: Optional[List[str]] = None
+    url: str,
+    proxy: Optional[str],
+    timeout: float,
+    extra: Optional[List[str]] = None,
+    resolve: Optional[Tuple[str, int, str]] = None,
 ) -> CurlResponse:
     """异步执行一次 curl 抓取。永不抛异常，失败信息放在返回值里。"""
-    cmd = build_command(url, proxy, timeout, extra=extra)
+    cmd = build_command(url, proxy, timeout, extra=extra, resolve=resolve)
     try:
         proc = await asyncio.to_thread(
             subprocess.run,

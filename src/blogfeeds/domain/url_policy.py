@@ -14,9 +14,12 @@
    * :meth:`UrlPolicy.check_static` 只看字符串（scheme/凭据/端口/长度），无 I/O，可用于导入校验；
    * :meth:`UrlPolicy.check_host` 需要 DNS 解析结果，由调用方（HTTP 层）在**连接前**调用，
      并且**每一跳重定向都要重新调用**；
-   * 请求路径必须用**异步版** :meth:`UrlPolicy.check_async` / :meth:`UrlPolicy.check_host_async`：
-     ``socket.getaddrinfo`` 是阻塞调用，在事件循环里跑会卡住所有并发信源、也无法被
-     整轮预算取消（P1 复审缺陷 I5）。配置/OPML 校验继续用同步版本。
+   * 请求路径必须用**异步版** :meth:`UrlPolicy.resolve_and_validate`（等价于
+     :meth:`UrlPolicy.check_async`）：``socket.getaddrinfo`` 是阻塞调用，在事件循环里跑会卡住
+     所有并发信源、也无法被整轮预算取消（P1 复审缺陷 I5）。配置/OPML 校验继续用同步版本；
+   * **解析结果不能只用来判真假**：:meth:`UrlPolicy.resolve_and_validate` 返回
+     :class:`ResolvedTarget`，把"已通过校验的地址集合"变成契约。调用方**只能**连到这些地址上
+     ——否则会出现"校验时解析一次、连接时又解析一次"的 TOCTOU（DNS rebinding，G36）。
 3. **测试专用放行是显式参数**，默认值永远是"拒绝"：只有代码内显式构造
    ``allow_private_networks=True``（或 ``allowed_hosts=...`` 精确放行单个主机），
    以及 CLI 的双重开关（``--allow-private-networks`` **且** ``BLOG_FEEDS_ENV=test``，
@@ -80,6 +83,42 @@ class UrlTarget:
     @property
     def host_port(self) -> str:
         return self.host if self.port is None else "%s:%d" % (self.host, self.port)
+
+
+@dataclass(frozen=True)
+class ResolvedTarget:
+    """静态检查 + 解析检查之后的目标：连接**只能**落在 ``addresses`` 里。
+
+    这是 G36 的契约：策略返回它，连接层就必须照着它连——把 hostname 再交给
+    系统解析一次，等于让"校验的地址"和"实际连的地址"重新脱钩。
+
+    Attributes:
+        target: :meth:`UrlPolicy.check_static` 的结果（含原始 URL/主机名/端口）。
+        addresses: 已通过网段校验的 IP 字符串（**全部**可用，连接只能选其中之一）。
+    """
+
+    target: UrlTarget
+    addresses: Tuple[str, ...]
+
+    @property
+    def url(self) -> str:
+        return self.target.url
+
+    @property
+    def host(self) -> str:
+        """URL 里的主机名（TLS 的 SNI 与证书校验对象必须是它，不能换成 IP）。"""
+        return self.target.host
+
+    @property
+    def port(self) -> Optional[int]:
+        return self.target.port
+
+    @property
+    def connect_port(self) -> int:
+        """实际连接用的端口（URL 未写端口时按 scheme 取默认值）。"""
+        if self.target.port is not None:
+            return self.target.port
+        return 443 if self.target.scheme == "https" else 80
 
 
 #: DNS 解析函数签名：host -> IP 字符串序列。测试可注入。
@@ -265,10 +304,25 @@ class UrlPolicy:
         return target
 
     async def check_async(self, url: str) -> UrlTarget:
-        """静态 + 解析一次做完（异步；HTTP 请求路径的唯一入口）。"""
+        """静态 + 解析一次做完（异步；只关心"是否放行"时用）。
+
+        需要拿到已校验地址去**钉住连接**时请用 :meth:`resolve_and_validate`。
+        """
+        return (await self.resolve_and_validate(url)).target
+
+    async def resolve_and_validate(self, url: str) -> ResolvedTarget:
+        """静态检查 + 解析 + 网段校验，返回**可直接用于连接**的目标（异步）。
+
+        HTTP 请求路径的唯一入口（每一跳重定向都要调一次）。返回的 ``addresses``
+        是"允许拨号的全部地址"，连接层不得再自行解析主机名（G36）。
+
+        Raises:
+            UrlPolicyError: 静态检查失败，或任一解析地址不可访问。
+            OSError: DNS 解析失败（交由上层归类为网络错误）。
+        """
         target = self.check_static(url)
-        await self.check_host_async(target)
-        return target
+        addresses = await self.check_host_async(target)
+        return ResolvedTarget(target=target, addresses=addresses)
 
     def check_all_static(self, urls: Iterable[str]) -> Tuple[UrlTarget, ...]:
         """批量静态检查（OPML/配置导入用；不做 DNS，避免导入时大量解析）。"""

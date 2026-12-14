@@ -202,6 +202,22 @@ valid / empty / truncated / atom / notafeed 五种 fixture。加新 fixture 时�
 “归属”写的是**会修它的计划 + 任务**；在这些任务落地前，“现状”就是真实行为。
 行号基于 `b1dee33`（如果对不上，按函数名/符号名去找，不要以行号为准）。
 
+**归属总表**（与 `docs/AGENT_HANDOFF.md` §7 同一套写法：计划文件 + 任务号，不写“归属 P2”）：
+
+| 编号 | 归属 |
+|------|------|
+| G35 | `2026-12-11-p2b-knowledge-foundation.md` **Task 2** |
+| G36 | `2026-12-11-p2b0-critical-hardening.md` **Task 2**（2026-12-15 从 P2-C 改派：P2-C Task 1–9 从未覆盖它）——**FIXED_VERIFIED**（`tests/test_dns_binding.py`，Gate G2-B0） |
+| G37 | **尚无任务承接**——`2026-12-11-p2c-retrieval-reliability.md` Task 1–9 均不含；要开工须先修订该计划 |
+| G38 | `2026-12-11-p2b0-critical-hardening.md` **Task 2**（代理决策在那里做出：入库路径 DIRECT only）——**FIXED_VERIFIED**（`tests/test_dns_binding.py::test_http_proxy_on_ingest_path_is_an_explicit_error`，Gate G2-B0） |
+| G39 | **尚无任务承接**——同上（Task 9 的四项不含“独立超限状态 + 每源上限”） |
+| G40 | **尚无任务承接**——同上（“新增退出码或改写退出码契约”是独立决定，不在 Task 9） |
+| G41 | `2026-12-11-p2c-retrieval-reliability.md` **Task 6**（`db check` 加 `raw_orphans`） |
+| G42 | 已修复；证据按修复后口径重跑归 `2026-12-11-p2c-retrieval-reliability.md` **Task 9 Step 6** |
+
+三个“尚无任务承接”是真话，不是遗漏：它们既不属 P2-B.0（不在四个缺陷里），也不属 P2-C Task 9（四项已点名）。
+把它们硬塞进已写好的任务里，会得到一份“计划说做了、实际没人做”的假归属——这正是上一轮踩过的坑。
+
 ### G35. 只有标题、既无 GUID 也无链接的条目，每轮都会多插一条 `articles`
 * 现象：某些 Feed 的 `<item>` 只有 `<title>`（无 `<guid>`、无 `<link>`）。这类源每抓一次，
   `articles` 就多出 N 行；`feed.py stats --json` 的文章数只增不减，`new_articles` 永远等于条目数。
@@ -230,15 +246,24 @@ valid / empty / truncated / atom / notafeed 五种 fixture。加新 fixture 时�
 * 根因：`domain/url_policy.py` 用 `socket.getaddrinfo` 解析并校验地址（`_validate_addresses`，`:235`/`:247`），
   但**解析结果被丢弃**；`acquisition/async_http.py:203` 随后把**主机名**交给 aiohttp，由它自己再解析一次。
   两次解析之间的答案可以不同，第二次可能指到 `127.0.0.1` / `169.254.169.254`。
-* 归属与修法：**P2-C**（`superpowers/plans/2026-12-11-p2c-retrieval-reliability.md`）——把 `UrlPolicy`
-  解析出的 IP 钉进连接器（自定义 `aiohttp.TCPConnector` resolver，或直连 IP + 正确 `Host` 头），
-  并保持“每一跳重定向都重新解析 + 校验”。
-* 回归测试：`UrlPolicy` 已支持注入 `resolver`，落地时用“同一主机名两次解析答案不同 → 第二次连接被拒”的注入测试锁定。
-* 现状：未修。`docs/pr/PR-A.md` / `PR-B.md` 已把它记为已知限制；`docs/SECURITY.md` 只承诺
-  “多地址任一私有即拒绝”（那是对**校验时**的答案而言）。
-* 残余风险：威胁模型上是“攻击者掌控目标域名的权威 DNS”。**不要**把它写成“SSRF 可绕过”：
-  重定向路径逐跳重新校验（`async_http.py:181`），重定向到私有地址会被拒；剩下的窗口只是
-  同一次 check 与紧随其后的 connect 之间，且必须由敌意 DNS 配合。
+* 归属与修法：**P2-B.0**（`superpowers/plans/2026-12-11-p2b0-critical-hardening.md`）**Task 2**——把 `UrlPolicy`
+  解析出的 IP 钉进连接器（自定义 `aiohttp.abc.AbstractResolver`，而不是“直连 IP + 手写 Host 头”：后者会把
+  TLS 的 SNI 与证书校验对象变成 IP，容易退化成关校验），并保持“每一跳重定向都重新解析 + 校验”。
+  2026-12-15 改派：此前记在 P2-C，但 `2026-12-11-p2c-retrieval-reliability.md` 的 Task 1–9 从未覆盖它。
+* 回归测试：`tests/test_dns_binding.py`——用“两个回环地址各起一个 fixture server、连接落在哪个实例”
+  作为证据（`(validated_hits, rebound_hits) == (1, 0)`），不是“策略函数被调用过”。
+  核心用例 `tests/test_dns_binding.py::test_rebinding_answer_is_never_dialled`；
+  另有一条公开入口冒烟 `tests/test_p2b0_gate.py::test_g36_the_pinned_resolver_never_falls_back_to_system_resolution`。
+* 现状：**FIXED_VERIFIED**（P2-B.0 Task 2；Gate G2-B0 在 `a7c18ca` 上跑绿，
+  `pytest tests/test_dns_binding.py -q` = 30 passed）。解析结果变成契约（`UrlPolicy.resolve_and_validate()` →
+  `ResolvedTarget`），每跳钉进 session 级的 `PinnedResolver`，连接器 `use_dns_cache=False` +
+  `force_close=True`；一次运行仍然只有一个 `ClientSession`。复现与机制见
+  `docs/evidence/P2/critical-hardening.md` §「G36 + G38」。
+* 残余风险（**这一条仍开着**，不随 FIXED_VERIFIED 一起关闭）：威胁模型上是“攻击者掌控目标域名的权威 DNS”。**不要**把它写成“SSRF 可绕过”：
+  重定向路径逐跳重新校验，重定向到私有地址会被拒。修好之后剩下的窗口只有两处：
+  ①注入的外部 session 若其 connector 不是用同一个 `PinnedResolver` 构造的，钉住不生效
+  （生产 legacy 链路已由 `core.run_async` 建钉住 session，测试注入裸 session 只验证策略与重定向）；
+  ②`proxy_curl` 走代理时解析发生在代理侧，无法钉住。
 
 ### G37. `per_host_concurrency` 只认**配置里的**主机，重定向换主机后配额失效
 * 现象：配了 `max_concurrency: 8` / `per_host_concurrency: 2`，但如果多个源都跳到同一个 CDN，
@@ -248,8 +273,10 @@ valid / empty / truncated / atom / notafeed 五种 fixture。加新 fixture 时�
 * 根因：`acquisition/service.py::_http_get`（`:457-463`）用 `urlsplit(source.feed_url).hostname` 取 host，
   在**请求前**就 `async with gate.slot(host)` 并一直持有；重定向在 `AsyncHttpClient` 内部、**信号量内部**完成，
   落点主机变了，配额仍算在初始 host 上。
-* 归属与修法：**P2-C** —— 每主机预算要按**实际连接的主机**计（解析后按 IP/最终 host 计数，
+* 归属与修法：**尚无任务承接**（见本节开头的归属总表）—— `2026-12-11-p2c-retrieval-reliability.md`
+  的 Task 1–9 都不含它。修法要求：每主机预算按**实际连接的主机**计（解析后按 IP/最终 host 计数，
   或在重定向每一跳重新申请配额）。注意区分：全局信号量是对的，坏的只是 per-host 的键。
+  要开工**先修订该计划新增任务**（或把它并入 Task 9 并同步修订那里列的四项）。
 * 回归测试：落地时断言“两个不同初始主机跳到同一主机时，该主机的并发峰值 ≤ 2”。
   （现 `_ConcurrencyGate.peak` 只记全局峰值，可能需要新字段——属实现细节。）
 * 现状：未修。`docs/ACQUISITION_SPEC.md` §3 的表格写“同一 host 在飞请求上限”，没界定
@@ -265,15 +292,21 @@ valid / empty / truncated / atom / notafeed 五种 fixture。加新 fixture 时�
   `User-Agent`、`trust_env=False`、`DummyCookieJar`，**从未读过** `settings.http_proxy`；
   全仓唯一消费者是 `acquisition/fetchers/proxy_curl.py:26`。于是 `domain/config.py:178` 的字段
   与其校验对主路径是摆设。
-* 归属与修法：**P2-C，且选择“接上”而不是“删掉这个设置”**。理由：删字段会同时废掉
-  `proxy_curl` 唯一的配置来源和 `docs/DEVELOPMENT.md` §2 已记录的可用代理路径，而受限网络下那是唯一出路；
-  接上的代价很小——`trust_env=False` 是刻意的（不隐式读环境代理），显式把 `settings.http_proxy`
-  交给 aiohttp（`ClientSession(proxy=...)` 或每请求 `proxy=`）正好符合“代理必须显式配置”这个约定。
-  同步修改 `docs/ACQUISITION_SPEC.md` §3 与 `.env.example` 的说明。
-* 回归测试：`AsyncHttpClient` + 一个本地 aiohttp 代理（或注入 `session` 断言 `proxy` 参数），
-  断言请求确实经过代理而非直连。
-* 现状：未修；`BLOG_FEEDS_HTTP_PROXY` 目前只影响 legacy `proxy_curl` 链。
-* 残余风险：用户按 `.env.example` 配好代理会以为已生效——静默无效是这里最坏的部分。
+* 归属与修法：**已由 `2026-12-11-p2b0-critical-hardening.md` Task 2 做出结论**（2026-12-15 改派）：
+  **入库路径不支持代理** —— `AsyncHttpClient` 检测到 `settings.http_proxy` 非空就抛 `ProxyNotSupportedError`
+  （退出码 3，配置错误），而不是静默直连。**不采用**“把 `http_proxy` 转发给 aiohttp”的原方案：
+  远端代理**自己**解析目标，`UrlPolicy` 校验过的地址不再是实际连接的地址，那等于把 G36 的修复作废。
+  legacy `proxy_curl` 路径保留（手工排障用），但它**无法**钉住地址（解析发生在代理侧），
+  这一点作为 G36 的残余风险写进 `docs/evidence/P2/critical-hardening.md`。
+  具体实现与回归测试见该计划 Task 2。
+* 现状：**FIXED_VERIFIED**（入库路径侧）。入库路径（`feed.py fetch`）配了 `BLOG_FEEDS_HTTP_PROXY`
+  就在第一次请求前以退出码 3 失败，消息指向 `--chain proxy_curl`；`.env.example` 已写明代理只影响
+  legacy 链。回归测试：`tests/test_dns_binding.py::test_http_proxy_on_ingest_path_is_an_explicit_error`、
+  公开入口冒烟 `tests/test_p2b0_gate.py::test_g38_http_proxy_on_the_ingest_path_is_a_config_error`；
+  Gate G2-B0 在 `a7c18ca` 上跑绿（`pytest tests/test_dns_binding.py -q` = 30 passed）。
+  **注意口径**：验收的是“入库路径不再静默忽略代理”，不是“代理可用”。
+* 残余风险：“代理只影响 legacy 链”仍可能被误解；显式报错把“静默无效”换成了“启动即失败”，
+  但没有提供任何入库路径的代理实现。
 
 ### G39. 超限响应被报成 `POLICY_BLOCKED`：>5 MiB 的**合法** Feed 永久失败，且看起来像“被安全策略拒绝”
 * 现象：某源每轮都失败，`status=policy_blocked`、`error_code=response_too_large`；
@@ -285,9 +318,10 @@ valid / empty / truncated / atom / notafeed 五种 fixture。加新 fixture 时�
   （`docs/ACQUISITION_SPEC.md` §2 状态图同此），而 `max_feed_bytes` 是全局值
   （`config/acquisition.yaml` 的 `max_feed_bytes: 5242880`）且没有按源覆盖，
   所以这个源**永远不会**成功，也没有任何“该不该调上限”的提示——静默永久失败。
-* 归属与修法：**P2-C** —— 给“超限”一个独立状态（例如 `RESPONSE_TOO_LARGE`，`SUCCESS_STATUSES` 不动），
+* 归属与修法：**尚无任务承接**（见本节开头的归属总表）—— P2-C Task 9 的四项不含它。修法要求：
+  给“超限”一个独立状态（例如 `RESPONSE_TOO_LARGE`，`SUCCESS_STATUSES` 不动），
   同步 `docs/ACQUISITION_SPEC.md` §2 状态图 / 报告字段，并提供每源上限覆盖（如 `config/sources.yaml`
-  的 per-source `max_bytes`）。
+  的 per-source `max_bytes`）。要开工**先修订计划**才能给出任务号。
 * 回归测试：新状态的断言 + “同一 Feed 提高上限后转成功”的用例，再加一条守卫：“`POLICY_BLOCKED`
   只剩 SSRF/非法 scheme 等**策略**原因”。
 * 现状：未修。目前只能靠 `error_code` 把“太大”和真正的策略拒绝区分开（日志/JSON 有，`sources health` 的聚合没有）。
@@ -301,10 +335,11 @@ valid / empty / truncated / atom / notafeed 五种 fixture。加新 fixture 时�
   映射成 `EXIT_PARTIAL_FAILURE`（4），而 4 的契约是“部分信源失败”
   （`src/blogfeeds/domain/errors.py:28-34` 的 `EXIT_CODE_MEANINGS`）。
   整轮取消既没有成功也没有失败，落不进任何既有语义，于是被就近归到 4。
-* 归属与修法：**P2-C 必须“做决定并写下来”**，两种都可以：① 新增独立退出码
-  （`errors.py` 加 `EXIT_CANCELLED = 7`，同步退出码契约文档与 P0 探针）；
+* 归属与修法：**尚无任务承接**（见本节开头的归属总表）—— 它要求“做决定并写下来”，两种都可以：
+  ① 新增独立退出码（`errors.py` 加 `EXIT_CANCELLED = 7`，同步退出码契约文档与 P0 探针）；
   ② 认定 4 就是对的，把理由写进 `docs/ACQUISITION_SPEC.md`（或本文件），并把 `EXIT_CODE_MEANINGS`
   的措辞改成“含整轮被预算取消”。**现状是映射的副作用，不是决定**——别再让它这么悬着。
+  P2-C Task 9 不包含这一项，要开工**先修订计划**才能给出任务号。
 * 回归测试：选定方案后加一条 CLI 子进程断言（现在 `tests/test_cli_fetch.py` 只覆盖“部分成功 → 4”）。
 * 现状：未修，行为就是上面写的。
 * 残余风险：CI/调度脚本按退出码判断“是否该重跑”时，会把预算取消当成源故障，触发无意义的重试。
@@ -389,3 +424,28 @@ valid / empty / truncated / atom / notafeed 五种 fixture。加新 fixture 时�
 * 现状：CI 已实跑通过（run `49240886926`，10/10 job `success`，HEAD `dda104f`），`端到端（本地
   确定性 Feed）` 与 `P1 契约` 两个 job 均绿；但本条规则与上面两条实证继续有效——它们正是
   "为什么必须有 Run ID"的理由。
+
+### G44. `crawl_runs` 是"一次执行"，不是"一个预约单元"：Run 与 Job 的界线
+* 现状（BF-RUN-001 之后）：`crawl_runs` 一行 = **一次进程内执行**。它在抓取**之前**创建
+  （`status='running'`），抓取期间每次尝试落 `fetch_attempts`、每个源收尾刷 `attempted/failed`，
+  最后 `finish_run()` 写终态。进程被 `kill -9` 之后没有任何内存里的东西可以补写，所以补救只能靠
+  "下一次启动看见一个陈旧的 `running` 行"：
+  `Repository.recover_stale_runs(now=..., stale_after_seconds=3600)` 把它标成既有的 `failed`，
+  并把结构化证据写进 `failure_categories["abandoned"]`
+  （`{detected_at, started_at, reason: "stale_running_on_startup", last_attempt_at, attempts}`）。
+  只碰 `status='running'` 且 `started_at` 早于阈值的行，幂等，`completed`/`cancelled` 永不改写。
+* 界线（P2-C 之前不要合并）：**Run** 可能被中断、靠恢复机制收尾；**Job** 是持久预约单元
+  （租约/重试/幂等键），worker 领到 job 之后**再创建** run。两者不合并成一张表；要关联就由 P2-C
+  按迁移规则新增列（本阶段刻意不新增迁移编号，`crawl_runs.status` 的 CHECK 也只有
+  `running`/`completed`/`cancelled`/`failed` 四个值，两张表有外键指向它）。
+* 一般规则：
+  1. **"这一轮存在过"必须能在开始的那一刻被查到。** 先把行写进库、再干可能耗时/可能被杀的事；
+     反过来（干完再写）在 `kill -9`、OOM、断电下都等于"从未发生"，而且**无法事后补救**——没有行就
+     没有可恢复的锚点。真实代价：抓取 92 个源要 77 秒，这 77 秒里旧代码的库里什么都没有。
+  2. **"永远 `running`"等于没有状态。** 任何 `running`/`pending` 这类中间态都需要一条"谁来收尾
+     陈旧行"的代码路径，并且收尾要留证据（谁在什么时候、依据什么判定它死了）。
+  3. **单个子步骤的失败不得冒到循环外。** 一源一事务 + 调用点 `except Exception`，失败记在该源名下；
+     否则第一个坏源会让后面所有源"看起来没被尝试过"（本任务的复现里，旧代码就是这么把异常丢给
+     调用方、`finish_run` 永不执行的）。
+  4. `failure_categories` 的值**不全是整数**（`abandoned` 是对象、`identity_conflict_*` 是计数），
+     读它的地方一律不许假设 `int`。

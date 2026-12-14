@@ -265,6 +265,10 @@ class AcquisitionService:
         state_store: 条件请求状态存储。
         clock: 时间来源（测试可注入）。
         rng: 抖动随机源（测试可注入固定种子）。
+        raw_sink: 成功解析到的原始响应回调（内容寻址存储）。
+        defer_state_commit: True 表示 ETag/Last-Modified 等内容入库后才提交。
+        attempt_sink: 每**次尝试**结束后的回调（重试的每一次都回调）。
+        result_sink: 每个**源**的最终结果回调（该源结束即回调，不等到全轮结束）。
     """
 
     def __init__(  # noqa: PLR0917 - 依赖注入点较多，关键字调用为主
@@ -278,6 +282,8 @@ class AcquisitionService:
         rng: Optional[random.Random] = None,
         raw_sink: Optional[Callable[[bytes], Optional[str]]] = None,
         defer_state_commit: bool = False,
+        attempt_sink: Optional[Callable[[FetchResult], None]] = None,
+        result_sink: Optional[Callable[[FetchResult], None]] = None,
     ) -> None:
         self.settings = settings
         self.registry = registry
@@ -296,6 +302,11 @@ class AcquisitionService:
         #: 调 :meth:`commit_state` 才写（见 :class:`IngestionRunner`）。
         self._defer_state_commit = defer_state_commit
         self._pending_states: Dict[str, SourceState] = {}
+        #: 每**次尝试**结束即回调（重试的每一次都要落到 ``fetch_attempts``，而不是只记最后一次）。
+        #: 回调是同步的——持久层在这里的写入不会被采集的并发掩盖。
+        self._attempt_sink = attempt_sink
+        #: 每个**源**的最终结果回调（成功/失败/取消都调一次，且在**该源结束时**立刻调）。
+        self._result_sink = result_sink
 
     async def run(
         self,
@@ -306,7 +317,8 @@ class AcquisitionService:
 
         Args:
             sources: 指定信源子集；None 表示全部启用的信源。
-            run_id: 运行标识；None 时自动生成。
+            run_id: 运行标识；None 时自动生成。调用方需要"先建 run 行再抓取"时必须显式传入
+                ——这是 :class:`IngestionRunner` 修复 BF-RUN-001 的入口。
 
         Returns:
             :class:`AcquisitionReport`。**永不因单个信源失败而抛异常**；
@@ -314,7 +326,7 @@ class AcquisitionService:
         """
         selected = tuple(sources) if sources is not None else self.registry.enabled()
         report = AcquisitionReport(
-            run_id=run_id or _new_run_id(),
+            run_id=run_id or new_run_id(),
             started_at=self.clock(),
             configured_sources=len(self.registry.all()),
             enabled_sources=len(self.registry.enabled()),
@@ -349,7 +361,9 @@ class AcquisitionService:
         ) as client:
             tasks: Dict[asyncio.Task[FetchResult], int] = {}
             for index, source in enumerate(selected):
-                tasks[asyncio.create_task(self._fetch_one(source, client, gate, deadline))] = index
+                tasks[
+                    asyncio.create_task(self._fetch_and_report(source, client, gate, deadline))
+                ] = index
             done, pending = await asyncio.wait(
                 tasks.keys(), timeout=self.policy.run_timeout_seconds
             )
@@ -401,6 +415,23 @@ class AcquisitionService:
         return report
 
     # ── 单信源 ────────────────────────────────────────────────
+    async def _fetch_and_report(
+        self,
+        source: FeedSource,
+        client: AsyncHttpClient,
+        gate: _ConcurrencyGate,
+        deadline: float,
+    ) -> FetchResult:
+        """抓一个源，并在**它结束时**（而不是全轮结束时）回调 ``result_sink``。
+
+        回调放在这里而不是 ``run()`` 汇总之后：真实规模下 92 个源要抓 77 秒，仅当个别源
+        先完成时，持久层就应该能看到"这个源已经收尾"，而不是整轮结束后一次性回写。
+        """
+        result = await self._fetch_one(source, client, gate, deadline)
+        if self._result_sink is not None:
+            self._result_sink(result)
+        return result
+
     async def _fetch_one(
         self,
         source: FeedSource,
@@ -419,6 +450,9 @@ class AcquisitionService:
 
             response, elapsed_ms = await self._http_get(client, source, state, gate)
             result = self._classify(source, response, elapsed_ms, attempt)
+            if self._attempt_sink is not None:
+                # 每一次尝试（含将要重试的失败）都先落库，再决定要不要重试
+                self._attempt_sink(result)
             self._record_state(source, result, response)
             if result.is_success or result.status is FetchStatus.CANCELLED:
                 return result
@@ -662,7 +696,12 @@ def _internal_error(source: FeedSource, exc: BaseException) -> FetchResult:
     )
 
 
-def _new_run_id() -> str:
+def new_run_id() -> str:
+    """生成一个运行标识（``<UTC 秒级时间戳>-<8 位随机>``）。
+
+    公开而非私有：BF-RUN-001 之后 run 行必须在**抓取之前**创建，因此生成 id 的人从
+    :class:`AcquisitionService` 变成了调用方（:class:`IngestionRunner`）。
+    """
     return "%s-%s" % (
         datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"),
         uuid.uuid4().hex[:8],

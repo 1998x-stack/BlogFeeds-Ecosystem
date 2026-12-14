@@ -29,6 +29,7 @@ from .domain.config import (
     validate_date,
 )
 from .domain.errors import CliUsageError, ConfigError
+from .domain.url_policy import UrlPolicy
 from .legacy_pipeline import core
 from .runtime.logging import configure as configure_logging
 from .runtime.logging import get_logger
@@ -93,6 +94,7 @@ def build_parser() -> argparse.ArgumentParser:  # noqa: PLR0915 - 参数定义�
         help="日志格式（覆盖 %s）" % ENV_LOG_FORMAT,
     )
     parser.add_argument("--version", action="version", version="%(prog)s " + __version__)
+    _add_test_only_policy_flag(parser)
 
     subcommands = parser.add_subparsers(dest="command", metavar="COMMAND")
 
@@ -290,6 +292,8 @@ def _dispatch(ns: argparse.Namespace) -> int:
     if settings is None:
         # --build-raw / 抓取都必须有合法配置；--list-* 已在上方处理
         raise ConfigError("缺少运行所需的配置")
+    # 裸跑 crawl 的 `--allow-private-networks` 与子命令共用同一道双重闸门
+    _require_test_mode_for_private_networks(ns)
     if ns.build_raw:
         return _cmd_build_raw(ns, settings)
     return _cmd_crawl(ns, settings)
@@ -366,6 +370,11 @@ def _cmd_crawl(ns: argparse.Namespace, settings: Settings) -> int:
 
         validate_chain_names(chain)
 
+    # 与 `feed.py fetch` 同一套策略口径：默认完整生产策略，只有双重闸门通过的测试才放行
+    url_policy = UrlPolicy(
+        allow_private_networks=bool(getattr(ns, "allow_private_networks", False))
+    )
+
     print("╔══════════════════════════════════════════╗")
     print("║     BlogFeeds-Ecosystem  Daily Crawl     ║")
     print("╚══════════════════════════════════════════╝")
@@ -374,7 +383,13 @@ def _cmd_crawl(ns: argparse.Namespace, settings: Settings) -> int:
     print()
 
     report = asyncio.run(
-        core.run_async(settings, fetcher_chain=chain, run_date=run_date, rebuild_index=True)
+        core.run_async(
+            settings,
+            fetcher_chain=chain,
+            run_date=run_date,
+            rebuild_index=True,
+            url_policy=url_policy,
+        )
     )
     return errors.exit_code_for(report)
 

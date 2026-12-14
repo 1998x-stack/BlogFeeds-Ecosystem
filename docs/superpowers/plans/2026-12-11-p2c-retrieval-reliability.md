@@ -30,6 +30,24 @@
 
 ---
 
+## 与 P2-B.0 的边界（gotchas G36–G41 的归属）
+
+本计划的强制前驱多了一个阶段：[`2026-12-11-p2b0-critical-hardening.md`](2026-12-11-p2b0-critical-hardening.md)
+（P2-B.0，Gate **G2-B0**）。它改动了本计划原先承接的范围，逐条记录以免两处各说各的：
+
+| 条目 | P2-B.0 之后的归属 | 说明 |
+|------|-------------------|------|
+| **G36**（DNS 校验与实际连接 TOCTOU） | **P2-B.0 Task 2**（不在本计划） | 把校验过的地址钉进连接器（自定义 `AbstractResolver`）+ 逐跳重解析；本计划**不再**承接 |
+| **G38**（`Settings.http_proxy` 对采集路径无效） | **决策已在 P2-B.0 Task 2 做出**：入库路径 **DIRECT only**，`http_proxy` 非空即抛 `ProxyNotSupportedError`（退出码 3）；**不**转发给 aiohttp | 原计划 Task 9 之外的“接上代理”方案被否：远端代理自己解析目标，等于把 G36 的修复作废。本计划**不再**实现代理接入 |
+| **G37**（`per_host_concurrency` 只认配置主机） | **尚无任务承接** | Task 1–9 都不含它。要开工必须先**修订本文件**新增任务（并同步 `config/acquisition.yaml` 说明） |
+| **G39**（>5 MiB 报成 `POLICY_BLOCKED` 且永不重试） | **尚无任务承接** | 同上：Task 9 的四项不含“独立超限状态 + 每源上限” |
+| **G40**（整轮预算取消被映射成退出码 4） | **尚无任务承接** | 同上：它要求“新增退出码或改写退出码契约”，属独立的决定，不在 Task 9 |
+| **G41**（孤儿 raw 对象无报告） | **本计划 Task 6**（`db check` 的 `raw_orphans` 计数） | 不变 |
+
+另：P2-B.0 的 Task 4 给 `crawl_runs` 加了“陈旧 `running` → `failed` + `failure_categories.abandoned` 证据” 的恢复机制，且**不新增状态值**。因此 Task 6 的 `db check` 若读 `crawl_runs.failure_categories`，**不得**假设每个值都是整数（`abandoned` 是对象）。
+
+---
+
 ## File Structure
 
 ```text

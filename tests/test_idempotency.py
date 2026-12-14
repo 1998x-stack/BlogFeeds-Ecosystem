@@ -9,6 +9,7 @@ import asyncio
 import json
 from pathlib import Path
 
+from blogfeeds.domain.url_policy import UrlPolicy
 from blogfeeds.legacy_pipeline import core, index
 from conftest import exports_dir, make_settings
 
@@ -39,7 +40,7 @@ def test_deterministic_index_bytes_are_stable(mini_repo: Path) -> None:
     assert payload_first == payload_second
 
 
-def test_full_pipeline_is_idempotent(mini_repo: Path) -> None:
+def test_full_pipeline_is_idempotent(mini_repo: Path, local_url_policy: UrlPolicy) -> None:
     """同一日期跑两次，产物内容必须完全一致（确定性模式）。"""
     settings = make_settings(mini_repo, BLOG_FEEDS_DETERMINISTIC="1")
 
@@ -51,11 +52,21 @@ def test_full_pipeline_is_idempotent(mini_repo: Path) -> None:
         }
 
     first_report = asyncio.run(
-        core.run_async(settings, fetcher_chain=["direct"], run_date="2026-06-19")
+        core.run_async(
+            settings,
+            fetcher_chain=["direct"],
+            run_date="2026-06-19",
+            url_policy=local_url_policy,
+        )
     )
     first = snapshot()
     second_report = asyncio.run(
-        core.run_async(settings, fetcher_chain=["direct"], run_date="2026-06-19")
+        core.run_async(
+            settings,
+            fetcher_chain=["direct"],
+            run_date="2026-06-19",
+            url_policy=local_url_policy,
+        )
     )
     second = snapshot()
 
@@ -81,9 +92,16 @@ def test_index_content_is_stable_across_clock_changes(mini_repo: Path) -> None:
     assert first_meta == second_meta
 
 
-def test_blog_order_is_sorted(mini_repo: Path) -> None:
+def test_blog_order_is_sorted(mini_repo: Path, local_url_policy: UrlPolicy) -> None:
     settings = make_settings(mini_repo)
-    asyncio.run(core.run_async(settings, fetcher_chain=["direct"], run_date="2026-06-19"))
+    asyncio.run(
+        core.run_async(
+            settings,
+            fetcher_chain=["direct"],
+            run_date="2026-06-19",
+            url_policy=local_url_policy,
+        )
+    )
     document = json.loads((exports_dir(mini_repo) / "index.json").read_text(encoding="utf-8"))
     keys = list(document["blogs"])
     assert keys == sorted(keys)

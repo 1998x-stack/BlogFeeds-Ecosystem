@@ -10,6 +10,20 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-11-p2-p3-design.md`（D-03、§4-D-01、§5）
 
+## 前置条件（P2-B.0 关键加固）
+
+本计划的 **Task 5（提取器）、Task 7（提取流水线接入）、Task 4（HTML→结构化块）不在此前的加固完成前开始**：
+它们的入口是 `ArticleExtractor` 走出去抓 HTML，而当前的迁移执行器不是原子的、DNS 校验与实际连接之间存在
+TOCTOU、身份多键冲突会静默取第一个、`crawl_runs` 行在抓取之后才写。这四项已归入
+[`2026-12-11-p2b0-critical-hardening.md`](2026-12-11-p2b0-critical-hardening.md)（Gate **G2-B0**）。
+
+* **G2-B0 PASS 之前**：Task 1 / Task 2 / Task 3 / Task 6 / Task 8 可照常进行；Task 4 / Task 5 / Task 7 不得开始，
+  `fetch` 不得接入 `--extract`。
+* **不再需要在本计划里做迁移 checksum 的补列与回填**：那部分已由 P2-B.0 Task 1 交付（`schema_migrations.checksum`
+  + 完整性校验）。本计划的 **Task 3 只负责为迁移 0002 写 checksum 行与 `down` 脚本**，且必须遵守
+  “一个迁移无法给自己写 checksum”这条规则（不要在 `0002_article_content.sql` 里再加 checksum 列）。
+* 编号不变：`0002 = 0002_article_content.sql`（P2-B.0 不占任何迁移编号，理由见其“为什么不新增迁移编号”）。
+
 ## Global Constraints
 
 - 时间：`timezone-aware datetime`，UTC 存储，格式 `YYYY-MM-DDTHH:MM:SS.ffffffZ`；未知发布时间保留 `None`。
@@ -183,6 +197,13 @@ def test_same_url_with_extra_utm_resolves_via_alias_table() -> None:
 > （那时 `storage/backup.py` 的 `VACUUM INTO` 才存在，顺序不能倒）。
 > `article_identities` 表**不需新任务**：它已由 P1-C 的 `0001_initial.sql` 建表并由
 > `Repository` 写入（见 `tests/test_db.py`），本任务的 Task 2 只是把身份规则抽到 `domain/identity.py`。
+>
+> **0002 必须把 P2-B.0 的身份冲突证据落成表**（BF-ID-001 的欠账）：P2-B.0
+> （`2026-12-11-p2b0-critical-hardening.md` Task 3）只把冲突写进 `IngestSummary`、
+> `crawl_runs.failure_categories["identity_conflict_<kind>"]` 与结构化日志，**没有**可逐条查询的
+> 表——`0002_article_content.sql` 必须补一张（例如 `article_identity_conflicts(source_id, kind,
+> external_id, url, title, article_ids, observed_at, run_id)`）并让 `Repository` 同时在两处写入。
+> 否则那张表永远不会被建：计划里没有第二个任务记得它。
 
 **Files:**
 - Create: `src/blogfeeds/storage/migrations/0002_article_content.sql`

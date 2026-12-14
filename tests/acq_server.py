@@ -22,6 +22,8 @@
 | ``/redirect`` | 302 -> ``/ok.xml`` |
 | ``/redirect-loop`` | 302 -> 自身（死循环） |
 | ``/redirect-private`` | 302 -> ``http://127.0.0.1:1/x``（应被策略拦截） |
+| ``/redirect-to?to=URL`` | 302 -> ``URL``（用于跨主机重定向的钉住测试） |
+| ``/echo-host`` | 200 + 回显收到的 ``Host`` 头与客户端源端口（用于证明连接钉在哪个地址） |
 | ``/redirect-bad-port`` | 302 -> ``http://127.0.0.1:99999/x``（端口越界，应被策略拦截） |
 | ``/big`` | 2 MB 正文（验证大小上限） |
 | ``/big-gzip`` | gzip 压缩后很小、解压后 2 MB（验证解压后上限） |
@@ -33,6 +35,7 @@ from __future__ import annotations
 import contextlib
 import gzip
 import http.server
+import socket
 import socketserver
 import threading
 import time
@@ -125,6 +128,9 @@ class _Handler(http.server.BaseHTTPRequestHandler):
         from urllib.parse import parse_qs, urlsplit
 
         server = self.server
+        server.record_request(  # type: ignore[attr-defined]
+            self.headers.get("Host", ""), self.client_address[1]
+        )
         base = server.base_url  # type: ignore[attr-defined]
         parts = urlsplit(self.path)
         path = parts.path
@@ -182,6 +188,20 @@ class _Handler(http.server.BaseHTTPRequestHandler):
             self._send(302, b"", extra={"Location": "/redirect-loop"})
         elif path == "/redirect-private":
             self._send(302, b"", extra={"Location": "http://10.0.0.1/feed.xml"})
+        elif path == "/redirect-to":
+            # 绝对 URL 由查询参数给出：跨主机重定向的每一跳都必须重新校验 + 重新钉住
+            target = query.get("to", [""])[0]
+            if not target:
+                self._text(400, "missing to=")
+            else:
+                self._send(302, b"", extra={"Location": target})
+        elif path == "/echo-host":
+            # 断言口径：**服务端**看到的 Host 头与源端口，而不是"策略函数被调用过"
+            self._text(
+                200,
+                "host=%s client_port=%d" % (self.headers.get("Host", ""), self.client_address[1]),
+                content_type="text/plain",
+            )
         elif path == "/redirect-bad-port":
             # urlsplit(...).port 对越界端口抛 ValueError，必须由策略层拦成 invalid_port，
             # 否则它会一路穿透 async_http.get 的"永不抛异常"契约（C2）。
@@ -212,18 +232,39 @@ class _Handler(http.server.BaseHTTPRequestHandler):
         pass
 
 
-class AcqServer:
-    """线程内的可控 HTTP server（随机端口）。"""
+class _IPv4Server(socketserver.ThreadingTCPServer):
+    address_family = socket.AF_INET
 
-    def __init__(self) -> None:
+
+class _IPv6Server(socketserver.ThreadingTCPServer):
+    address_family = socket.AF_INET6
+
+
+class AcqServer:
+    """线程内的可控 HTTP server（随机端口）。
+
+    Args:
+        host: 绑定地址。默认 ``127.0.0.1``。DNS 绑定测试用它起**第二个实例**（``::1``），
+            这样"连接实际落在哪个地址"由**哪个实例收到了请求**直接回答——
+            回环地址族必须换成 IPv6，因为本机只有 ``127.0.0.1`` 一个可用回环 v4 地址。
+        port: 绑定端口。默认 0（内核分配）；传固定端口可让两个地址上的实例监听同一端口，
+            从而用同一个 URL 表达"同一个主机名解析到了不同地址"。
+    """
+
+    def __init__(self, host: str = "127.0.0.1", port: int = 0) -> None:
         socketserver.TCPServer.allow_reuse_address = True
-        self._server = socketserver.ThreadingTCPServer(("127.0.0.1", 0), _Handler)
+        self.host = host
+        server_class = _IPv6Server if ":" in host else _IPv4Server
+        self._server = server_class((host, port), _Handler)
         self._server.daemon_threads = True
         self.port = self._server.server_address[1]
-        self.base = "http://127.0.0.1:%d" % self.port
+        self.base = "http://%s:%d" % ("[%s]" % host if ":" in host else host, self.port)
         self._counters: Dict[str, int] = {}
         self._lock = threading.Lock()
         self._thread: Optional[threading.Thread] = None
+        self._hits = 0
+        self._last_host_header: Optional[str] = None
+        self._last_client_port: Optional[int] = None
 
     def counter(self, key: str) -> int:
         with self._lock:
@@ -234,9 +275,32 @@ class AcqServer:
         with self._lock:
             self._counters.clear()
 
+    def record_request(self, host_header: str, client_port: int) -> None:
+        """记下每一次到达本实例的请求（"连接真的打到了这里"的唯一证据）。"""
+        with self._lock:
+            self._hits += 1
+            self._last_host_header = host_header
+            self._last_client_port = client_port
+
+    def hits(self) -> int:
+        """到达本实例的请求总数。"""
+        with self._lock:
+            return self._hits
+
+    def last_host_header(self) -> Optional[str]:
+        """最后一个请求的 ``Host`` 头（证明主机名没有被换成 IP）。"""
+        with self._lock:
+            return self._last_host_header
+
+    def last_client_port(self) -> Optional[int]:
+        """最后一个请求的客户端源端口（区分"哪一次连接"落到了这里）。"""
+        with self._lock:
+            return self._last_client_port
+
     def start(self) -> AcqServer:
         self._server.base_url = self.base  # type: ignore[attr-defined]
         self._server.counter = self.counter  # type: ignore[attr-defined]
+        self._server.record_request = self.record_request  # type: ignore[attr-defined]
         self._thread = threading.Thread(target=self._server.serve_forever, daemon=True)
         self._thread.start()
         return self
@@ -272,7 +336,9 @@ def iter_endpoints() -> Iterator[Tuple[str, str]]:
     yield "/redirect", "302 -> ok.xml"
     yield "/redirect-loop", "302 死循环"
     yield "/redirect-private", "302 -> 私有地址"
+    yield "/redirect-to?to=URL", "302 -> 指定绝对 URL"
     yield "/redirect-bad-port", "302 -> 越界端口"
+    yield "/echo-host", "200 回显 Host 头与源端口"
     yield "/big", "2 MB 正文"
     yield "/big-gzip", "gzip 2 MB 正文"
     yield "/interrupt", "连接中断"

@@ -15,6 +15,7 @@ import pytest
 
 from blogfeeds.acquisition import feedparse
 from blogfeeds.domain.models import SUCCESS_STATUSES, FetchStatus
+from blogfeeds.domain.url_policy import UrlPolicy
 from conftest import FixtureServer, exports_dir, make_settings, run_cli
 
 VALID = (
@@ -128,7 +129,9 @@ def test_success_status_set_is_closed_under_review() -> None:
 
 def test_empty_feed_does_not_fail_the_run(mixed_repo: Path) -> None:
     """D7 端到端：混合仓库（1 有效 + 1 空）的退出码必须是 0。"""
-    result = run_cli(["--date", "2026-06-19", "--chain", "direct"], mixed_repo)
+    result = run_cli(
+        ["--date", "2026-06-19", "--chain", "direct", "--allow-private-networks"], mixed_repo
+    )
     assert result.returncode == 0, result.stdout + result.stderr
     assert "EMPTY" in result.stdout
     # 空 Feed 也应留下"当天检查过"的痕迹
@@ -140,7 +143,9 @@ def test_empty_feed_does_not_fail_the_run(mixed_repo: Path) -> None:
 def test_empty_feed_is_counted_separately_in_index(mixed_repo: Path) -> None:
     import json
 
-    result = run_cli(["--date", "2026-06-19", "--chain", "direct"], mixed_repo)
+    result = run_cli(
+        ["--date", "2026-06-19", "--chain", "direct", "--allow-private-networks"], mixed_repo
+    )
     assert result.returncode == 0, result.stdout + result.stderr
     document = json.loads((exports_dir(mixed_repo) / "index.json").read_text(encoding="utf-8"))
     blog = document["blogs"]["fixture-empty.com"]
@@ -149,7 +154,9 @@ def test_empty_feed_is_counted_separately_in_index(mixed_repo: Path) -> None:
     assert document["metadata"]["total_entries_on_date"] == 2  # 只有 fixture-a 的 2 条
 
 
-def test_malformed_feed_does_not_write_summary(tmp_path: Path, feed_server: FixtureServer) -> None:
+def test_malformed_feed_does_not_write_summary(
+    tmp_path: Path, feed_server: FixtureServer, local_url_policy: UrlPolicy
+) -> None:
     """D5 端到端：截断 Feed 不得产出 summary，且要计入失败。"""
     from conftest import write_source
 
@@ -159,7 +166,14 @@ def test_malformed_feed_does_not_write_summary(tmp_path: Path, feed_server: Fixt
     settings = make_settings(base)
     from blogfeeds.legacy_pipeline import core
 
-    report = asyncio.run(core.run_async(settings, fetcher_chain=["direct"], run_date="2026-06-19"))
+    report = asyncio.run(
+        core.run_async(
+            settings,
+            fetcher_chain=["direct"],
+            run_date="2026-06-19",
+            url_policy=local_url_policy,
+        )
+    )
     assert report.total == 1
     assert report.failed and not report.succeeded
     assert report.failed[0].detail.startswith("malformed")

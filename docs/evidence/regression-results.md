@@ -1,14 +1,12 @@
 # P1 回归与验收证据
 
 > 由 `scripts/verify_p1.sh` 生成；未执行项标注 NOT RUN，不做推断。
-> 本文件只记录**本地**执行；CI 在 GitHub Actions 上的实跑结果另见 [ci-run.md](ci-run.md)
-> （run 49240886926，10/10 job success）。
 
 | 项 | 值 |
 |---|---|
-| 采集时间 (UTC) | 2026-12-14T07:58:16Z |
-| 分支 | p2a/repository-governance |
-| HEAD | `7f97692e36b624a792c0b1714842f9ade8e8ab29` |
+| 采集时间 (UTC) | 2026-12-14T11:03:28Z |
+| 分支 | p2b0/critical-hardening |
+| HEAD | `b0ba036e39501f81f66b45ba93aeac9345536d80` |
 | P1 基线 | `eaf22be9937f18480aeef16ff4fa193d51dcc69c` |
 | 工作树 | dirty |
 | OS | Darwin 27.3.0 arm64 |
@@ -39,7 +37,7 @@ $ ./.venv/bin/ruff format --check .
 ```
 
 ```text
-72 files already formatted
+78 files already formatted
 ```
 
 **exit code: 0**
@@ -51,7 +49,7 @@ $ ./.venv/bin/mypy
 ```
 
 ```text
-Success: no issues found in 41 source files
+Success: no issues found in 43 source files
 ```
 
 **exit code: 0**
@@ -65,12 +63,13 @@ $ ./.venv/bin/python -m pytest -q
 ```
 
 ```text
-........................................................................ [ 20%]
-........................................................................ [ 41%]
-........................................................................ [ 61%]
-........................................................................ [ 82%]
-..............................................................           [100%]
-350 passed in 68.63s (0:01:08)
+........................................................................ [ 17%]
+........................................................................ [ 34%]
+........................................................................ [ 51%]
+........................................................................ [ 68%]
+........................................................................ [ 85%]
+.............................................................            [100%]
+421 passed in 86.51s (0:01:26)
 ```
 
 **exit code: 0**
@@ -82,12 +81,13 @@ $ /tmp/bf39/bin/python -m pytest -q
 ```
 
 ```text
-........................................................................ [ 20%]
-........................................................................ [ 41%]
-........................................................................ [ 61%]
-........................................................................ [ 82%]
-..............................................................           [100%]
-350 passed in 67.88s (0:01:07)
+........................................................................ [ 17%]
+........................................................................ [ 34%]
+........................................................................ [ 51%]
+........................................................................ [ 68%]
+........................................................................ [ 85%]
+.............................................................            [100%]
+421 passed in 87.82s (0:01:27)
 ```
 
 **exit code: 0**
@@ -129,22 +129,22 @@ $ ./.venv/bin/python scripts/mutation_check.py
 
 ```text
 D4   不校验 fetcher 链名称                  FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
-      变异后: 1 failed, 7 passed in 4.07s
+      变异后: 1 failed, 7 passed in 4.06s
       恢复后: 8 passed in 4.05s
 D8   统计最新一份 summary 而非请求日期            FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
-      变异后: 1 failed in 0.07s
-      恢复后: 1 passed in 0.06s
+      变异后: 1 failed in 0.08s
+      恢复后: 1 passed in 0.07s
 D9   确定性模式下仍用墙钟                       FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
-      变异后: 1 failed in 0.58s
+      变异后: 1 failed in 0.56s
       恢复后: 1 passed in 0.56s
 D5   损坏 Feed 仍算成功（忽略解析器告警）            FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
       变异后: 1 failed in 0.03s
       恢复后: 1 passed in 0.02s
 D6   HTTP 错误响应仍算成功（不看状态码）             FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
       变异后: 1 failed in 0.58s
-      恢复后: 1 passed in 0.58s
+      恢复后: 1 passed in 0.57s
 D7   合法空 Feed 仍算失败                    FAIL -> PASS               mutated_rc=1 restored_rc=0  OK
-      变异后: 1 failed in 0.03s
+      变异后: 1 failed in 0.02s
       恢复后: 1 passed in 0.02s
 
 变异验证通过：9 项缺陷全部能被对应回归测试捕获
@@ -173,7 +173,7 @@ $ ./.venv/bin/python -m pytest tests/test_acquisition.py tests/test_ingestion_e2
 
 ```text
 ......................................................                   [100%]
-54 passed in 25.99s
+54 passed in 27.73s
 ```
 
 **exit code: 0**
@@ -186,7 +186,7 @@ $ ./.venv/bin/python -m pytest tests/test_db.py -q
 
 ```text
 .....................                                                    [100%]
-21 passed in 0.15s
+21 passed in 0.21s
 ```
 
 **exit code: 0**
@@ -281,7 +281,7 @@ $ ./.venv/bin/python feed.py doctor --json
       "detail": "/Users/x/Desktop/codes/BlogFeeds-Ecosystem/data/raw"
     }
   ],
-  "generated_at": "2026-12-14T08:01:23.496709+00:00"
+  "generated_at": "2026-12-14T11:07:16.374507+00:00"
 }
 ```
 
@@ -315,10 +315,10 @@ $ ./.venv/bin/python feed.py --help
 ```
 
 ```text
-  --deterministic    确定性输出：generated_at 固定为运行日期，便于字节级回归
-  --log-level LEVEL  日志级别 DEBUG/INFO/WARNING/ERROR（覆盖 BLOG_FEEDS_LOG_LEVEL）
-  --log-format FMT   日志格式（覆盖 BLOG_FEEDS_LOG_FORMAT）
-  --version          show program's version number and exit
+  --version             show program's version number and exit
+  --allow-private-networks
+                        [仅测试] 允许私有/回环地址（需 BLOG_FEEDS_ENV=test；用于本地 fixture
+                        server）
 
 退出码:
   0  成功（含"合法空 Feed"）
@@ -417,8 +417,8 @@ $ gitleaks dir . --config .gitleaks.toml --redact --no-banner --exit-code 1
 ```
 
 ```text
-[90m4:01PM[0m [32mINF[0m [1mscanned ~2034479 bytes (2.03 MB) in 177ms[0m
-[90m4:01PM[0m [32mINF[0m [1mno leaks found[0m
+[90m7:07PM[0m [32mINF[0m [1mscanned ~2286366 bytes (2.29 MB) in 181ms[0m
+[90m7:07PM[0m [32mINF[0m [1mno leaks found[0m
 ```
 
 **exit code: 0**
@@ -431,7 +431,7 @@ $ ./.venv/bin/python -m pytest tests/test_secrets.py tests/test_clashx_removed.p
 
 ```text
 ...............................................................          [100%]
-63 passed in 0.21s
+63 passed in 0.32s
 ```
 
 **exit code: 0**

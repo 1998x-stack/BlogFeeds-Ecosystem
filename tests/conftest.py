@@ -22,6 +22,7 @@ from typing import Dict, Iterator, List, Mapping, Optional
 import pytest
 
 from blogfeeds.domain.config import Settings
+from blogfeeds.domain.url_policy import UrlPolicy
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SRC_DIR = REPO_ROOT / "src"
@@ -170,6 +171,17 @@ def exports_dir(base: Path) -> Path:
     信源目录与 ``index.json`` 重新长出到仓库根（P2 要求 §6）。
     """
     return make_settings(base).exports_dir
+
+
+@pytest.fixture()
+def local_url_policy() -> UrlPolicy:
+    """显式放行 fixture server 的 ``127.0.0.1``——**只有**这个主机被放行。
+
+    默认策略始终是完整生产策略（拒绝回环/私有/链路本地/云元数据地址）；本地 server 能跑通
+    靠的是调用方把这一条策略**显式**传进流水线（``core.run_async(url_policy=...)`` /
+    ``fetcher.attach_target_security(...)``），而不是环境变量开关。
+    """
+    return UrlPolicy(allowed_hosts=["127.0.0.1"])
 
 
 @pytest.fixture()

@@ -100,7 +100,9 @@ def test_missing_base_dir_exits_config_error(tmp_path: Path) -> None:
 
 
 def test_crawl_writes_summary_combined_and_index(mini_repo: Path) -> None:
-    result = run_cli(["--date", "2026-06-19", "--chain", "direct"], mini_repo)
+    result = run_cli(
+        ["--date", "2026-06-19", "--chain", "direct", "--allow-private-networks"], mini_repo
+    )
     assert result.returncode == errors.EXIT_OK, result.stdout + result.stderr
     exports = exports_dir(mini_repo)
     summary = exports / "fixture-a.com" / "Daily" / "summary_2026-06-19.md"
@@ -113,7 +115,9 @@ def test_crawl_writes_summary_combined_and_index(mini_repo: Path) -> None:
 def test_full_run_creates_no_artifacts_at_data_root(mini_repo: Path) -> None:
     """P2 要求 §6：一次完整跑批只在数据根目录新增 gitignored 的 ``data/``。"""
     before = {path.name for path in mini_repo.iterdir()}
-    result = run_cli(["--date", "2026-06-19", "--chain", "direct"], mini_repo)
+    result = run_cli(
+        ["--date", "2026-06-19", "--chain", "direct", "--allow-private-networks"], mini_repo
+    )
     assert result.returncode == errors.EXIT_OK, result.stdout + result.stderr
     after = {path.name for path in mini_repo.iterdir()}
     assert after - before == {"data"}, "数据根目录出现了生成产物: %s" % sorted(after - before)
