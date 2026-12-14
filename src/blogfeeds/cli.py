@@ -4,7 +4,7 @@
 --------
 * 使用 :mod:`argparse` 并**严格**拒绝未知参数；所有非法输入在开始抓取之前报错，
   保证"参数错误绝不会改动数据"（修复 D4）。
-* 退出码集中定义在 :mod:`blogfeeds.errors`，本模块只负责映射，不散落 ``sys.exit``。
+* 退出码集中定义在 :mod:`blogfeeds.domain.errors`，本模块只负责映射，不散落 ``sys.exit``。
 * stdout 只放人类可读结果；日志一律走 stderr。
 """
 

@@ -407,8 +407,8 @@ def migrate_from_legacy(
 ) -> Tuple[Tuple[FeedSource, ...], MigrationReport]:
     """从历史资产（``feeds.opml`` + ``{folder}/index.md``）生成信源列表。
 
-    资产位置解析见 :func:`blogfeeds.config.legacy_sources_dir` 与
-    :func:`blogfeeds.config.legacy_asset_path`：P2-A 之后它们在 ``legacy/`` 下，
+    资产位置解析见 :func:`blogfeeds.domain.config.legacy_sources_dir` 与
+    :func:`blogfeeds.domain.config.legacy_asset_path`：P2-A 之后它们在 ``legacy/`` 下，
     迁移前布局与测试 fixture 则直接放在 ``base_dir`` 下。
 
     规则（显式、可审计）：

@@ -4,7 +4,8 @@
   * 日志一律写 **stderr**，stdout 只承载 CLI 的人类可读输出，便于管道/测试分离。
   * 支持 ``text`` 与 ``json`` 两种格式；json 供 CI 与机器消费。
   * 记录字段统一用 key=value（text）或扁平 JSON（json），便于 grep 与聚合。
-  * **绝不**记录凭据：凭据以 :class:`blogfeeds.config.Secret` 传递，其 ``str/repr`` 恒为 ``***``。
+  * **绝不**记录凭据：凭据以 :class:`blogfeeds.domain.config.Secret` 传递，
+    其 ``str/repr`` 恒为 ``***``。
 """
 
 from __future__ import annotations
@@ -106,14 +107,14 @@ def configure(level: str = "INFO", fmt: str = "text", stream: Optional[Any] = No
     logger.addHandler(handler)
 
 
+# 日志名是稳定标识符，沿用移动前的名字；它们不随包结构变化，也不代表当前模块路径。
+# 因此 ``db`` / ``ingest`` / ``core`` / ``acquisition`` 等后缀虽与移动前的旧模块同名，
+# 也不是旧路径残留：别用 logger 名反推源码位置，也别为了"对齐目录"改名（改名会改变日志输出）。
 def get_logger(suffix: str = "") -> logging.Logger:
     """返回子 logger，名字恒为 ``LOGGER_NAME`` + ``"." + suffix``。
 
     例：``get_logger("cli")`` 得到 ``blogfeeds.cli``。
 
-    部分后缀是搬迁前布局遗留的 **稳定日志标识**（``db`` / ``ingest`` / ``core`` /
-    ``acquisition``）：它们在日志输出里形如 ``blogfeeds.`` + 该后缀，但**不是模块路径**，
-    不会因为源码搬进 ``legacy_pipeline/`` / ``storage/`` 等子包而跟着变——所以别用
-    logger 名去反推源码位置，也不要为了“对齐目录”而改名（改名会改变日志输出，属行为变更）。
+    部分后缀是历史标识符（见上方注释），形如 ``blogfeeds.`` + 后缀，但不是模块路径。
     """
     return logging.getLogger("%s.%s" % (LOGGER_NAME, suffix) if suffix else LOGGER_NAME)

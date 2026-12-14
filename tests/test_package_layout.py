@@ -27,9 +27,12 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 #:     ``Database``/``Repository``；把包自己的公开 API 列为禁词会把后续代码逼向长 import。
 #:     旧平铺 ``storage.py`` 的残留另有两道兜底：导入即报 ModuleNotFoundError + 全套测试。
 #:   * 旧 ``db`` 包名 —— 与 ``DEFAULT_DB_RELPATH`` 的 SQLite 文件名同形，见 ``DATA_FILE_NAMES``。
+#: ``config`` / ``errors`` 比照 ``db`` 允许带成员后缀：它们已不存在，会被写成"旧模块名 + 属性"
+#: （如 ``.Secret``）的形式，整条带属性的路径同样算违规。
 OLD_MODULE_PATTERN = re.compile(
     r"blogfeeds\.(?:models|feedparse|async_http|url_policy|retry|ingest|state|"
-    r"combined|index|log|core|registry|fetcher|sources|db(?:\.[a-z_]+)?|fetchers\.[a-z_]+)(?![.\w])"
+    r"combined|index|log|core|registry|fetcher|sources|db(?:\.[a-z_]+)?|"
+    r"fetchers\.[a-z_]+|(?:config|errors)(?:\.[A-Za-z_]\w*)*)(?![.\w])"
 )
 
 #: ``DEFAULT_DB_RELPATH`` 的取值（``data/`` 下的 SQLite 文件名）与旧 ``db`` 包名同形。

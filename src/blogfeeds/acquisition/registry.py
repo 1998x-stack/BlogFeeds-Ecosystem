@@ -4,7 +4,8 @@
 ----
 P2-A 起信源 Markdown 数据归档在 ``legacy/sources/{folder}/``，``feeds.opml`` 归档在
 ``legacy/``；迁移前布局则直接放在数据根目录下。两者的解析入口分别是
-:func:`blogfeeds.config.legacy_sources_dir` 与 :func:`blogfeeds.config.legacy_asset_path`。
+:func:`blogfeeds.domain.config.legacy_sources_dir` 与
+:func:`blogfeeds.domain.config.legacy_asset_path`。
 
 数据契约
 --------
@@ -54,7 +55,7 @@ def sanitize_folder(name: str) -> str:
 
 
 def load_from_index_md(base_dir: Path) -> List[BlogSource]:
-    """扫描信源数据目录（见 :func:`blogfeeds.config.legacy_sources_dir`）下的 index.md。
+    """扫描信源数据目录（见 :func:`blogfeeds.domain.config.legacy_sources_dir`）下的 index.md。
 
     Raises:
         SourceRegistryError: 目录不可读。
