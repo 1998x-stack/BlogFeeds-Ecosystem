@@ -550,7 +550,6 @@ class AcquisitionService:
                     "fetch.raw_store_failed",
                     extra={"source": source.source_id, "error": type(exc).__name__},
                 )
-                raw_object_hash = None
         if status.is_success:
             return FetchResult.ok(
                 text,

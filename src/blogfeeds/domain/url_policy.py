@@ -17,8 +17,10 @@
    * 请求路径必须用**异步版** :meth:`UrlPolicy.check_async` / :meth:`UrlPolicy.check_host_async`：
      ``socket.getaddrinfo`` 是阻塞调用，在事件循环里跑会卡住所有并发信源、也无法被
      整轮预算取消（P1 复审缺陷 I5）。配置/OPML 校验继续用同步版本。
-3. **测试专用放行是显式参数**，不通过环境变量暴露，避免生产环境被误配置削弱。
-   本地测试服务器通过 ``allow_private_networks=True`` 显式构造策略对象访问。
+3. **测试专用放行是显式参数**，默认值永远是"拒绝"：只有代码内显式构造
+   ``allow_private_networks=True``（或 ``allowed_hosts=...`` 精确放行单个主机），
+   以及 CLI 的双重开关（``--allow-private-networks`` **且** ``BLOG_FEEDS_ENV=test``，
+   见 docs/SECURITY.md §4b）才会放行。不存在"配置一下就全局削弱"的单点开关。
 
 边界条件
 --------
