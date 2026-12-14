@@ -155,6 +155,7 @@ def cmd_fetch(settings: Settings, ns: argparse.Namespace) -> int:
             "updated_articles": result.ingest.updated_articles,
             "unchanged_articles": result.ingest.unchanged_articles,
             "new_observations": result.ingest.new_observations,
+            "skipped_no_identity": result.ingest.skipped_no_identity,
         }
         payload["database"] = {"integrity": db.integrity_check(), "counts": db.table_counts()}
         lines = [
@@ -269,6 +270,34 @@ def cmd_articles_list(settings: Settings, ns: argparse.Namespace) -> int:
             ["%s  %s  %s" % (r["first_seen_at"], r["source_id"], r["title"]) for r in rows]
             or ["(no articles yet)"],
         )
+        return errors.EXIT_OK
+    finally:
+        db.close()
+
+
+def cmd_articles_audit_identity(settings: Settings, ns: argparse.Namespace) -> int:
+    """只读审计：列出身份不稳定的存量文章（gotchas G35）。
+
+    **不改动任何行**：存量里的重复文章怎么处置（人工合并/删除/保留）是人的决定，
+    这里只把计数、按信源分布与样本摆出来，并明确宣告 ``read_only=True``。
+    """
+    db = open_database(settings)
+    try:
+        audit = Repository(db).audit_identity(limit=int(getattr(ns, "limit", 20) or 20))
+        payload: Dict[str, Any] = {"ok": True, **audit}
+        lines = [
+            "total_articles=%d unstable_articles=%d（只读审计，未改动任何行）"
+            % (audit["total_articles"], audit["unstable_articles"]),
+        ]
+        lines += [
+            "  %-40s %d" % (row["source_id"], row["unstable_articles"])
+            for row in audit["by_source"]
+        ]
+        lines += [
+            "  article %s  %s  %s" % (row["article_id"], row["source_id"], row["title"])
+            for row in audit["samples"]
+        ]
+        _emit(payload, bool(ns.json), lines)
         return errors.EXIT_OK
     finally:
         db.close()
@@ -463,6 +492,7 @@ DISPATCH = {
     ("runs", "list"): cmd_runs_list,
     ("runs", "show"): cmd_runs_show,
     ("articles", "list"): cmd_articles_list,
+    ("articles", "audit-identity"): cmd_articles_audit_identity,
     ("stats", None): cmd_stats,
     ("doctor", None): cmd_doctor,
     ("export", None): cmd_export,

@@ -151,6 +151,11 @@ def build_parser() -> argparse.ArgumentParser:  # noqa: PLR0915 - 参数定义�
     articles_list.add_argument("--source", default=None, help="按信源过滤")
     articles_list.add_argument("--limit", type=int, default=50)
     articles_list.add_argument("--json", action="store_true", help="以 JSON 输出到 stdout")
+    articles_audit = articles_actions.add_parser(
+        "audit-identity", help="只读审计身份不稳定的存量文章（gotchas G35）"
+    )
+    articles_audit.add_argument("--limit", type=int, default=20, help="样本条数上限")
+    articles_audit.add_argument("--json", action="store_true", help="以 JSON 输出到 stdout")
 
     stats = subcommands.add_parser("stats", help="数据库统计")
     stats.add_argument("--json", action="store_true", help="以 JSON 输出到 stdout")

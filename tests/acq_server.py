@@ -8,6 +8,7 @@
 | 路径 | 行为 |
 |------|------|
 | ``/ok.xml`` | 200，2 条 RSS 条目 |
+| ``/title-only.xml`` | 200，3 条 RSS 条目：2 条只有标题（无 link/guid，gotchas G35）+ 1 条正常 |
 | ``/many.xml`` | 200，25 条 RSS 条目（验证入库不被展示上限截断） |
 | ``/atom.xml`` | 200，1 条 Atom 条目 |
 | ``/empty.xml`` | 200，语法合法但零条目 |
@@ -52,6 +53,18 @@ RSS_OK = (
     "<pubDate>Thu, 19 Jun 2026 02:00:00 GMT</pubDate></item>\n"
     "<item><title>Entry Two</title><link>{base}/two</link>"
     '<guid isPermaLink="false">guid-2</guid></item>\n'
+    "</channel></rss>\n"
+)
+
+#: 只有标题的条目（无 ``<link>``、无 ``<guid>``）：RSS 允许，但没有任何可用身份键。
+#: 第三项带正常链接，用来证明“同一批里的其余条目不受影响”。
+RSS_TITLE_ONLY = (
+    '<?xml version="1.0" encoding="UTF-8"?>\n'
+    '<rss version="2.0"><channel>\n'
+    "<title>Fixture Title Only</title><link>{base}/</link><description>title only</description>\n"
+    "<item><title>Only Title A</title></item>\n"
+    "<item><title>Only Title B</title></item>\n"
+    "<item><title>Has Link</title><link>{base}/has-link</link></item>\n"
     "</channel></rss>\n"
 )
 
@@ -138,6 +151,8 @@ class _Handler(http.server.BaseHTTPRequestHandler):
 
         if path == "/ok.xml":
             self._text(200, RSS_OK.format(base=base))
+        elif path == "/title-only.xml":
+            self._text(200, RSS_TITLE_ONLY.format(base=base))
         elif path == "/many.xml":
             self._text(200, RSS_MANY.format(base=base))
         elif path == "/atom.xml":
