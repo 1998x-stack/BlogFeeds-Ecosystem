@@ -122,6 +122,8 @@ class ExtractionResult:
     status: str
     error_reason: Optional[str] = None
     blocks: Tuple[TextBlock, ...] = ()
+    source_kind: str = "unknown"
+    raw_sha256: Optional[str] = None
 
 
 class ArticleExtractor:
