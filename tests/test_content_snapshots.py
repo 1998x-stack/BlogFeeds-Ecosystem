@@ -265,9 +265,10 @@ def test_upgrade_v3_backfills_only_available_text(
             with pytest.raises(StorageError, match="injected marker failure"):
                 db.migrate()
         assert db.applied_versions() == [1, 2, 3]
-        assert db.conn.execute(
+        table = db.conn.execute(
             "SELECT 1 FROM sqlite_master WHERE name='content_snapshots'"
-        ).fetchone() is None
+        ).fetchone()
+        assert table is None
         assert db.conn.execute("SELECT content_quality FROM article_versions").fetchone()[0] == (
             "L3_FULL_CONTENT"
         )
