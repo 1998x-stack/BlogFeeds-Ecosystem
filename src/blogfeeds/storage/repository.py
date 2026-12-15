@@ -1102,7 +1102,8 @@ class Repository:
                 """
                 INSERT INTO extraction_attempts(
                     article_id, version_id, method, extractor_version, raw_sha256,
-                    content_hash, content_length, quality, status, error_reason, created_at, snapshot_id)
+                    content_hash, content_length, quality, status, error_reason, created_at,
+                    snapshot_id)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (

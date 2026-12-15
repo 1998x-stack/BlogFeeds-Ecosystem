@@ -159,11 +159,18 @@ class ArticleExtractor:
                     extractor=METHOD_FEED_INLINE,
                 )
                 return self._build(
-                    request, blocks=blocks, text=text, quality=quality,
-                    method=METHOD_FEED_INLINE, extractor_version=FEED_INLINE_EXTRACTOR_VERSION,
+                    request,
+                    blocks=blocks,
+                    text=text,
+                    quality=quality,
+                    method=METHOD_FEED_INLINE,
+                    extractor_version=FEED_INLINE_EXTRACTOR_VERSION,
                     source_kind="feed_content",
-                    error_reason="incomplete_content" if quality == ContentQuality.L2_PARTIAL_CONTENT
-                    else None,
+                    error_reason=(
+                        "incomplete_content"
+                        if quality == ContentQuality.L2_PARTIAL_CONTENT
+                        else None
+                    ),
                 )
 
         reason: Optional[str] = "no_url"
@@ -182,20 +189,33 @@ class ArticleExtractor:
         blocks, _ = _parse_content(summary)
         if blocks:
             return self._build(
-                request, blocks=blocks, text=to_plain_text(blocks),
-                quality=ContentQuality.L1_FEED_SUMMARY, method=METHOD_FEED_INLINE,
-                extractor_version=FEED_INLINE_EXTRACTOR_VERSION, source_kind="feed_summary",
+                request,
+                blocks=blocks,
+                text=to_plain_text(blocks),
+                quality=ContentQuality.L1_FEED_SUMMARY,
+                method=METHOD_FEED_INLINE,
+                extractor_version=FEED_INLINE_EXTRACTOR_VERSION,
+                source_kind="feed_summary",
                 error_reason=reason,
             )
         return self._build(
-            request, blocks=(), text=None, quality=ContentQuality.L0_TITLE_ONLY,
-            method=METHOD_NONE, extractor_version=NO_EXTRACTOR_VERSION,
-            source_kind="title_only", error_reason=reason,
+            request,
+            blocks=(),
+            text=None,
+            quality=ContentQuality.L0_TITLE_ONLY,
+            method=METHOD_NONE,
+            extractor_version=NO_EXTRACTOR_VERSION,
+            source_kind="title_only",
+            error_reason=reason,
         )
 
     def _from_page(
-        self, request: ExtractionRequest, response: HttpResponse, text: str,
-        blocks: Sequence[TextBlock], incomplete: bool,
+        self,
+        request: ExtractionRequest,
+        response: HttpResponse,
+        text: str,
+        blocks: Sequence[TextBlock],
+        incomplete: bool,
     ) -> ExtractionResult:
         """页面正文无法单凭长度证明完整；原始网页只留摘要哈希，不默认保存字节。"""
         reason = "completeness_unverified"
@@ -204,9 +224,14 @@ class ArticleExtractor:
         elif incomplete or _looks_partial(text):
             reason = "incomplete_content"
         return self._build(
-            request, blocks=blocks, text=text, quality=ContentQuality.L2_PARTIAL_CONTENT,
-            method=METHOD_TRAFILATURA, extractor_version=TRAFILATURA_EXTRACTOR_VERSION,
-            source_kind="web_page", raw_sha256=hashlib.sha256(response.body).hexdigest(),
+            request,
+            blocks=blocks,
+            text=text,
+            quality=ContentQuality.L2_PARTIAL_CONTENT,
+            method=METHOD_TRAFILATURA,
+            extractor_version=TRAFILATURA_EXTRACTOR_VERSION,
+            source_kind="web_page",
+            raw_sha256=hashlib.sha256(response.body).hexdigest(),
             error_reason=reason,
         )
 
@@ -248,9 +273,15 @@ def _looks_partial(text: str) -> bool:
     """有限启发式：明显付费墙/阅读全文提示；不是完整性检测器。"""
     lowered = text.casefold()
     return any(
-        marker in lowered for marker in (
-            "subscribe to continue", "read the full article", "continue reading",
-            "members only", "订阅后继续阅读", "付费后阅读全文", "阅读全文请",
+        marker in lowered
+        for marker in (
+            "subscribe to continue",
+            "read the full article",
+            "continue reading",
+            "members only",
+            "订阅后继续阅读",
+            "付费后阅读全文",
+            "阅读全文请",
         )
     )
 

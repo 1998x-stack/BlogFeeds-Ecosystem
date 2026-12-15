@@ -108,9 +108,10 @@ def test_a_b_a_reuses_snapshot_and_old_evidence(repo: Repository) -> None:
     assert not verify_span(conn, first, row["start_offset"], row["end_offset"], "print('乙')")
     assert not verify_span(conn, first, -1, 3, "技术")
     assert not verify_span(conn, 999999, 0, 1, "x")
-    assert conn.execute(
+    raw_row = conn.execute(
         "SELECT raw_sha256 FROM content_snapshots WHERE snapshot_id=?", (first,)
-    ).fetchone()[0] == a.raw_sha256
+    ).fetchone()
+    assert raw_row[0] == a.raw_sha256
     assert repo.db.integrity_check() == "ok"
     assert repo.db.foreign_key_check() == []
 
@@ -194,9 +195,7 @@ def test_snapshot_backup_retains_history(repo: Repository, tmp_path: Path) -> No
         assert restored.integrity_check() == "ok"
         assert restored.foreign_key_check() == []
         assert verify_span(restored.conn, old, 6, 7, "A")
-        assert restored.conn.execute(
-            "SELECT COUNT(*) FROM content_snapshots"
-        ).fetchone()[0] == 3
+        assert restored.conn.execute("SELECT COUNT(*) FROM content_snapshots").fetchone()[0] == 3
 
 
 def test_explicit_feed_content_survives_parser_and_changes_version(repo: Repository) -> None:
@@ -215,9 +214,9 @@ def test_explicit_feed_content_survives_parser_and_changes_version(repo: Reposit
     same = ingest(repo, "run2", summary="长摘要", feed_content=candidate.feed_content)
     other = ingest(repo, "run3", summary="长摘要", feed_content="<p>新内容</p>")
     assert first == same and other != first
-    summary_only = inspect(body.replace(
-        "<content:encoded><![CDATA[<p>完整内容</p>]]></content:encoded>", ""
-    ))
+    summary_only = inspect(
+        body.replace("<content:encoded><![CDATA[<p>完整内容</p>]]></content:encoded>", "")
+    )
     assert summary_only.entries[0].feed_content is None
 
 
@@ -231,11 +230,13 @@ def test_upgrade_v3_backfills_only_available_text(tmp_path: Path) -> None:
         with db.transaction() as conn:
             conn.execute(
                 "INSERT INTO sources(source_id,name,feed_url,synced_at) "
-                "VALUES ('s','s','https://example.invalid/feed',?)", (STAMP,)
+                "VALUES ('s','s','https://example.invalid/feed',?)",
+                (STAMP,),
             )
             conn.execute(
                 "INSERT INTO articles(article_id,source_id,title,first_seen_at,last_seen_at,"
-                "current_hash) VALUES (7,'s','t',?,?,'h')", (STAMP, STAMP)
+                "current_hash) VALUES (7,'s','t',?,?,'h')",
+                (STAMP, STAMP),
             )
             conn.execute(
                 "INSERT INTO article_versions(version_id,article_id,version_number,content_hash,"
@@ -253,9 +254,10 @@ def test_upgrade_v3_backfills_only_available_text(tmp_path: Path) -> None:
         assert row["quality"] == "L1_FEED_SUMMARY"
         assert row["source_kind"] == "legacy_unknown"
         assert row["raw_sha256"] is None and row["raw_object_ref"] is None
-        assert db.conn.execute(
+        after = db.conn.execute(
             "SELECT version,checksum FROM schema_migrations ORDER BY version"
-        ).fetchall()[:3] == before
+        ).fetchall()
+        assert after[:3] == before
         assert db.conn.execute("SELECT content_hash FROM article_versions").fetchone()[0] == "h"
         assert db.migrate() == []
         assert db.integrity_check() == "ok"

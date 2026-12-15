@@ -100,8 +100,16 @@ def store_snapshot(
                                        text_hash, heading_level, language)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """,
-            (snapshot_id, ordinal, block.kind, start, end,
-             text_digest(block.text), block.level, block.language),
+            (
+                snapshot_id,
+                ordinal,
+                block.kind,
+                start,
+                end,
+                text_digest(block.text),
+                block.level,
+                block.language,
+            ),
         )
         start = end + 2  # 与 to_plain_text 的两个换行严格一致。
     return snapshot_id
@@ -120,9 +128,10 @@ def select_snapshot(conn: sqlite3.Connection, version_id: int, snapshot_id: int)
 
 def ensure_initial_snapshot(conn: sqlite3.Connection, version_id: int, stamp: str) -> None:
     """回填仍可读的正文或摘要；历史块、网页原始字节不可凭空复原。"""
-    if conn.execute(
+    existing = conn.execute(
         "SELECT 1 FROM current_content_snapshots WHERE version_id=?", (version_id,)
-    ).fetchone() is not None:
+    ).fetchone()
+    if existing is not None:
         return
     row = conn.execute(
         "SELECT * FROM article_versions WHERE version_id=?", (version_id,)
@@ -163,8 +172,9 @@ def ensure_initial_snapshot(conn: sqlite3.Connection, version_id: int, stamp: st
         raw_ref = row["raw_object_hash"]
         data = SnapshotInput(
             text=text,
-            quality=(ContentQuality.L1_FEED_SUMMARY.value if text
-                     else ContentQuality.L0_TITLE_ONLY.value),
+            quality=(
+                ContentQuality.L1_FEED_SUMMARY.value if text else ContentQuality.L0_TITLE_ONLY.value
+            ),
             method="feed_summary" if text else "none",
             extractor_version="initial@1",
             source_kind="feed_summary" if text else "title_only",
@@ -193,8 +203,4 @@ def verify_span(
     if row is None:
         return False
     text = str(row[0])
-    return (
-        0 <= start < end <= len(text)
-        and text_digest(text) == row[1]
-        and text[start:end] == quote
-    )
+    return 0 <= start < end <= len(text) and text_digest(text) == row[1] and text[start:end] == quote
