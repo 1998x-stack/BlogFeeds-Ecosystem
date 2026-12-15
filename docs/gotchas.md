@@ -208,14 +208,14 @@ valid / empty / truncated / atom / notafeed 五种 fixture。加新 fixture 时�
 |------|------|
 | G35 | `2026-12-11-p2b-knowledge-foundation.md` **Task 2**——**FIXED_VERIFIED**（`tests/test_missing_identity.py`，commit `bc52106`） |
 | G36 | `2026-12-11-p2b0-critical-hardening.md` **Task 2**（2026-12-15 从 P2-C 改派：P2-C Task 1–9 从未覆盖它）——**FIXED_VERIFIED**（`tests/test_dns_binding.py`，Gate G2-B0） |
-| G37 | **尚无任务承接**——`2026-12-11-p2c-retrieval-reliability.md` Task 1–9 均不含；要开工须先修订该计划 |
+| G37 | **P2-C Task 10**（待实现） |
 | G38 | `2026-12-11-p2b0-critical-hardening.md` **Task 2**（代理决策在那里做出：入库路径 DIRECT only）——**FIXED_VERIFIED**（`tests/test_dns_binding.py::test_http_proxy_on_ingest_path_is_an_explicit_error`，Gate G2-B0） |
-| G39 | **尚无任务承接**——同上（Task 9 的四项不含“独立超限状态 + 每源上限”） |
-| G40 | **尚无任务承接**——同上（“新增退出码或改写退出码契约”是独立决定，不在 Task 9） |
+| G39 | **P2-C Task 10**（待实现） |
+| G40 | **P2-C Task 10**（待实现） |
 | G41 | `2026-12-11-p2c-retrieval-reliability.md` **Task 6**（`db check` 加 `raw_orphans`） |
 | G42 | 已修复；证据按修复后口径重跑归 `2026-12-11-p2c-retrieval-reliability.md` **Task 9 Step 6** |
 
-三个“尚无任务承接”是真话，不是遗漏：它们既不属 P2-B.0（不在四个缺陷里），也不属 P2-C Task 9（四项已点名）。
+G37/G39/G40 经独立复审已归入 P2-C Task 10，仍未修复；不应计入已完成项。
 把它们硬塞进已写好的任务里，会得到一份“计划说做了、实际没人做”的假归属——这正是上一轮踩过的坑。
 
 ### G35. 只有标题、既无 GUID 也无链接的条目，每轮都会多插一条 `articles`
@@ -287,10 +287,9 @@ valid / empty / truncated / atom / notafeed 五种 fixture。加新 fixture 时�
 * 根因：`acquisition/service.py::_http_get`（`:457-463`）用 `urlsplit(source.feed_url).hostname` 取 host，
   在**请求前**就 `async with gate.slot(host)` 并一直持有；重定向在 `AsyncHttpClient` 内部、**信号量内部**完成，
   落点主机变了，配额仍算在初始 host 上。
-* 归属与修法：**尚无任务承接**（见本节开头的归属总表）—— `2026-12-11-p2c-retrieval-reliability.md`
-  的 Task 1–9 都不含它。修法要求：每主机预算按**实际连接的主机**计（解析后按 IP/最终 host 计数，
+* 归属与修法：**P2-C Task 10**。修法要求：每主机预算按**实际连接的主机**计（解析后按 IP/最终 host 计数，
   或在重定向每一跳重新申请配额）。注意区分：全局信号量是对的，坏的只是 per-host 的键。
-  要开工**先修订该计划新增任务**（或把它并入 Task 9 并同步修订那里列的四项）。
+  按 Task 10 执行。
 * 回归测试：落地时断言“两个不同初始主机跳到同一主机时，该主机的并发峰值 ≤ 2”。
   （现 `_ConcurrencyGate.peak` 只记全局峰值，可能需要新字段——属实现细节。）
 * 现状：未修。`docs/ACQUISITION_SPEC.md` §3 的表格写“同一 host 在飞请求上限”，没界定
@@ -332,10 +331,10 @@ valid / empty / truncated / atom / notafeed 五种 fixture。加新 fixture 时�
   （`docs/ACQUISITION_SPEC.md` §2 状态图同此），而 `max_feed_bytes` 是全局值
   （`config/acquisition.yaml` 的 `max_feed_bytes: 5242880`）且没有按源覆盖，
   所以这个源**永远不会**成功，也没有任何“该不该调上限”的提示——静默永久失败。
-* 归属与修法：**尚无任务承接**（见本节开头的归属总表）—— P2-C Task 9 的四项不含它。修法要求：
+* 归属与修法：**P2-C Task 10**。修法要求：
   给“超限”一个独立状态（例如 `RESPONSE_TOO_LARGE`，`SUCCESS_STATUSES` 不动），
   同步 `docs/ACQUISITION_SPEC.md` §2 状态图 / 报告字段，并提供每源上限覆盖（如 `config/sources.yaml`
-  的 per-source `max_bytes`）。要开工**先修订计划**才能给出任务号。
+  的 per-source `max_bytes`）。按 Task 10 执行。
 * 回归测试：新状态的断言 + “同一 Feed 提高上限后转成功”的用例，再加一条守卫：“`POLICY_BLOCKED`
   只剩 SSRF/非法 scheme 等**策略**原因”。
 * 现状：未修。目前只能靠 `error_code` 把“太大”和真正的策略拒绝区分开（日志/JSON 有，`sources health` 的聚合没有）。
@@ -349,11 +348,11 @@ valid / empty / truncated / atom / notafeed 五种 fixture。加新 fixture 时�
   映射成 `EXIT_PARTIAL_FAILURE`（4），而 4 的契约是“部分信源失败”
   （`src/blogfeeds/domain/errors.py:28-34` 的 `EXIT_CODE_MEANINGS`）。
   整轮取消既没有成功也没有失败，落不进任何既有语义，于是被就近归到 4。
-* 归属与修法：**尚无任务承接**（见本节开头的归属总表）—— 它要求“做决定并写下来”，两种都可以：
+* 归属与修法：**P2-C Task 10** —— 它要求“做决定并写下来”，两种都可以：
   ① 新增独立退出码（`errors.py` 加 `EXIT_CANCELLED = 7`，同步退出码契约文档与 P0 探针）；
   ② 认定 4 就是对的，把理由写进 `docs/ACQUISITION_SPEC.md`（或本文件），并把 `EXIT_CODE_MEANINGS`
   的措辞改成“含整轮被预算取消”。**现状是映射的副作用，不是决定**——别再让它这么悬着。
-  P2-C Task 9 不包含这一项，要开工**先修订计划**才能给出任务号。
+  按 Task 10 执行。
 * 回归测试：选定方案后加一条 CLI 子进程断言（现在 `tests/test_cli_fetch.py` 只覆盖“部分成功 → 4”）。
 * 现状：未修，行为就是上面写的。
 * 残余风险：CI/调度脚本按退出码判断“是否该重跑”时，会把预算取消当成源故障，触发无意义的重试。
@@ -463,3 +462,20 @@ valid / empty / truncated / atom / notafeed 五种 fixture。加新 fixture 时�
      调用方、`finish_run` 永不执行的）。
   4. `failure_categories` 的值**不全是整数**（`abandoned` 是对象、`identity_conflict_*` 是计数），
      读它的地方一律不许假设 `int`。
+
+
+### G45. 事务控制异常与事务所有权
+* 根因：Database.transaction 只捕获 Exception；KeyboardInterrupt/SystemExit 不在其中。BEGIN 在 try 内，嵌套 BEGIN 失败会错误回滚外层事务。
+* 独立 SQLite 复现：插入一行后抛 KeyboardInterrupt，旧逻辑留下 in_transaction=True 和未提交行。不是完整仓库测试。
+* 修法：仅在成功 BEGIN 后接管回滚；对 BaseException 回滚并原样传播。
+* 回归：tests/test_db.py 中 test_transaction_rolls_back_on_process_control_exception（两种异常）与 test_failed_nested_begin_does_not_rollback_outer_transaction。实际结果以本 PR 的 CI 为准。
+
+### G46. Feed 版本不等于不可变正文快照
+* 根因：Repository.apply_extraction 同级重提取会 UPDATE article_versions.content_text；extraction_attempts 仅存 hash，raw_sha256 写 NULL，结构块未落库。
+* 影响：同一 version_id 的证据文本可能变化；历史正文无法仅凭 hash 恢复。
+* 归属：P2-C Task 11，先于 FTS 契约冻结；P3 不得将可变投影当作不可变证据。状态：OPEN（源码审查，未运行项目复现）。
+
+### G47. 长 Feed 摘要误判为全文
+* 根因：knowledge_service._to_request 把 summary 填入 feed_content；ArticleExtractor._extract_one 用原始字符串长度 >=1200 跳过网络，classify_quality 对 feed_inline 正文给 L3。
+* 风险：长摘要或 HTML 噪声被当作完整正文，影响后续 LLM 分析。网页提取长度阈值也不等于完整性证明。
+* 归属：P2-C Task 11，保留正文来源语义、保守分类并用真实标注样本验证。状态：OPEN（源码审查，未运行项目复现）。

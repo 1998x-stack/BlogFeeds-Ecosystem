@@ -39,9 +39,9 @@
 |------|-------------------|------|
 | **G36**（DNS 校验与实际连接 TOCTOU） | **P2-B.0 Task 2**（不在本计划） | 把校验过的地址钉进连接器（自定义 `AbstractResolver`）+ 逐跳重解析；本计划**不再**承接 |
 | **G38**（`Settings.http_proxy` 对采集路径无效） | **决策已在 P2-B.0 Task 2 做出**：入库路径 **DIRECT only**，`http_proxy` 非空即抛 `ProxyNotSupportedError`（退出码 3）；**不**转发给 aiohttp | 原计划 Task 9 之外的“接上代理”方案被否：远端代理自己解析目标，等于把 G36 的修复作废。本计划**不再**实现代理接入 |
-| **G37**（`per_host_concurrency` 只认配置主机） | **尚无任务承接** | Task 1–9 都不含它。要开工必须先**修订本文件**新增任务（并同步 `config/acquisition.yaml` 说明） |
-| **G39**（>5 MiB 报成 `POLICY_BLOCKED` 且永不重试） | **尚无任务承接** | 同上：Task 9 的四项不含“独立超限状态 + 每源上限” |
-| **G40**（整轮预算取消被映射成退出码 4） | **尚无任务承接** | 同上：它要求“新增退出码或改写退出码契约”，属独立的决定，不在 Task 9 |
+| **G37**（重定向后主机并发配额） | **Task 10** | 每跳实际请求主机配额及取消释放 |
+| **G39**（超限状态） | **Task 10** | 独立状态、每源受限配置及报告口径 |
+| **G40**（取消退出码） | **Task 10** | 明确退出码及兼容契约 |
 | **G41**（孤儿 raw 对象无报告） | **本计划 Task 6**（`db check` 的 `raw_orphans` 计数） | 不变 |
 
 另：P2-B.0 的 Task 4 给 `crawl_runs` 加了“陈旧 `running` → `failed` + `failure_categories.abandoned` 证据” 的恢复机制，且**不新增状态值**。因此 Task 6 的 `db check` 若读 `crawl_runs.failure_categories`，**不得**假设每个值都是整数（`abandoned` 是对象）。
@@ -51,6 +51,10 @@
 **Task 9 Step 6b**（先 92 源审计 + `extract --pending` 产出真实正文，再选样标注）。
 
 ---
+
+## 执行依赖（独立复审补充）
+
+Task 11 必须先于 Task 4 的索引契约冻结；Task 10 必须先于 Task 9 Step 6 的真实信源审计。Task 9 Step 6b 的冻结样本完成后才执行 Task 7 的最终质量评测。Task 8（Gate G2）最后执行，不得按编号提前验收。
 
 ## File Structure
 
@@ -734,3 +738,21 @@ def test_raw_gc_never_deletes_referenced_objects(tmp_path: Path) -> None:
 - [ ] **Step 7: 更新 `docs/AGENT_HANDOFF.md` §7 的“归属”列**（改成指向本任务）。
   `docs/phases/P1.md` §7 是**冻结历史**，不追改：它的 R4/R5/R7/R8 写的是“归属 P2”，由本任务承接。
 - [ ] **Step 8: 提交** → `git commit -m "feat(p2c): 采集可靠性四项（熔断/连接超时/Retry-After HTTP-date/raw 保留）"`
+
+
+### Task 10: 采集可靠性缺口 G37 / G39 / G40
+
+- [ ] G37：全局并发预算保持有界，每次 HTTP 请求（含重定向）按实际目标 hostname 获取并释放主机配额；不得同时持有两跳的主机配额。使用多个初始主机重定向至同一 fixture 的测试，实测峰值不超上限，并验证取消释放。
+- [ ] G39：独立 RESPONSE_TOO_LARGE 状态（保持 SUCCESS_STATUSES 不变）；全局硬上限内允许每源配置；同步 JSON、健康度与文档，超限不冒充 SSRF 拒绝。验证压缩后超限、调高合法上限可成功。
+- [ ] G40：先明确取消退出码与既有脚本兼容策略；整轮取消、部分成功后取消、真实失败分别做 CLI 子进程测试，不静默改变已有契约。
+- [ ] 更新 gotchas、HANDOFF、采集规格和回归报告；真实源审计前完成。
+
+### Task 11: 不可变正文快照与证据契约（G46 / G47）
+
+当前 article_versions.content_text 可同级覆盖，extraction_attempts 只有正文 hash 且 raw_sha256 恒为 NULL；TextBlock 未持久化。Feed 指纹不代表网页正文 hash。必须在 G2 和 P3 之前修复，不能仅凭 version_id 引用可变正文。
+
+- [ ] 先更新 DATA_MODEL、P2/P3 spec、尚未应用的迁移编号及下游接口；不改已应用 0001/0002。选最小独立、不可变的正文快照 ID，保留 Feed version_id 及当前正文投影，记录 normalized text hash、结构块及统一 Unicode offset、原始对象引用或明确缺失、提取器版本和来源。
+- [ ] 迁移仅回填仍可访问的正文；已被覆盖的旧正文不伪造、不声称可恢复。原始网页需按内容许可和保留策略存储；不存在时标记不可验证。
+- [ ] 修正质量判定：区分 Feed 正文与 summary，不能用摘要 HTML 字符数 >=1200 自动认定全文；长摘要、纯标签、付费墙/截断页面使用保守等级，真实样本人工评测。若现有 feed parser 丢失内容来源，向上游补充契约。
+- [ ] 测试 A→B→A 正文变化、同等级重提取、相同内容复用、失败不降级、旧快照可按原 offset/hash 复核、备份恢复与 FTS 当前投影一致；下游 P3 证据绑定快照 ID 而非可变版本投影。
+- [ ] 完成必要迁移、冻结真实评测集和验收证据。不得将这一计划描述为已经实现。

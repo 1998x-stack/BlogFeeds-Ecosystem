@@ -97,6 +97,38 @@ def test_transaction_rollback(tmp_path: Path) -> None:
     assert db.table_counts()["sources"] == 0
 
 
+@pytest.mark.parametrize("error", [KeyboardInterrupt, SystemExit])
+def test_transaction_rolls_back_on_process_control_exception(
+    tmp_path: Path, error: type[BaseException]
+) -> None:
+    with make_db(tmp_path / "bf.db") as db:
+        with pytest.raises(error), db.transaction(immediate=True) as conn:
+            conn.execute(
+                "INSERT INTO sources(source_id,name,feed_url,synced_at) VALUES ('x','x','u','t')"
+            )
+            raise error()
+        assert not db.conn.in_transaction
+        assert db.table_counts()["sources"] == 0
+        with db.transaction(immediate=True) as conn:
+            conn.execute(
+                "INSERT INTO sources(source_id,name,feed_url,synced_at) VALUES ('y','y','v','t')"
+            )
+        assert db.table_counts()["sources"] == 1
+
+
+def test_failed_nested_begin_does_not_rollback_outer_transaction(tmp_path: Path) -> None:
+    with make_db(tmp_path / "bf.db") as db:
+        with db.transaction() as conn:
+            conn.execute(
+                "INSERT INTO sources(source_id,name,feed_url,synced_at) VALUES ('x','x','u','t')"
+            )
+            with pytest.raises(sqlite3.OperationalError), db.transaction():
+                pytest.fail("nested BEGIN must fail before entering the body")
+            assert conn.in_transaction
+            assert db.table_counts()["sources"] == 1
+        assert db.table_counts()["sources"] == 1
+
+
 def test_foreign_key_violation_is_rejected(tmp_path: Path) -> None:
     db = make_db(tmp_path / "bf.db")
     with pytest.raises(sqlite3.IntegrityError), db.transaction() as conn:

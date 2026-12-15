@@ -162,11 +162,13 @@ class Database:
                 的地方（迁移就是）都必须这样，否则两个连接可能都读到旧状态后各写一半。
         """
         conn = self.connect()
+        # BEGIN 失败时本上下文尚未拥有事务，不能回滚调用者已有的事务。
+        conn.execute("BEGIN IMMEDIATE" if immediate else "BEGIN")
         try:
-            conn.execute("BEGIN IMMEDIATE" if immediate else "BEGIN")
             yield conn
             conn.commit()
-        except Exception:
+        except BaseException:
+            # 用户中断（KeyboardInterrupt）和任务取消同样必须释放写锁。
             conn.rollback()
             raise
 

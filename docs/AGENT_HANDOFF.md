@@ -172,9 +172,9 @@ gitleaks dir . --config .gitleaks.toml --redact --exit-code 1   # 期望 exit 0
 | ~~只有标题、既无 GUID 也无链接的条目每轮重复入库~~（见 gotchas [G35](gotchas.md)） | **FIXED_VERIFIED**（P2-B Task 2，commit `bc52106`）：`IncompleteIdentityError` → 跳过并计 `skipped_no_identity`，`articles` 不再增长；遗留是“跳过的条目会永远跳过”与“旧存量不自动清理”（均为人的决定） | `2026-12-11-p2b-knowledge-foundation.md` **Task 2**（已落地，`tests/test_missing_identity.py`） |
 | ~~DNS 校验与实际连接之间的 TOCTOU~~（见 gotchas [G36](gotchas.md)） | **FIXED_VERIFIED**（Gate G2-B0）：解析结果钉进 session 级 `PinnedResolver`，每跳重解析；残余风险只有“注入的外部 session 若 connector 不同源”与“代理侧解析” | `2026-12-11-p2b0-critical-hardening.md` **Task 2**（已落地，`tests/test_dns_binding.py`） |
 | ~~`Settings.http_proxy` 对入库路径完全无效~~（见 gotchas [G38](gotchas.md)） | **FIXED_VERIFIED**（Gate G2-B0）：入库路径 DIRECT only，`http_proxy` 非空即退出码 3 显式报错；**没有**“代理也能用”的实现 | `2026-12-11-p2b0-critical-hardening.md` **Task 2**（已落地，`tests/test_dns_binding.py::test_http_proxy_on_ingest_path_is_an_explicit_error`） |
-| `per_host_concurrency` 只认配置里的主机（见 gotchas [G37](gotchas.md)） | 跳过 CDN 后该主机并发峰值可超配 | **尚无任务承接**：`2026-12-11-p2c-retrieval-reliability.md` Task 1–9 都不含它，要开工必须先修订该计划 |
-| >5 MiB 的合法 Feed 被报成 `POLICY_BLOCKED` 且永不重试（见 gotchas [G39](gotchas.md)） | 大源静默永久失败，还会被统计成“策略拒绝”，带偏排障 | **尚无任务承接**：同上（Task 9 的四项不含“独立超限状态 + 每源上限”） |
-| 整轮被预算取消时退出码是 4（见 gotchas [G40](gotchas.md)） | 调度脚本会把主动放弃当成源故障 | **尚无任务承接**：它要求“新增退出码或改写退出码契约”，属独立决定，不在 P2-C Task 9 |
+| `per_host_concurrency` 只认配置里的主机（见 gotchas [G37](gotchas.md)） | 跳过 CDN 后该主机并发峰值可超配 | **P2-C Task 10**（待实现） |
+| >5 MiB 的合法 Feed 被报成 `POLICY_BLOCKED` 且永不重试（见 gotchas [G39](gotchas.md)） | 大源静默永久失败，还会被统计成“策略拒绝”，带偏排障 | **P2-C Task 10**（待实现） |
+| 整轮被预算取消时退出码是 4（见 gotchas [G40](gotchas.md)） | 调度脚本会把主动放弃当成源故障 | **P2-C Task 10**（待实现） |
 | 没有任何东西报告“孤儿 raw 对象”（见 gotchas [G41](gotchas.md)） | 崩溃留下的文件占空间且无报告 | `2026-12-11-p2c-retrieval-reliability.md` **Task 6**（`db check` 加 `raw_orphans`） |
 | CI 的 4 个 action 仍走 Node 20 弃用路径（`actions/checkout@v4`、`astral-sh/setup-uv@v5`、`gitleaks/gitleaks-action@v2`、`actions/upload-artifact@v4`） | 目前只有 `warning` 级注解，不影响结论；GitHub 停止强制升级后这些 job 会直接变红 | 无计划归属（维护动作：升级 action 版本，见 [`evidence/ci-run.md`](evidence/ci-run.md) §4） |
 | 历史仍含旧凭据值 | 集成已下线；轮换待所有者确认 | 人工 |
@@ -227,7 +227,7 @@ HEAD `dda104f`，10/10 job `success`）——逐 job 结论、可复验命令与
 | **Task 8 冻结评测集**（20–50 篇真实文章，P3 复用） | **未完成，刻意延后**：库里 207 篇文章全部来自 legacy Markdown 导入（无正文/无结构块/无语言标注），而 Task 8 要求真实数据，不允许造 | `2026-12-11-p2c-retrieval-reliability.md` **Task 9 Step 6b**（92 源审计 + `extract --pending` 产出真实正文后选样标注）。本轮**没有**创建 `evaluation/extraction_set.jsonl` |
 | 真实网页上的抽取质量 | **未测量（NOT RUN）**：现有数字全部来自进程内 fixture server | 同上（Step 6/6b） |
 | `--pending` 无内置上限 | 不给 `--limit` 就是全量重抓；legacy 导入后可能有上万条积压 | P2-C 的调度把分批变成默认行为 |
-| 同一等级内不择优 | 同为 `L3` 时新结果覆盖旧结果（不比长度/质量） | P2-C 的策略决定，P2-B 不猜 |
+| 同一等级内不择优 | 同为 `L3` 时新结果覆盖旧结果（不比长度/质量） | P2-C Task 11：不可变正文快照及当前投影（待实现） |
 
 ---
 
@@ -294,3 +294,10 @@ G2-B0 已 PASS，P2-B Task 1–7 也已交付；**当前入口是 P2-C**（待 P
 | `docs/adr/ADR-001..003` | ClashX 移除 / HTTP 客户端 / SQLite 决策 |
 | `docs/evidence/` | 真实命令、退出码、真实审计与基准 JSON |
 | `scripts/verify_p1.sh` | 一键验收 |
+
+
+## 独立复审补充（基线 c8bbd2c）
+
+- G45 事务中断/嵌套 BEGIN 回滚修正：见 gotchas 与本次回归测试，实际状态以对应 CI 为准。
+- G37/G39/G40 已分配 P2-C Task 10；Task 11 补不可变正文快照、结构块、原文 hash/来源及保守质量判定（G46/G47）。两任务均未实现，不得标记 G2 PASS。
+- Task 11 在 Task 4 前，Task 10 在 Task 9 Step 6 前；冻结真实评测集后才执行最终检索评测，Task 8 Gate G2 最后执行。
