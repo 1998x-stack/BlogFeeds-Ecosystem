@@ -198,3 +198,11 @@ class MyFetcher(BaseFetcher):
 | `feed.py` | 保留为兼容入口，内部转调 `blogfeeds.cli`。 |
 | `requirements.txt` | **已删除**（P2-A）；依赖唯一权威是 `pyproject.toml` + `uv.lock`。 |
 | 根目录 `ARCHITECTURE_DESIGN.md` / `RSS_CRAWLER_SCHEMA.md` / `开发记录_2026-06-19.md` / `USER-GUIDE.md` / `BlogFeeds-系统分析报告.md` / `AI_ERA_TOOLCHAIN.md` | 已移入 `docs/archive/`（带"已取代"banner），运行期描述以本文档为准。 |
+
+## 7. P3–P5 目标架构（规划）
+
+[产品规格](OPPORTUNITY_ENGINE_SPEC.md) 定义三类领域实体。P2-C/G2 前置，继续模块化单体、单写者。
+
+acquisition → processing → immutable snapshots / FTS / jobs → intelligence（provider/prompts/triage/evidence/budget）→ application（opportunity/asset/pattern services）→ CLI / FastAPI / React。
+
+按需新增 domain/{opportunity,asset,pattern}.py、storage/{opportunities,assets,patterns}.py、intelligence/{opportunity,asset,pattern}.py 及对应 application 用例；不预建空包。domain 纯规则；intelligence 纯分析、provider 模型协议；application 唯一编排，CLI/API 只做协议转换。任务业务提交及最终 job 状态同事务验证租约 fencing。P4 由 acquisition/application 受限任务读取外部资料，模型只输出候选及建议；不得直接执行工具。沿用 UrlPolicy/DNS pinning，可信模型凭据与外部网络隔离。P3-D API/UI 同源，Opportunity 首页，Assets/Patterns 同级；原 Reader/Brief/Jobs/Sources 保留。见 [实施计划](superpowers/plans/2026-12-15-p3-p5-opportunity-engine.md)。

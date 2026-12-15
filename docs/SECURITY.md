@@ -159,3 +159,7 @@ git push --force --all && git push --force --tags
 * 源码中不存在任何读取凭据的路径；未配置的 fetcher 经 `is_available()` 返回 `False`
   被链路跳过，不会以默认值发起请求（防止"配置缺失但仍带默认值运行"）。
   `tests/test_clashx_removed.py` 守住这一状态。
+
+## P3/P4 预定边界（未实现）
+
+P2 无凭据。P3-A 用户显式配置 BLOG_FEEDS_LLM_BASE_URL / BLOG_FEEDS_LLM_API_KEY，环境变量或 ignored .env；模板空，不覆盖现有 .env。模型 endpoint 与不可信外部网络分离，禁止凭据重定向/跨域泄露；key 不入日志/API/bundle/Prompt/证据/cache/提交。文章、README、搜索结果、源码片段均为不可信数据，LLM 无任意工具执行权限。P4 受控应用任务逐跳 UrlPolicy/DNS pinning、大小/超时/频率/预算/许可/授权；不执行第三方代码。UI 默认 loopback 同源，保留旧 D-10 非 loopback 显式配置及认证要求。见 [产品规格](OPPORTUNITY_ENGINE_SPEC.md)。

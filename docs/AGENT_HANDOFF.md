@@ -301,3 +301,7 @@ G2-B0 已 PASS，P2-B Task 1–7 也已交付；**当前入口是 P2-C**（待 P
 - G45 事务中断/嵌套 BEGIN 回滚修正：见 gotchas 与本次回归测试，实际状态以对应 CI 为准。
 - G37/G39/G40 已分配 P2-C Task 10；Task 11 补不可变正文快照、结构块、原文 hash/来源及保守质量判定（G46/G47）。两任务均未实现，不得标记 G2 PASS。
 - Task 11 在 Task 4 前，Task 10 在 Task 9 Step 6 前；冻结真实评测集后才执行最终检索评测，Task 8 Gate G2 最后执行。
+
+## 11. 2026-12-15 产品方向（现行优先级）
+
+先完成 P2-C/G2。九轮访谈确认工程复用优先、L2 抽象边界、Opportunity Database 首页、F/E/C 三类知识、成熟市场 Micro SaaS（人民币 5,000–30,000 元/月目标，非预测）、广度候选+精选研究。读 [PRD](PRD.md)、[产品规格](OPPORTUNITY_ENGINE_SPEC.md)、[新版实施计划](superpowers/plans/2026-12-15-p3-p5-opportunity-engine.md) 与 [DATA_MODEL](DATA_MODEL.md) §8。P3-C 改为资产/模式，旧 API 归 P3-D；P4 才启用外部研究。P2 仍无需凭据；P3-A 用户显式配置 BLOG_FEEDS_LLM_*，key/base URL 模板空，禁止泄露；§4/§8 的无凭据规则适用 P2 及此前，不禁止未来 P3 的明确配置。P2-C Task1 → Task11 → Task4 迁移分别 0003/0004/0005。G2 尚未通过。

@@ -259,3 +259,42 @@ DDL 唯一来源：`src/blogfeeds/storage/migrations/`（按序执行，每份�
 | 6 | 内部错误 | 存储失败、未预期异常 |
 
 由 `blogfeeds.domain.errors.exit_code_for(report)` 唯一派生；`tests/test_cli_contract.py` 锁定。
+
+## 8. P2-C / P3 / P4 增量契约（规划）
+
+当前仓库迁移目录 0001/0002；以下尚未实现，是后续编号唯一权威。新增 migration 与 down/恢复步骤，升级前备份，不改已应用 SQL。
+
+| 版本 | 文件 | 归属 |
+|---|---|---|
+| 0003 | 0003_jobs_and_fts.sql（仅 jobs） | P2-C Task1 |
+| 0004 | 0004_content_snapshots.sql | P2-C Task11 |
+| 0005 | 0005_fts.sql | P2-C Task4 |
+| 0006 | 0006_intelligence.sql | P3-B 旧 Task1 |
+| 0007 | 0007_opportunities.sql | P3-B B1 |
+| 0008 | 0008_assets_patterns.sql | P3-C C1/C2 共同设计后一次应用 |
+| 0009+ | 按需，先更新本表 | P4 R1 起 |
+
+### 8.1 Evidence foundation
+
+content_snapshots(snapshot_id PK, version_id FK, normalized_text, text_hash, extraction_method, extractor_version, quality, source_kind, raw_object_ref nullable, created_at) 不可变；content_blocks(snapshot_id, block_id, ordinal, kind, start_offset, end_offset, text_hash)；current_snapshot 投影。Feed version 与提取正文分离，同一内容幂等复用，变化保留历史，缺 raw 明示。Unicode 半开区间；块边界、全文 hash 可复核。FTS 当前投影。只回填仍可访问文本，不能复原被覆盖的正文。引用历史快照及 raw 受备份/GC 保护。EvidenceSpan(snapshot_id FK, chunk_id, start_offset, end_offset, quote, text_hash, source_url, verification_status)；定位与语义支持分别存储。
+
+### 8.2 三类逻辑实体
+
+详细字段见 [产品规格](OPPORTUNITY_ENGINE_SPEC.md)。以下为最小逻辑关系，不要求机械拆表；实施时补 SQL、约束、索引与样例。
+
+| 关系 | 契约 |
+|---|---|
+| opportunities / opportunity_revisions | stable ID、customer/problem/workflow、不可变分析修订、评分版本、coverage、核验日期 |
+| opportunity_competitors / commercial_claims | 竞品、价格/周期/币种、需求/付费/营收证据等级、自述标志、证据 FK |
+| opportunity_aliases / merge_events | 合并映射、理由、操作者、可撤销历史 |
+| technical_assets / asset_revisions | canonical repo、平台 ID nullable、capability/component、许可、状态、观察时间 |
+| engineering_patterns / pattern_revisions | problem/context/mechanism/invariants/tradeoffs/limitations、审核、证据 |
+| opportunity_assets / opportunity_patterns / pattern_assets | 多对多、唯一关系键、来源与理由 |
+| entity_evidence / feedback | 实体修订与证据关联（真实 FK 或 typed relation，禁止孤儿）、人工反馈 |
+| research_runs / budget reservations | 任务/策略/预算/来源/状态/unknown usage/失败，P4 扩展外部研究 |
+
+job 业务写与完成状态同事务校验 lease_token。unknown 不等于0；排序、置信、coverage 独立，MRR 情景与真实主张分开。长文本可用版本化 JSON，关系可检索。UTC 存储、配置时区显示。
+
+### 8.3 迁移验收
+
+0004 先于 0005，0008 两领域先共同设计后应用。空库/旧库升级、幂等、原子失败回滚、checksum、历史 ID 保留、fencing、FK/integrity、备份恢复、FTS 与当前快照一致、历史证据可复核。P2 Task5 覆盖0003–0005；P3 各 PR 验证自身迁移。未运行写 NOT RUN。
