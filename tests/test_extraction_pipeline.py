@@ -50,7 +50,7 @@ LONG_TEXT = "这是一段完整的正文，用来验证回填的七个列。" * 
 def repo(tmp_path: Path) -> Repository:
     """已迁移 + 已同步一个信源的仓储（把"现在"换成固定时间戳无必要：测试不读时间列）。"""
     db = Database(tmp_path / "bf.db")
-    assert db.migrate() == [1, 2]
+    assert db.migrate() == [1, 2, 3]
     repository = Repository(db)
     repository.sync_sources(
         [FeedSource(source_id="s1", name="s1", feed_url="https://s1.invalid/feed")]
@@ -393,7 +393,7 @@ def seed_cli_repo(base: Path, acq: AcqServer) -> Tuple[int, int]:
     """在 ``base`` 下建库并写入一篇指向 fixture 文章页的文章（CLI 会自己打开同一个库）。"""
     (base / "data").mkdir(parents=True, exist_ok=True)
     db = Database(base / "data" / "blogfeeds.db")
-    assert db.migrate() == [1, 2]
+    assert db.migrate() == [1, 2, 3]
     try:
         repository = Repository(db)
         repository.sync_sources(

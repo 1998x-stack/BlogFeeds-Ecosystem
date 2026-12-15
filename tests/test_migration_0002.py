@@ -119,7 +119,7 @@ def seed_article(db: Database) -> Tuple[int, int]:
 @pytest.fixture()
 def migrated(tmp_path: Path) -> Database:
     db = Database(tmp_path / "bf.db")
-    assert db.migrate() == [1, 2]
+    assert db.migrate() == [1, 2, 3]
     return db
 
 
@@ -152,11 +152,11 @@ def columns(db: Database, table: str) -> List[str]:
 # ───────────────────────── 全新库 ─────────────────────────
 
 
-def test_fresh_database_applies_both_migrations(tmp_path: Path) -> None:
+def test_fresh_database_applies_current_migrations(tmp_path: Path) -> None:
     db = Database(tmp_path / "fresh.db")
     try:
-        assert db.migrate() == [1, 2]
-        assert db.applied_versions() == [1, 2]
+        assert db.migrate() == [1, 2, 3]
+        assert db.applied_versions() == [1, 2, 3]
         assert set(columns(db, "article_versions")) >= NEW_VERSION_COLUMNS
         assert "language" in columns(db, "articles")
         tables = {
@@ -172,7 +172,7 @@ def test_fresh_database_applies_both_migrations(tmp_path: Path) -> None:
             int(row["version"]): str(row["checksum"])
             for row in db.conn.execute("SELECT version, checksum FROM schema_migrations")
         }
-        assert set(checksums) == {1, 2}
+        assert set(checksums) == {1, 2, 3}
         assert all(len(value) == 64 for value in checksums.values())
     finally:
         db.close()
@@ -193,8 +193,8 @@ def test_upgrade_from_v1_with_data_preserves_ids_and_defaults_new_columns(
 
     db = Database(path)
     try:
-        assert db.migrate() == [2]  # 0001 已应用，只新增 0002
-        assert db.applied_versions() == [1, 2]
+        assert db.migrate() == [2, 3]  # 0001 已应用，新增 0002 与 0003
+        assert db.applied_versions() == [1, 2, 3]
         assert _scalar(path, "SELECT article_id FROM articles") == before_article_ids
         assert _scalar(path, "SELECT version_id FROM article_versions") == before_version_ids
         row = db.conn.execute(
@@ -473,7 +473,7 @@ def test_optional_v1_checksum_is_backfilled_before_0002(tmp_path: Path) -> None:
     make_v1_database(path)
     db = Database(path)
     try:
-        assert db.migrate() == [2]
+        assert db.migrate() == [2, 3]
         checksums = {
             int(row["version"]): str(row["checksum"])
             for row in db.conn.execute("SELECT version, checksum FROM schema_migrations")
