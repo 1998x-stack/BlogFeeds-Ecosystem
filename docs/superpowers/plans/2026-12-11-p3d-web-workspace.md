@@ -1,5 +1,7 @@
 # P3-D Web Intelligence Workspace（React / 设计系统 / Reader / E2E）— Implementation Plan
 
+> **2026-12-15 修订：** 保留原 Web 任务；默认首页 Opportunities，新增 D2 页面/E2E；旧 Task9 Gate 在 D3 最后执行。 以 [新版实施计划](2026-12-15-p3-p5-opportunity-engine.md) 及 DATA_MODEL §8 为准；不取消原安全与测试义务。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 交付一个专业、克制、可长时间技术阅读的本地工作台：Dashboard / Daily Brief / Articles / Reader / Search / Sources / Jobs / Settings + Evidence Inspector，全部连接真实 API，并通过 18 项真实浏览器 E2E。

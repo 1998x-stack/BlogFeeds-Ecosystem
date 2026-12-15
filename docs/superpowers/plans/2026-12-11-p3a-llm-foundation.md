@@ -1,5 +1,7 @@
 # P3-A LLM 基础（配置 / Provider / Prompt 安全）— Implementation Plan
 
+> **2026-12-15 修订：** P3-A 仍有效；统一 BLOG_FEEDS_ 前缀，新增三类候选 schema。 以 [新版实施计划](2026-12-15-p3-p5-opportunity-engine.md) 及 DATA_MODEL §8 为准；不取消原安全与测试义务。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 建立唯一 LLM 配置权威、OpenAI 兼容 Provider（默认模型 `iagent/standard`）、版本化 Prompt 资源与不可绕过的输入安全边界；在真实 API 可用时产出能力报告，不可用时产出 `REAL_LLM_TEST_NOT_RUN`。
@@ -12,9 +14,9 @@
 
 ## Global Constraints
 
-- 默认 `LLM_MODEL=iagent/standard`；**不得**虚构 `LLM_BASE_URL`、context window、价格或接口能力。
-- 未配置 `LLM_BASE_URL` 或 `LLM_API_KEY` → `LLMNotConfiguredError`，CLI 退出码 **3**。
-- 不允许自动 fallback 到其他模型；`FakeProvider` 仅在 `BLOGFEEDS_ENV=test` 且显式注入时可用。
+- 默认 `BLOG_FEEDS_LLM_MODEL=iagent/standard`；**不得**虚构 `BLOG_FEEDS_LLM_BASE_URL`、context window、价格或接口能力。
+- 未配置 `BLOG_FEEDS_LLM_BASE_URL` 或 `BLOG_FEEDS_LLM_API_KEY` → `LLMNotConfiguredError`，CLI 退出码 **3**。
+- 不允许自动 fallback 到其他模型；`FakeProvider` 仅在 `BLOG_FEEDS_ENV=test` 且显式注入时可用。
 - Prompt 资源必须打进 wheel（`pyproject.toml` 的 package data）；`importlib.resources` 读取。
 - 不假设支持 `response_format=json_schema`：JSON Prompt + Pydantic 校验 + 最多 1 次格式修复。
 - 无 token usage 时记 `NULL` + `usage_source='unavailable'`，**不得记 0**。
@@ -83,10 +85,10 @@ docs/evidence/P3/model-capability.md
       enable_cache: bool = True
       require_evidence: bool = True
   ```
-- 环境变量白名单：`LLM_PROVIDER LLM_MODEL LLM_BASE_URL LLM_API_KEY LLM_TEMPERATURE
-  LLM_MAX_OUTPUT_TOKENS LLM_TIMEOUT_SECONDS LLM_MAX_RETRIES LLM_MAX_CONCURRENCY
-  INTELLIGENCE_LANGUAGE INTELLIGENCE_MAX_DAILY_CANDIDATES INTELLIGENCE_MAX_DAILY_ANALYSES
-  INTELLIGENCE_DAILY_TOKEN_BUDGET INTELLIGENCE_ENABLE_CACHE INTELLIGENCE_REQUIRE_EVIDENCE`。
+- 环境变量白名单：`BLOG_FEEDS_LLM_PROVIDER BLOG_FEEDS_LLM_MODEL BLOG_FEEDS_LLM_BASE_URL BLOG_FEEDS_LLM_API_KEY BLOG_FEEDS_LLM_TEMPERATURE
+  BLOG_FEEDS_LLM_MAX_OUTPUT_TOKENS BLOG_FEEDS_LLM_TIMEOUT_SECONDS BLOG_FEEDS_LLM_MAX_RETRIES BLOG_FEEDS_LLM_MAX_CONCURRENCY
+  BLOG_FEEDS_INTELLIGENCE_LANGUAGE BLOG_FEEDS_INTELLIGENCE_MAX_DAILY_CANDIDATES BLOG_FEEDS_INTELLIGENCE_MAX_DAILY_ANALYSES
+  BLOG_FEEDS_INTELLIGENCE_DAILY_TOKEN_BUDGET BLOG_FEEDS_INTELLIGENCE_ENABLE_CACHE BLOG_FEEDS_INTELLIGENCE_REQUIRE_EVIDENCE`。
 
 - [ ] **Step 1: 写失败测试**
 
@@ -96,12 +98,12 @@ def test_default_model_is_iagent_standard() -> None:
 
 
 def test_unconfigured_without_base_url_or_key() -> None:
-    s = LLMSettings.from_env({"LLM_MODEL": "iagent/standard"})
+    s = LLMSettings.from_env({"BLOG_FEEDS_LLM_MODEL": "iagent/standard"})
     assert s.configured is False
 
 
 def test_api_key_never_appears_in_describe() -> None:
-    s = LLMSettings.from_env({"LLM_BASE_URL": "https://example.invalid/v1", "LLM_API_KEY": "sk-verysecret123"})
+    s = LLMSettings.from_env({"BLOG_FEEDS_LLM_BASE_URL": "https://example.invalid/v1", "BLOG_FEEDS_LLM_API_KEY": "sk-verysecret123"})
     rendered = json.dumps(s.describe())
     assert "sk-verysecret123" not in rendered
     assert s.describe()["api_key_configured"] is True
@@ -110,15 +112,15 @@ def test_api_key_never_appears_in_describe() -> None:
 
 def test_invalid_numeric_is_config_error_not_crash() -> None:
     with pytest.raises(ConfigError) as exc:
-        LLMSettings.from_env({"LLM_TEMPERATURE": "hot"})
-    assert "LLM_TEMPERATURE" in str(exc.value)
+        LLMSettings.from_env({"BLOG_FEEDS_LLM_TEMPERATURE": "hot"})
+    assert "BLOG_FEEDS_LLM_TEMPERATURE" in str(exc.value)
 ```
 
 - [ ] **Step 2: 运行确认失败** → FAIL
 
 - [ ] **Step 3: 实现 + 更新 `.env.example`**
 
-`.env.example` 必须与需求 §21 的键名一致，且 `LLM_API_KEY=` 为空、`LLM_BASE_URL=` 为空。
+`.env.example` 必须与需求 §21 的键名一致，且 `BLOG_FEEDS_LLM_API_KEY=` 为空、`BLOG_FEEDS_LLM_BASE_URL=` 为空。
 
 - [ ] **Step 4: 运行确认为绿** → PASS（4 passed）
 
@@ -209,7 +211,7 @@ uv add "pydantic>=2.6" && uv lock
                          max_output_tokens: int | None = None) -> LLMResponse: ...
 
   class OpenAICompatibleProvider:      # __init__(settings: LLMSettings)
-  class FakeProvider:                  # __init__(responses: Sequence[str]); 仅 BLOGFEEDS_ENV=test
+  class FakeProvider:                  # __init__(responses: Sequence[str]); 仅 BLOG_FEEDS_ENV=test
   ```
 - 错误映射：`401 → AUTH_FAILED`（不重试）、`404 → MODEL_NOT_FOUND`（不重试）、
   `429 → RATE_LIMITED`（尊重 `Retry-After`）、`5xx → SERVER_ERROR`（重试）、
@@ -359,10 +361,10 @@ Expected: 列出 4 个 `.md`
 
 ```python
 def test_llm_doctor_without_config_exits_3(monkeypatch) -> None:
-    for k in ("LLM_BASE_URL", "LLM_API_KEY"):
+    for k in ("BLOG_FEEDS_LLM_BASE_URL", "BLOG_FEEDS_LLM_API_KEY"):
         monkeypatch.delenv(k, raising=False)
     r = subprocess.run([sys.executable, "feed.py", "llm", "doctor", "--json"],
-                       capture_output=True, text=True, env={**os.environ, "LLM_BASE_URL": "", "LLM_API_KEY": ""})
+                       capture_output=True, text=True, env={**os.environ, "BLOG_FEEDS_LLM_BASE_URL": "", "BLOG_FEEDS_LLM_API_KEY": ""})
     assert r.returncode == 3
     assert json.loads(r.stdout)["configured"] is False
 
@@ -380,7 +382,7 @@ def test_llm_doctor_reports_model_and_never_key(monkeypatch) -> None:
 
 ```bash
 # 有真实凭据时（人工提供）：
-LLM_BASE_URL=<user-provided> LLM_API_KEY=<user-provided> .venv/bin/python feed.py llm doctor --smoke --json
+BLOG_FEEDS_LLM_BASE_URL=<user-provided> BLOG_FEEDS_LLM_API_KEY=<user-provided> .venv/bin/python feed.py llm doctor --smoke --json
 # 无凭据时：
 .venv/bin/python feed.py llm doctor --json   # exit 3, configured=false
 ```

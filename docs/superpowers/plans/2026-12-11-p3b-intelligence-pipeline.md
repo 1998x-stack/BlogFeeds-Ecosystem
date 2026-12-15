@@ -1,10 +1,12 @@
 # P3-B 情报流水线（候选 / Triage / 深度分析 / 证据 / 综合 / 日报）— Implementation Plan
 
+> **2026-12-15 修订：** 共享流水线保留；新增 B1–B3，旧 Task8 评测纳入 B3/D3；迁移0006，证据绑定 snapshot_id。 以 [新版实施计划](2026-12-15-p3-p5-opportunity-engine.md) 及 DATA_MODEL §8 为准；不取消原安全与测试义务。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 把不可变 ArticleVersion 变成**可追溯的中文情报**：候选选择 → Triage → 深度分析 → 证据确定性校验 → 跨源综合 → 版本化 Daily Brief，全程受缓存与预算约束。
 
-**Architecture:** `intelligence/*` 为纯逻辑（无 DB），`application/intelligence_service.py` 负责编排与持久化，`storage/migrations/0005_*.sql` 建 11 张表。所有 LLM 输出先经 Pydantic 校验，所有证据经**确定性校验**才可发布。
+**Architecture:** `intelligence/*` 为纯逻辑（无 DB），`application/intelligence_service.py` 负责编排与持久化，`storage/migrations/0006_*.sql` 建 11 张表。所有 LLM 输出先经 Pydantic 校验，所有证据经**确定性校验**才可发布。
 
 **Tech Stack:** Pydantic v2、SQLite、aiohttp、现有 `LLMProvider` / `JobQueue` / `search`
 
@@ -34,7 +36,7 @@
 ## File Structure
 
 ```text
-src/blogfeeds/storage/migrations/0005_intelligence.sql
+src/blogfeeds/storage/migrations/0006_intelligence.sql
 src/blogfeeds/intelligence/candidates.py   # 候选选择 + 多样性配额
 src/blogfeeds/intelligence/cache.py        # 缓存 key + 命中查询
 src/blogfeeds/intelligence/budget.py       # BudgetManager（reserve/commit/release）
@@ -50,11 +52,11 @@ docs/evidence/P3/...
 
 ---
 
-### Task 1: 迁移 0005 —— 情报相关 11 张表
+### Task 1: 迁移 0006 —— 情报相关 11 张表
 
 **Files:**
-- Create: `src/blogfeeds/storage/migrations/0005_intelligence.sql`
-- Test: `tests/test_migration_0005.py`
+- Create: `src/blogfeeds/storage/migrations/0006_intelligence.sql`
+- Test: `tests/test_migration_0006.py`
 
 **Interfaces:**
 - Produces 表：`prompt_versions`、`llm_requests`、`llm_budget_usage`、`analysis_runs`、
@@ -96,7 +98,7 @@ def test_analysis_cannot_reference_missing_version(db: Database) -> None:
 
 - [ ] **Step 4: 运行确认为绿** → PASS
 
-- [ ] **Step 5: 提交** → `git commit -m "feat(p3b): 迁移 0005 情报表（不可变版本引用 + 简报版本化）"`
+- [ ] **Step 5: 提交** → `git commit -m "feat(p3b): 迁移 0006 情报表（不可变版本引用 + 简报版本化）"`
 
 ---
 
