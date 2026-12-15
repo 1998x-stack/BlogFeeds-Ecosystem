@@ -309,3 +309,7 @@ G2-B0 已 PASS，P2-B Task 1–7 也已交付；**当前入口是 P2-C**（待 P
 ## 12. P2-C Task 1 实施记录
 
 新增 0003_jobs_and_fts.sql（仅 jobs），校验状态、尝试次数、租约字段和终态时间的一致性；幂等键按 job_type 唯一。SQL 独立 SQLite 3.46.1 实验已执行，迁移前无 jobs，迁移后合法生命周期、10 类非法更新拒绝、幂等唯一性及 integrity/FK 通过。该实验不是全仓库测试；CI 以本 PR 实际结果为准。下一任务 Task11：不可变快照（0004）。JobQueue/Worker 尚未实现，G2 NOT COMPLETE。
+
+## 13. P2-C Task11 实施交接
+
+Task1 PR #6 已合并（296c594）。本分支增加0004、不可变快照/块/当前投影、旧库回填、attempt 关联、Unicode 证据验证、显式 Feed content 与保守 L3 判定。网页完整性未知默认 L2，旧 L3 复核降级并保留原尝试记录；长摘要绝不认作全文。真实评测仍归 Task9 Step6b，备份恢复完整产品/FTS 投影仍归 Task4/5，G2 NOT COMPLETE。CI 未确认不得合并。下一步 Task2/3 的 guarded commit 必须把业务写和租约检查放同事务（当前快照 helper 已接受调用者事务）。

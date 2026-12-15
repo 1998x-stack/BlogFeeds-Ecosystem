@@ -89,3 +89,21 @@ WHEN NEW.snapshot_id IS NOT NULL AND NOT EXISTS (
 BEGIN
     SELECT RAISE(ABORT, 'snapshot version mismatch');
 END;
+
+-- REPLACE can bypass delete triggers when recursive_triggers is off; reject duplicates up front.
+CREATE TRIGGER content_snapshots_no_replace BEFORE INSERT ON content_snapshots
+WHEN EXISTS (
+    SELECT 1 FROM content_snapshots s WHERE s.snapshot_id = NEW.snapshot_id
+        OR (s.version_id = NEW.version_id AND s.identity_hash = NEW.identity_hash)
+)
+BEGIN
+    SELECT RAISE(ABORT, 'immutable content snapshot');
+END;
+CREATE TRIGGER content_blocks_no_replace BEFORE INSERT ON content_blocks
+WHEN EXISTS (
+    SELECT 1 FROM content_blocks b
+    WHERE b.snapshot_id = NEW.snapshot_id AND b.block_id = NEW.block_id
+)
+BEGIN
+    SELECT RAISE(ABORT, 'immutable content block');
+END;

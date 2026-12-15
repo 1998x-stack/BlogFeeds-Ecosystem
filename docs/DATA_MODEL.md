@@ -262,7 +262,7 @@ DDL 唯一来源：`src/blogfeeds/storage/migrations/`（按序执行，每份�
 
 ## 8. P2-C / P3 / P4 增量契约（规划）
 
-当前新增 0003 jobs 迁移（本 PR 待 CI 验证）；0004 及以后尚未实现。以下为后续编号唯一权威。新增 migration 与 down/恢复步骤，升级前备份，不改已应用 SQL。
+0003 jobs 已合并；0004 快照迁移在独立 PR 中实现，待 CI 验证；0005 及以后尚未实现。以下为后续编号唯一权威。新增 migration 与 down/恢复步骤，升级前备份，不改已应用 SQL。
 
 | 版本 | 文件 | 归属 |
 |---|---|---|
@@ -298,3 +298,7 @@ job 业务写与完成状态同事务校验 lease_token。unknown 不等于0；�
 ### 8.3 迁移验收
 
 0004 先于 0005，0008 两领域先共同设计后应用。空库/旧库升级、幂等、原子失败回滚、checksum、历史 ID 保留、fencing、FK/integrity、备份恢复、FTS 与当前快照一致、历史证据可复核。P2 Task5 覆盖0003–0005；P3 各 PR 验证自身迁移。未运行写 NOT RUN。
+
+### 8.4 Task11 实施细化（待 CI 验证）
+
+snapshot_id 为 SQLite 整数主键；(version_id, identity_hash) 幂等。identity_hash 包含文本 hash、块结构、质量、来源、提取器及原始对象/哈希，不含时间；同文本但不同原始证据可保留不同快照。current_content_snapshots 复合 FK 防止跨版本投影。旧正文回填为 legacy_unknown，块结构未知则 plain，不虚构旧原始网页；已无法确认完整的历史 L3 降为 L1/L2，历史 attempt 原记录保留。0004 专用 Python 回填在 SQL 和 marker 同一事务内，固定迁移行为不得后改。显式 feed_content 单独存储并参与新 Feed 指纹，无显式正文的旧指纹不变。网页仅记录实际字节 hash，raw_object_ref=NULL 表示未保留原始对象；Feed 有真实对象才引用。快照与块拒绝 UPDATE/DELETE/REPLACE；删除保留证据的版本需未来显式审计方案。下游 FTS 必须从 current_content_snapshots 读取，不使用可变正文投影。备份恢复为本阶段安全回退路径；全局 down 工具仍归 Task5。

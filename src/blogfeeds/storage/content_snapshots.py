@@ -147,10 +147,13 @@ def ensure_initial_snapshot(conn: sqlite3.Connection, version_id: int, stamp: st
         )
         if quality != row["content_quality"]:
             conn.execute(
-                "UPDATE article_versions SET content_quality=?, extraction_status=? "
-                "WHERE version_id=?",
-                (quality, "failed" if quality == ContentQuality.L1_FEED_SUMMARY.value
-                 else "partial", version_id),
+                "UPDATE article_versions SET content_quality=?, extraction_status=?, "
+                "error_reason='legacy_completeness_unverified' WHERE version_id=?",
+                (
+                    quality,
+                    "failed" if quality == ContentQuality.L1_FEED_SUMMARY.value else "partial",
+                    version_id,
+                ),
             )
     else:
         blocks = tuple(
