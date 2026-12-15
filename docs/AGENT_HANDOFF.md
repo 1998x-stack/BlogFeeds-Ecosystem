@@ -249,7 +249,7 @@ HEAD `dda104f`，10/10 job `success`）——逐 job 结论、可复验命令与
 3. 读 `docs/ROADMAP.md` 的下一阶段（P2）。
 
 **被要求做 P2（知识基础 / 检索可靠性）**：
-1. 先读 `docs/superpowers/specs/2026-12-11-p2-p3-design.md` §4（决策 D-01..D-11）
+1. 先读本文件 §11、新产品规格与 `docs/superpowers/specs/2026-12-11-p2-p3-design.md` §4（决策 D-01..D-11）
    与 `docs/ACQUISITION_SPEC.md`、`ADR-002`；
 2. 保持 `reproduce_p0.py` 与 `mutation_check.py` 全绿；
 3. 真实网络改动必须在 `live_audit.py` 里留下前后对比数据。

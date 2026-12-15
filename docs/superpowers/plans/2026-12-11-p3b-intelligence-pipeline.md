@@ -14,10 +14,10 @@
 
 ## Global Constraints
 
-- 所有分析必须引用 **不可变 `version_id`**；历史 Brief 引用历史版本，不得自动指向最新版本。
+- 所有分析必须引用 **不可变 `snapshot_id`** 并保留其 Feed version_id；历史 Brief 引用历史快照，不得自动指向最新版本。
 - `REPORTED_FACT` / `REPORTED_FINDING` 类 claim 无 `SUPPORTED` 证据 → 不进入已发布 Brief。
 - 证据 offset 用 **Unicode 字符位置**，由代码重算，不由模型给出。
-- 缓存 key 必须含：`analysis_type, article_version_id, input_hash, provider, model,
+- 缓存 key 必须含：`analysis_type, snapshot_id, article_version_id, input_hash, provider, model,
   prompt_hash, schema_version, generation_parameters_hash`。
 - 预算：`reserve → commit/release`；无 usage 记 `NULL`；超预算不再派发新请求。
 - 禁止虚构论文/GitHub 链接/实验结果；禁止根据标题编造正文。
@@ -63,8 +63,8 @@ docs/evidence/P3/...
   `article_analyses`、`evidence_spans`、`claims`、`claim_evidence`、`briefings`、
   `briefing_revisions`、`briefing_articles`。
 - 关键约束：
-  - `article_analyses(version_id, analysis_type, cache_key)` UNIQUE，
-    `version_id` FK → `article_versions`，`prompt_version_id` FK → `prompt_versions`；
+  - `article_analyses(snapshot_id, analysis_type, cache_key)` UNIQUE，
+    `snapshot_id` FK → `content_snapshots`，`version_id` FK → `article_versions`（必须匹配 snapshot 所属版本），`prompt_version_id` FK → `prompt_versions`；
   - `evidence_spans(analysis_id, chunk_id, start_offset, end_offset)` FK → `article_analyses`；
   - `claims(analysis_id, claim_type, text)` FK → `article_analyses`；
   - `claim_evidence(claim_id, evidence_id)` PK 复合；
@@ -553,3 +553,7 @@ Expected: 各命令 stdout 为单个 JSON 文档；`usage` 中缺失 usage 显�
 git add scripts/intelligence_eval.py evaluation/intelligence_set.jsonl docs/evidence/P3 docs/INTELLIGENCE.md
 git commit -m "test(p3b): 情报冻结集评测（真实模型或 NOT_RUN 披露）+ docs/INTELLIGENCE.md"
 ```
+
+## 快照契约执行检查（2026-12-15）
+
+旧接口/测试示例中的 version_id 单独引用不足；Task1/2/4/5/6 实现时均须显式传入 snapshot_id，cache key/ChunkPlan/VerifiedEvidence/analysis row/manifest/brief references 绑定该 ID，并校验 article/version/snapshot 归属、Unicode offset/hash。增加同一 version 下 A/B 快照不同缓存、历史 A 证据仍可复核、错误归属拒绝、重复 quote 拒绝、失去租约拒写的失败测试；先调整旧示例签名再实现，不允许以可变正文完成旧测试来冒充证据门。Task3 release 只允许确认未派发或确定未计费请求，unknown usage 保守结算预留。

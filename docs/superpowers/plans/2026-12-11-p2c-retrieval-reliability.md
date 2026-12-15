@@ -60,8 +60,9 @@ Task 11 必须先于 Task 4 的索引契约冻结；Task 10 必须先于 Task 9 
 
 ```text
 src/blogfeeds/storage/migrations/0003_jobs_and_fts.sql
+src/blogfeeds/storage/migrations/0004_content_snapshots.sql
 src/blogfeeds/storage/migrations/0005_fts.sql
-src/blogfeeds/storage/migrations/down/{0003_jobs_and_fts,0005_fts}.down.sql   # 回滚脚本（需求 §13）
+src/blogfeeds/storage/migrations/down/{0003_jobs_and_fts,0004_content_snapshots,0005_fts}.down.sql   # 回滚脚本（需求 §13）
 src/blogfeeds/storage/jobs.py        # JobQueue：enqueue/claim/renew/complete/fail/cancel/recover
 src/blogfeeds/storage/backup.py      # create/verify/restore(plan)
 src/blogfeeds/storage/raw_retention.py  # raw 保留策略（Task 9）
@@ -334,7 +335,7 @@ def test_handler_exception_marks_retry_wait(queue) -> None:
 
   @dataclass(frozen=True)
   class SearchHit:
-      article_id: str; version_id: str; title: str; source_name: str
+      article_id: str; version_id: str; snapshot_id: str; title: str; source_name: str
       published_at: str | None; language: str | None
       content_quality: str; score: float; snippet: str
       highlights: tuple[str, ...]   # 在 title/snippet 中真实出现的检索词（去重保序）
@@ -344,7 +345,7 @@ def test_handler_exception_marks_retry_wait(queue) -> None:
   ```
 - `highlights` 的用途与契约：从 query 的检索词中取出**实际命中**的词（大小写不敏感，去重保序），
   供 UI 用 `<mark>` 渲染；**不得**返回 HTML 片段（CLI 输出纯文本，API 序列化为 `list[str]`）。
-  本字段是 P3-D 搜索页 E2E/单测的依据（P3-C 的 `/api/v1/search` 直接透传），
+  本字段是 P3-D 搜索页 E2E/单测的依据（P3-D API 的 `/api/v1/search` 直接透传），
   **不要**在 P3-D 里另造一套客户端高亮规则。
 - 路由规则（写进 docstring）：
   - 含 CJK 且去空白长度 ≥ 3 → `article_fts_trigram`，查询串用双引号短语（trigram 需 ≥3 字符）；
@@ -353,8 +354,7 @@ def test_handler_exception_marks_retry_wait(queue) -> None:
     因为 trigram 无法匹配 <3 字符）。
 - 特殊字符清洗：`"` 转义成 `""`，去掉 `(`,`)`,`*`（ASCII 分支除外前缀），`NEAR`/`OR`/`AND`/`NOT` 作为普通词处理。
 - `ORDER BY bm25(...) ASC`；`score = -bm25(...)`（对外为正数，越大越相关）。
-- 触发器同步：`article_versions` INSERT/UPDATE 后更新 FTS（`content=''` 外部内容表，
-  用 `article_fts(rowid, title, summary, content_text, author, source_name)` + 手工 `INSERT`/`DELETE`）。
+- 索引同步：文章当前 snapshot 投影变更时事务内更新 FTS；title/summary/author/source 与该版本对应。保留历史快照但不默认索引旧正文。选择独立 FTS 表，明确 INSERT/DELETE，验证当前投影与索引一致。
 
 - [ ] **Step 1: 写失败测试**
 
@@ -393,8 +393,7 @@ def test_two_char_chinese_query_uses_like_fallback(db_with_articles) -> None:
 
 - [ ] **Step 3: 实现迁移 + `search`**
 
-> 实现提示：trigram 表需要 `tokenize='trigram'`；外部内容表要用 `content='article_versions', content_rowid='rowid'`
-> 或独立表 + 触发器。选择**独立表 + 明确 INSERT/DELETE**（更易测试，避免外部内容表的一致性问题）。
+> 实现提示：trigram 表使用 `tokenize='trigram'`；独立表 + 明确 INSERT/DELETE，与当前 snapshot 投影同事务。短 CJK 查询参数化 LIKE 兜底，限制扫描预算，区分排序策略，不伪造 BM25。
 
 - [ ] **Step 4: 运行确认为绿** → `pytest tests/test_search.py -v` → PASS
 
@@ -414,7 +413,7 @@ Expected: `{"total": N, "hits": [...]}`，命中含 `snippet`（高亮用 `<mark
 
 **Files:**
 - Create: `src/blogfeeds/storage/backup.py`
-- Create: `src/blogfeeds/storage/migrations/down/0003_jobs_and_fts.down.sql`、`.../0005_fts.down.sql`
+- Create: `src/blogfeeds/storage/migrations/down/0003_jobs_and_fts.down.sql`、`.../0004_content_snapshots.down.sql`、`.../0005_fts.down.sql`
 - Modify: `src/blogfeeds/cli.py`、`src/blogfeeds/cli_jobs.py`（`db upgrade` / `db downgrade`）
 - Test: `tests/test_backup.py`、`tests/test_db_upgrade.py`
 
@@ -440,7 +439,7 @@ Expected: `{"total": N, "hits": [...]}`，命中含 `snippet`（高亮用 `<mark
     备份 `verify_backup` 不过则**不升级**（退出码 3）；升级失败保留备份路径并打到 stderr。
   - `blogfeeds db downgrade --to N`：按 `migrations/down/NNNN_*.down.sql` **逆序**应用，同样先备份；
     无 down 脚本的版本必须显式报错（`no_down_script`），**不**静默跳过。
-  - `0002` 的 down 脚本已在 P2-B Task 3 交付；`0003`/`0004` 的 down 脚本在本任务交付。
+  - 先核查 0002 down 脚本是否真实存在（不可仅据 P2-B 计划宣称交付），缺失需补齐；本任务验证 0003/0004/0005 的 down 与备份恢复。
 
 - [ ] **Step 1: 写失败测试**
 
@@ -632,7 +631,7 @@ Expected: 全部 exit 0
 
 - [ ] **Step 3: 判定**
 
-只有 16 项全部满足才写 `G2 PASS`；任何一项 NOT_RUN 或失败 → `G2 NOT COMPLETE`，
+只有原 16 项全部满足，且 Task10/11 的真实回归、不可变快照/证据回溯、短词检索与迁移/恢复契约均通过，才写 `G2 PASS`；任何一项 NOT_RUN 或失败 → `G2 NOT COMPLETE`，
 并列出阻塞项。**不得**为了让流程继续而降低判据。
 
 - [ ] **Step 4: 更新 gotchas**（新增条目必须含 Problem / Symptom / Reproduction / Root cause / Fix / Regression test / Actual result / Remaining risk）
