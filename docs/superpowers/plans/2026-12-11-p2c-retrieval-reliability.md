@@ -4,7 +4,7 @@
 
 **Goal:** 提供持久任务队列、中英文全文检索、一致性备份与恢复，并以真实基准与故障注入数据填充 Gate G2 证据。
 
-**Architecture:** 全部落在 SQLite：`storage/jobs.py` 实现租约式 at-least-once 队列；`storage/migrations/0003_*.sql` 建 FTS5 双索引与触发器同步；`retrieval/search.py` 做查询路由 + 参数化 FTS + BM25；`storage/backup.py` 用 `VACUUM INTO`；`runtime/worker.py` 驱动任务。
+**Architecture:** 全部落在 SQLite：`storage/jobs.py` 实现租约式 at-least-once 队列；`storage/migrations/0005_*.sql` 建 FTS5 双索引与触发器同步；`retrieval/search.py` 做查询路由 + 参数化 FTS + BM25；`storage/backup.py` 用 `VACUUM INTO`；`runtime/worker.py` 驱动任务。
 
 **Tech Stack:** SQLite（FTS5、trigram、`VACUUM INTO`）、Python `sqlite3`、pytest
 
@@ -60,8 +60,9 @@ Task 11 必须先于 Task 4 的索引契约冻结；Task 10 必须先于 Task 9 
 
 ```text
 src/blogfeeds/storage/migrations/0003_jobs_and_fts.sql
-src/blogfeeds/storage/migrations/0004_fts.sql
-src/blogfeeds/storage/migrations/down/{0003_jobs_and_fts,0004_fts}.down.sql   # 回滚脚本（需求 §13）
+src/blogfeeds/storage/migrations/0004_content_snapshots.sql
+src/blogfeeds/storage/migrations/0005_fts.sql
+src/blogfeeds/storage/migrations/down/{0003_jobs_and_fts,0004_content_snapshots,0005_fts}.down.sql   # 回滚脚本（需求 §13）
 src/blogfeeds/storage/jobs.py        # JobQueue：enqueue/claim/renew/complete/fail/cancel/recover
 src/blogfeeds/storage/backup.py      # create/verify/restore(plan)
 src/blogfeeds/storage/raw_retention.py  # raw 保留策略（Task 9）
@@ -314,7 +315,7 @@ def test_handler_exception_marks_retry_wait(queue) -> None:
 ### Task 4: FTS5 双索引 + 查询路由 + 高亮
 
 **Files:**
-- Create: `src/blogfeeds/storage/migrations/0004_fts.sql`
+- Create: `src/blogfeeds/storage/migrations/0005_fts.sql`
 - Create: `src/blogfeeds/retrieval/search.py`
 - Test: `tests/test_search.py`
 
@@ -334,7 +335,7 @@ def test_handler_exception_marks_retry_wait(queue) -> None:
 
   @dataclass(frozen=True)
   class SearchHit:
-      article_id: str; version_id: str; title: str; source_name: str
+      article_id: str; version_id: str; snapshot_id: str; title: str; source_name: str
       published_at: str | None; language: str | None
       content_quality: str; score: float; snippet: str
       highlights: tuple[str, ...]   # 在 title/snippet 中真实出现的检索词（去重保序）
@@ -344,7 +345,7 @@ def test_handler_exception_marks_retry_wait(queue) -> None:
   ```
 - `highlights` 的用途与契约：从 query 的检索词中取出**实际命中**的词（大小写不敏感，去重保序），
   供 UI 用 `<mark>` 渲染；**不得**返回 HTML 片段（CLI 输出纯文本，API 序列化为 `list[str]`）。
-  本字段是 P3-D 搜索页 E2E/单测的依据（P3-C 的 `/api/v1/search` 直接透传），
+  本字段是 P3-D 搜索页 E2E/单测的依据（P3-D API 的 `/api/v1/search` 直接透传），
   **不要**在 P3-D 里另造一套客户端高亮规则。
 - 路由规则（写进 docstring）：
   - 含 CJK 且去空白长度 ≥ 3 → `article_fts_trigram`，查询串用双引号短语（trigram 需 ≥3 字符）；
@@ -353,8 +354,7 @@ def test_handler_exception_marks_retry_wait(queue) -> None:
     因为 trigram 无法匹配 <3 字符）。
 - 特殊字符清洗：`"` 转义成 `""`，去掉 `(`,`)`,`*`（ASCII 分支除外前缀），`NEAR`/`OR`/`AND`/`NOT` 作为普通词处理。
 - `ORDER BY bm25(...) ASC`；`score = -bm25(...)`（对外为正数，越大越相关）。
-- 触发器同步：`article_versions` INSERT/UPDATE 后更新 FTS（`content=''` 外部内容表，
-  用 `article_fts(rowid, title, summary, content_text, author, source_name)` + 手工 `INSERT`/`DELETE`）。
+- 索引同步：文章当前 snapshot 投影变更时事务内更新 FTS；title/summary/author/source 与该版本对应。保留历史快照但不默认索引旧正文。选择独立 FTS 表，明确 INSERT/DELETE，验证当前投影与索引一致。
 
 - [ ] **Step 1: 写失败测试**
 
@@ -393,8 +393,7 @@ def test_two_char_chinese_query_uses_like_fallback(db_with_articles) -> None:
 
 - [ ] **Step 3: 实现迁移 + `search`**
 
-> 实现提示：trigram 表需要 `tokenize='trigram'`；外部内容表要用 `content='article_versions', content_rowid='rowid'`
-> 或独立表 + 触发器。选择**独立表 + 明确 INSERT/DELETE**（更易测试，避免外部内容表的一致性问题）。
+> 实现提示：trigram 表使用 `tokenize='trigram'`；独立表 + 明确 INSERT/DELETE，与当前 snapshot 投影同事务。短 CJK 查询参数化 LIKE 兜底，限制扫描预算，区分排序策略，不伪造 BM25。
 
 - [ ] **Step 4: 运行确认为绿** → `pytest tests/test_search.py -v` → PASS
 
@@ -414,7 +413,7 @@ Expected: `{"total": N, "hits": [...]}`，命中含 `snippet`（高亮用 `<mark
 
 **Files:**
 - Create: `src/blogfeeds/storage/backup.py`
-- Create: `src/blogfeeds/storage/migrations/down/0003_jobs_and_fts.down.sql`、`.../0004_fts.down.sql`
+- Create: `src/blogfeeds/storage/migrations/down/0003_jobs_and_fts.down.sql`、`.../0004_content_snapshots.down.sql`、`.../0005_fts.down.sql`
 - Modify: `src/blogfeeds/cli.py`、`src/blogfeeds/cli_jobs.py`（`db upgrade` / `db downgrade`）
 - Test: `tests/test_backup.py`、`tests/test_db_upgrade.py`
 
@@ -440,7 +439,7 @@ Expected: `{"total": N, "hits": [...]}`，命中含 `snippet`（高亮用 `<mark
     备份 `verify_backup` 不过则**不升级**（退出码 3）；升级失败保留备份路径并打到 stderr。
   - `blogfeeds db downgrade --to N`：按 `migrations/down/NNNN_*.down.sql` **逆序**应用，同样先备份；
     无 down 脚本的版本必须显式报错（`no_down_script`），**不**静默跳过。
-  - `0002` 的 down 脚本已在 P2-B Task 3 交付；`0003`/`0004` 的 down 脚本在本任务交付。
+  - 先核查 0002 down 脚本是否真实存在（不可仅据 P2-B 计划宣称交付），缺失需补齐；本任务验证 0003/0004/0005 的 down 与备份恢复。
 
 - [ ] **Step 1: 写失败测试**
 
@@ -632,7 +631,7 @@ Expected: 全部 exit 0
 
 - [ ] **Step 3: 判定**
 
-只有 16 项全部满足才写 `G2 PASS`；任何一项 NOT_RUN 或失败 → `G2 NOT COMPLETE`，
+只有原 16 项全部满足，且 Task10/11 的真实回归、不可变快照/证据回溯、短词检索与迁移/恢复契约均通过，才写 `G2 PASS`；任何一项 NOT_RUN 或失败 → `G2 NOT COMPLETE`，
 并列出阻塞项。**不得**为了让流程继续而降低判据。
 
 - [ ] **Step 4: 更新 gotchas**（新增条目必须含 Problem / Symptom / Reproduction / Root cause / Fix / Regression test / Actual result / Remaining risk）
@@ -680,7 +679,7 @@ git commit -m "docs(p2c): Gate G2 报告与文档同步"
   `source_state.last_checked_at`（`--retry-failed` 也依赖前者）。
   判据：`consecutive_failures >= breaker_failure_threshold` 且 `now - last_checked_at < breaker_cooldown_seconds`
   → 本轮跳过；一旦开跑并成功，P1 既有语义就把 `consecutive_failures` 归零。
-  这样 P2-C 不新增迁移编号（`0003`/`0004` 保持不变，`0005` 留给 P3-B，见 spec §10 的编号表）。
+  本 Task9 不新增迁移编号；Task1/11/4 分别占0003/0004/0005，P3-B 从0006开始，见 DATA_MODEL §8。
 - `connect_timeout_seconds`：`aiohttp.ClientTimeout(total=request_timeout, connect=connect_timeout)`，
   两者不再共用一个值；`tests/test_acquisition.py` 用"连接不响应 + 小 connect 超时"锁定。
 - raw 保留策略：内容寻址目录只允许删**没有任何 `raw_objects` 行引用**且超过 `raw_retention_days`
@@ -756,3 +755,7 @@ def test_raw_gc_never_deletes_referenced_objects(tmp_path: Path) -> None:
 - [ ] 修正质量判定：区分 Feed 正文与 summary，不能用摘要 HTML 字符数 >=1200 自动认定全文；长摘要、纯标签、付费墙/截断页面使用保守等级，真实样本人工评测。若现有 feed parser 丢失内容来源，向上游补充契约。
 - [ ] 测试 A→B→A 正文变化、同等级重提取、相同内容复用、失败不降级、旧快照可按原 offset/hash 复核、备份恢复与 FTS 当前投影一致；下游 P3 证据绑定快照 ID 而非可变版本投影。
 - [ ] 完成必要迁移、冻结真实评测集和验收证据。不得将这一计划描述为已经实现。
+
+## 2026-12-15 迁移及顺序补充（现行权威）
+
+Task1 建0003 jobs；Task11 建0004_content_snapshots.sql 与回滚/备份测试，完成证据快照与保守质量判定；Task2/3/4（0005_fts.sql）随后，FTS 当前投影来自 snapshot。Task5 回滚与恢复覆盖0003/0004/0005，Task6 检查历史证据 FK/hash。Task10 在 Task9 Step6 前；Task9 Step6/6b 在 Task7 前；Task8 G2 最后。0001/0002 不改。Task4 的1–2字符查询不可走 trigram MATCH，unicode61 或参数化有界子串兜底，测试短中文、AI、C++ 及查询预算。业务写入与 job 完成状态同租约校验事务。此补充优先于上文旧编号与例；P3 修订不扩大 P2 范围。

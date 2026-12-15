@@ -1,5 +1,7 @@
 # P3-C 应用 API（FastAPI / Jobs / SSE / 安全）— Implementation Plan
 
+> **2026-12-15 修订：** 本 API 技术计划全部归 P3-D（旧 Task1–6），不再代表 P3-C；新增领域端点见 D1。 以 [新版实施计划](2026-12-15-p3-p5-opportunity-engine.md) 及 DATA_MODEL §8 为准；不取消原安全与测试义务。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 用 FastAPI 暴露与 CLI **完全相同**的业务服务；任务进度来自真实 worker，SSE 可重连，默认仅本地监听且不泄漏任何凭据。
@@ -12,7 +14,7 @@
 
 ## Global Constraints
 
-- 默认 `WEB_HOST=127.0.0.1`；绑定非 loopback 必须 `WEB_ALLOW_REMOTE=1` **且**配置 `WEB_TOKEN`，否则拒绝启动。
+- 默认 `BLOG_FEEDS_WEB_HOST=127.0.0.1`；绑定非 loopback 必须 `BLOG_FEEDS_WEB_ALLOW_REMOTE=1` **且**配置 `BLOG_FEEDS_WEB_TOKEN`，否则拒绝启动。
 - 变更类请求（POST/PATCH/DELETE）必须通过 Origin 同源校验 + `X-Requested-With: blogfeeds`。
 - `GET /api/v1/system/config` 不得返回任何 secret，只返回 `api_key_configured: bool`。
 - `POST /api/v1/jobs` 只接受白名单 `job_type`，禁止任意 handler 名/任意函数；白名单常量为
@@ -322,8 +324,8 @@ def test_disconnect_does_not_cancel_job(tmp_app, queue) -> None:
 **Interfaces:**
 - Produces：`blogfeeds serve [--host 127.0.0.1] [--port 8000] [--no-web]`。
 - 中间件：
-  1. `HostGuard`：非 loopback 且无 `WEB_ALLOW_REMOTE=1`+`WEB_TOKEN` → 启动失败（退出码 3）；
-  2. `OriginGuard`：变更方法校验 `Origin`/`Referer` 属于 `WEB_ALLOWED_ORIGINS`；
+  1. `HostGuard`：非 loopback 且无 `BLOG_FEEDS_WEB_ALLOW_REMOTE=1`+`BLOG_FEEDS_WEB_TOKEN` → 启动失败（退出码 3）；
+  2. `OriginGuard`：变更方法校验 `Origin`/`Referer` 属于 `BLOG_FEEDS_WEB_ALLOWED_ORIGINS`；
   3. `CsrfHeader`：变更方法要求 `X-Requested-With: blogfeeds`；
   4. `RequestSizeLimit`（默认 1 MiB）；
   5. `RequestId` + 结构化访问日志（不记录 body / header 中的 secret）。
@@ -353,8 +355,8 @@ def test_system_config_never_leaks_secret(tmp_app) -> None:
 def test_remote_bind_without_token_refuses_to_start(monkeypatch) -> None:
     r = subprocess.run([sys.executable, "feed.py", "serve", "--host", "0.0.0.0", "--no-web"],
                        capture_output=True, text=True,
-                       env={**os.environ, "WEB_ALLOW_REMOTE": "", "WEB_TOKEN": ""})
-    assert r.returncode == 3 and "WEB_ALLOW_REMOTE" in r.stderr
+                       env={**os.environ, "BLOG_FEEDS_WEB_ALLOW_REMOTE": "", "BLOG_FEEDS_WEB_TOKEN": ""})
+    assert r.returncode == 3 and "BLOG_FEEDS_WEB_ALLOW_REMOTE" in r.stderr
 
 
 def test_api_404_is_not_spa_fallback(tmp_app_with_spa) -> None:

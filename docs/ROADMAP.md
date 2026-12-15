@@ -30,14 +30,14 @@
 证据：`docs/phases/P1.md`、`docs/evidence/{live-source-audit,benchmark-results}.json`、
 `docs/evidence/regression-results.md`、`docs/ACQUISITION_SPEC.md`。
 
-## Phase 2 — 知识基础与检索可靠性（计划中）
+## Phase 2 — 知识基础与检索可靠性（P2-C 待实现）
 
 | 子阶段 | 范围 | 状态 |
 |--------|------|------|
-| P2-A | 仓库治理 + 历史资产安全迁移（`legacy/` 受版本控制、子包化、文档收敛） | **进行中** |
+| P2-A | 仓库治理 + 历史资产安全迁移（`legacy/` 受版本控制、子包化、文档收敛） | **已完成（PR #1）** |
 | **P2-B.0** | **关键加固（Gate G2-B0）**：迁移原子性 + checksum、DNS 解析与连接绑定、文章身份冲突、入库失败恢复 | **已完成（G2-B0 PASS）** |
 | P2-B | 身份/版本完善、正文提取（Trafilatura + 降级链）、legacy Markdown 导入、冻结评测集 | **Task 1–7 已完成**（`pytest -q` 530 passed，迁移 `0002`）；**Task 8 冻结评测集延后**：库内 207 篇均为 legacy 导入（无正文/结构块/语言），Task 8 要求真实数据，不允许伪造 → 改由 P2-C Task 9 Step 6b 承接 |
-| P2-C | Job Queue、FTS5 检索、备份/恢复、基准、采集可靠性四项（熔断 / 连接超时 / `Retry-After` HTTP-date / raw 保留） | 未开始 |
+| P2-C | Job Queue、FTS5 检索、备份/恢复、基准、采集可靠性四项、Task10 G37/G39/G40、Task11 不可变快照 G46/G47 | 未开始 |
 
 **P2-B.0 是一个门控阶段，有自己的计划文件**（[计划](superpowers/plans/2026-12-11-p2b0-critical-hardening.md)，5 个任务），
 承接四个已核实缺陷：BF-DB-001（迁移不是原子的、无 checksum）、G36（DNS 校验与实际连接 TOCTOU）、
@@ -72,34 +72,22 @@ P2-B 的证据：`docs/evidence/P2/knowledge-evaluation.md`（Task 1–2 / 4–5
 `docs/evidence/P2/migration-report.md`（迁移 0002 与 legacy 导入真实计数）。
 计划：`docs/superpowers/plans/`（强制顺序见其 `README.md`）。
 
-## Phase 3 — LLM 情报流水线（未开始）
+## Phase 3–5 — Indie Developer Intelligence（未开始）
 
-| 子阶段 | 范围 | 状态 |
-|--------|------|------|
-| P3-A | LLM Provider 抽象、配置、Prompt 安全、真实连通性证据 | 未开始 |
-| P3-B | 情报流水线与简报（确定性证据门 + Reviewer） | 未开始 |
-| P3-C | FastAPI + Jobs API + SSE（`blogfeeds serve` 在这一阶段才有） | 未开始 |
-| P3-D | Web Workspace + 设计系统 + 18 项浏览器 E2E | 未开始 |
+九轮访谈确定新产品定位，见 [PRD](PRD.md) 与 [产品规格](OPPORTUNITY_ENGINE_SPEC.md)。版本为建议发布标识，非已发布。
 
-Exit gate **G3**：真实 iagent/standard 调用、证据可追溯、中文 Brief、API 契约、浏览器 E2E、
-无 secret 泄漏。若真实 LLM 不可用，判 **NOT COMPLETE** 并标注 `REAL_LLM_TEST_NOT_RUN`，
-不用假数据充数。证据写入 `docs/evidence/P3/`。
+| 阶段 | 版本 | 范围 | 状态 |
+|---|---|---|---|
+| P2-C | v0.3 | jobs/不可变快照/FTS/备份/真实源审计、G2 | 待实现 |
+| P3-A | v0.4 | iagent/standard Provider、Schema、Prompt、安全 | 未开始 |
+| P3-B | v0.5 | 共享情报、Opportunity Engine、证据、排名、日报 | 未开始 |
+| P3-C | v0.6 | Technical Asset & Engineering Pattern | 未开始 |
+| P3-D | v0.7 | FastAPI + Jobs/SSE + React Opportunity-first Workspace | 未开始 |
+| P4 | v0.8 | 分级引用追踪、主动搜索、商业证据更新、反馈 | 未开始 |
+| P5 | v1.0 | 长期运行、恢复、安全、生产加固 | 未开始 |
 
-## 现在明确**没有**的东西
+G2 前不实施 P3。G3：真实 iagent/standard、三类真实评测、证据、预算/缓存、CLI/API、原18项及新增浏览器 E2E、无泄漏；无真实模型写 REAL_LLM_TEST_NOT_RUN，G3 NOT COMPLETE。P4 在 G3 后，G4 需真实外部研究/成本/证据/恢复；G5 需长期运行与回归。详见 [新版实施计划](superpowers/plans/2026-12-15-p3-p5-opportunity-engine.md)。
 
-| 能力 | 现状 | 归属 |
-|------|------|------|
-| LLM 摘要 / 简报生成 | 不存在（只有确定性 Markdown 产物） | P3-B |
-| HTTP API / `blogfeeds serve` | 不存在 | P3-C |
-| Web UI | 不存在（无 `web/` 目录） | P3-D |
-| 全文检索（FTS5） | 不存在（只有 SQLite 结构化查询） | P2-C |
-| Job Queue / 后台 worker | 不存在（`fetch` 是前台一次性进程） | P2-C |
-| 正文提取（Trafilatura） | 已可运行（`feed.py extract --pending/--article`、`fetch --extract`），按等级 L0–L3 分级；**真实网页上的抽取质量未测量**（NOT RUN） | 能力归 P2-B（已完成）；真实度量与冻结评测集归 P2-C Task 9 Step 6/6b |
-| `rsshub` fetcher | 占位实现：`is_available()` 返回 `False`，链路里被跳过 | **无计划归属**（只保留占位，不承诺实现） |
-| `html_parse` fetcher | 占位实现：同上 | **无计划归属**（只保留占位，不承诺实现） |
-| 多用户 / 鉴权 / 移动端 | 明确不做 | — |
+当前 P2-C 的 jobs/FTS/不可变快照/真实正文评测均未完成；LLM、三个实体、API/Web、外部研究均未实现；rsshub/html_parse 占位无实现承诺。多用户、移动端、自动代码开发不做。76/92 为历史真实覆盖率，非最新实测；P2-B Task8 仍待 Task9 Step6b。当前基线 PR #4 6dc76a4 修复 G45；G2 NOT COMPLETE。
 
-规格：`docs/superpowers/specs/2026-12-11-p2-p3-design.md`；计划与强制顺序：
-`docs/superpowers/plans/README.md`。
-CLI / API 的**权威清单**与“需求章节 → 归属计划+任务”的登记表在同一份 spec 的 §3.3
-（哪些做、哪些显式不做，以及为什么）。
+强制顺序见 [计划索引](superpowers/plans/README.md)，迁移见 [DATA_MODEL](DATA_MODEL.md) §8。

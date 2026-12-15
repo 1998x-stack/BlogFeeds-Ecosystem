@@ -1,10 +1,12 @@
 # P3-B 情报流水线（候选 / Triage / 深度分析 / 证据 / 综合 / 日报）— Implementation Plan
 
+> **2026-12-15 修订：** 共享流水线保留；新增 B1–B3，旧 Task8 评测纳入 B3/D3；迁移0006，证据绑定 snapshot_id。 以 [新版实施计划](2026-12-15-p3-p5-opportunity-engine.md) 及 DATA_MODEL §8 为准；不取消原安全与测试义务。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 把不可变 ArticleVersion 变成**可追溯的中文情报**：候选选择 → Triage → 深度分析 → 证据确定性校验 → 跨源综合 → 版本化 Daily Brief，全程受缓存与预算约束。
 
-**Architecture:** `intelligence/*` 为纯逻辑（无 DB），`application/intelligence_service.py` 负责编排与持久化，`storage/migrations/0005_*.sql` 建 11 张表。所有 LLM 输出先经 Pydantic 校验，所有证据经**确定性校验**才可发布。
+**Architecture:** `intelligence/*` 为纯逻辑（无 DB），`application/intelligence_service.py` 负责编排与持久化，`storage/migrations/0006_*.sql` 建 11 张表。所有 LLM 输出先经 Pydantic 校验，所有证据经**确定性校验**才可发布。
 
 **Tech Stack:** Pydantic v2、SQLite、aiohttp、现有 `LLMProvider` / `JobQueue` / `search`
 
@@ -12,10 +14,10 @@
 
 ## Global Constraints
 
-- 所有分析必须引用 **不可变 `version_id`**；历史 Brief 引用历史版本，不得自动指向最新版本。
+- 所有分析必须引用 **不可变 `snapshot_id`** 并保留其 Feed version_id；历史 Brief 引用历史快照，不得自动指向最新版本。
 - `REPORTED_FACT` / `REPORTED_FINDING` 类 claim 无 `SUPPORTED` 证据 → 不进入已发布 Brief。
 - 证据 offset 用 **Unicode 字符位置**，由代码重算，不由模型给出。
-- 缓存 key 必须含：`analysis_type, article_version_id, input_hash, provider, model,
+- 缓存 key 必须含：`analysis_type, snapshot_id, article_version_id, input_hash, provider, model,
   prompt_hash, schema_version, generation_parameters_hash`。
 - 预算：`reserve → commit/release`；无 usage 记 `NULL`；超预算不再派发新请求。
 - 禁止虚构论文/GitHub 链接/实验结果；禁止根据标题编造正文。
@@ -34,7 +36,7 @@
 ## File Structure
 
 ```text
-src/blogfeeds/storage/migrations/0005_intelligence.sql
+src/blogfeeds/storage/migrations/0006_intelligence.sql
 src/blogfeeds/intelligence/candidates.py   # 候选选择 + 多样性配额
 src/blogfeeds/intelligence/cache.py        # 缓存 key + 命中查询
 src/blogfeeds/intelligence/budget.py       # BudgetManager（reserve/commit/release）
@@ -50,19 +52,19 @@ docs/evidence/P3/...
 
 ---
 
-### Task 1: 迁移 0005 —— 情报相关 11 张表
+### Task 1: 迁移 0006 —— 情报相关 11 张表
 
 **Files:**
-- Create: `src/blogfeeds/storage/migrations/0005_intelligence.sql`
-- Test: `tests/test_migration_0005.py`
+- Create: `src/blogfeeds/storage/migrations/0006_intelligence.sql`
+- Test: `tests/test_migration_0006.py`
 
 **Interfaces:**
 - Produces 表：`prompt_versions`、`llm_requests`、`llm_budget_usage`、`analysis_runs`、
   `article_analyses`、`evidence_spans`、`claims`、`claim_evidence`、`briefings`、
   `briefing_revisions`、`briefing_articles`。
 - 关键约束：
-  - `article_analyses(version_id, analysis_type, cache_key)` UNIQUE，
-    `version_id` FK → `article_versions`，`prompt_version_id` FK → `prompt_versions`；
+  - `article_analyses(snapshot_id, analysis_type, cache_key)` UNIQUE，
+    `snapshot_id` FK → `content_snapshots`，`version_id` FK → `article_versions`（必须匹配 snapshot 所属版本），`prompt_version_id` FK → `prompt_versions`；
   - `evidence_spans(analysis_id, chunk_id, start_offset, end_offset)` FK → `article_analyses`；
   - `claims(analysis_id, claim_type, text)` FK → `article_analyses`；
   - `claim_evidence(claim_id, evidence_id)` PK 复合；
@@ -96,7 +98,7 @@ def test_analysis_cannot_reference_missing_version(db: Database) -> None:
 
 - [ ] **Step 4: 运行确认为绿** → PASS
 
-- [ ] **Step 5: 提交** → `git commit -m "feat(p3b): 迁移 0005 情报表（不可变版本引用 + 简报版本化）"`
+- [ ] **Step 5: 提交** → `git commit -m "feat(p3b): 迁移 0006 情报表（不可变版本引用 + 简报版本化）"`
 
 ---
 
@@ -551,3 +553,7 @@ Expected: 各命令 stdout 为单个 JSON 文档；`usage` 中缺失 usage 显�
 git add scripts/intelligence_eval.py evaluation/intelligence_set.jsonl docs/evidence/P3 docs/INTELLIGENCE.md
 git commit -m "test(p3b): 情报冻结集评测（真实模型或 NOT_RUN 披露）+ docs/INTELLIGENCE.md"
 ```
+
+## 快照契约执行检查（2026-12-15）
+
+旧接口/测试示例中的 version_id 单独引用不足；Task1/2/4/5/6 实现时均须显式传入 snapshot_id，cache key/ChunkPlan/VerifiedEvidence/analysis row/manifest/brief references 绑定该 ID，并校验 article/version/snapshot 归属、Unicode offset/hash。增加同一 version 下 A/B 快照不同缓存、历史 A 证据仍可复核、错误归属拒绝、重复 quote 拒绝、失去租约拒写的失败测试；先调整旧示例签名再实现，不允许以可变正文完成旧测试来冒充证据门。Task3 release 只允许确认未派发或确定未计费请求，unknown usage 保守结算预留。

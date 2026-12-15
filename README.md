@@ -1,9 +1,9 @@
 # BlogFeeds-Ecosystem
 
-抓取 **92 个独立技术博客** 的 RSS，每天生成每源摘要、合并产物与元数据索引。
+面向独立开发者的本地优先技术资产与 Micro SaaS 商业机会发现引擎（目标）。当前支持 **92 个独立技术博客** RSS 增量采集、SQLite 与正文提取；机会/资产/模式/Web 尚未实现。
 
-> 当前状态：**P0 工程基线 + P0.5（移除 ClashX）+ P1（可靠采集引擎）已完成**。
-> 下一步见 [docs/ROADMAP.md](docs/ROADMAP.md)。
+> 当前 P0/P0.5/P1/P2-A/P2-B.0 已完成，P2-B Task1–7 已完成；P2-C/G2 待实现，真实正文评测集未完成。
+> 需求见 [PRD](docs/PRD.md) 与 [产品规格](docs/OPPORTUNITY_ENGINE_SPEC.md)，下一步见 [ROADMAP](docs/ROADMAP.md)。
 
 ## 快速开始
 
@@ -109,7 +109,7 @@ feed.py → blogfeeds.cli ─┬─ fetch  → application.fetch_service.Ingesti
 ```bash
 .venv/bin/ruff check . && .venv/bin/ruff format --check .
 .venv/bin/mypy
-.venv/bin/python -m pytest -q               # 全量 pytest（当前 350 个用例，取自 docs/evidence/gate-commands.md）
+.venv/bin/python -m pytest -q               # 全量 pytest（实际数量以本次输出为准）
 .venv/bin/python scripts/reproduce_p0.py    # P0 缺陷探针（期望 10/10 ABSENT）
 .venv/bin/python scripts/mutation_check.py  # 变异验证（期望 9/9）
 bash scripts/verify_p1.sh --clean           # 完整验收 → docs/evidence/regression-results.md
@@ -141,7 +141,7 @@ CI：`.github/workflows/ci.yml`（secret-scan / lint / mypy / pytest 3.9+3.11+3.
 | [docs/PRD.md](docs/PRD.md) | 需求、目标、验收标准 |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 分层、设计决策 |
 | [docs/DATA_MODEL.md](docs/DATA_MODEL.md) | 全部数据契约 |
-| [docs/ROADMAP.md](docs/ROADMAP.md) | P0–P3 阶段、现状与 exit gate |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | P0–P5 阶段、现状与 exit gate |
 | [docs/SECURITY.md](docs/SECURITY.md) | 威胁模型、凭据处置 |
 | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | 安装/运行/测试/数据目录/故障排查 |
 | [docs/ACQUISITION_SPEC.md](docs/ACQUISITION_SPEC.md) | 采集行为规范（状态机/并发/重试/SSRF） |
