@@ -431,12 +431,12 @@ def test_missing_applied_migration_file_names_the_version(migrated: Path, migrat
 def test_second_migrate_applies_nothing_and_changes_nothing(db_with_data: Path) -> None:
     """重复调用幂等：不新增 marker、不改 schema、不动业务数据（走包内真实迁移目录）。
 
-    ``db_with_data`` 只应用了 0001（夹具只复制基线文件），所以先用 **包内** 目录把 0002
+    ``db_with_data`` 只应用了 0001（夹具只复制基线文件），所以先用 **包内** 目录把 0002/0003
     补上，再对"已到当前版本"的库断言重复 ``migrate()`` 不改任何东西。
     """
     db = Database(db_with_data)
     try:
-        assert db.migrate() == [2]
+        assert db.migrate() == [2, 3]
     finally:
         db.close()
 

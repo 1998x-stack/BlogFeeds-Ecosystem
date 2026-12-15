@@ -57,9 +57,8 @@ def test_jobs_table_shape_and_migration_checksum(db: Database) -> None:
     indexes = {row[1] for row in db.conn.execute("PRAGMA index_list(jobs)")}
     assert {"idx_jobs_claim", "idx_jobs_expired", "idx_jobs_lease_token"} <= indexes
     checksum = hashlib.sha256((MIGRATIONS_DIR / "0003_jobs_and_fts.sql").read_bytes())
-    assert db.conn.execute(
-        "SELECT checksum FROM schema_migrations WHERE version = 3"
-    ).fetchone()[0] == checksum.hexdigest()
+    row = db.conn.execute("SELECT checksum FROM schema_migrations WHERE version = 3").fetchone()
+    assert row[0] == checksum.hexdigest()
     assert db.migrate() == []
     assert db.verify_applied_migrations() == [1, 2, 3]
     assert db.integrity_check() == "ok"
@@ -117,9 +116,10 @@ def test_running_and_terminal_rows_are_consistent(db: Database) -> None:
             " lease_token=NULL, completed_at=? WHERE job_id='j1'",
             (STAMP,),
         )
-    assert db.conn.execute(
+    row = db.conn.execute(
         "SELECT state, lease_token, completed_at FROM jobs WHERE job_id='j1'"
-    ).fetchone()[:] == ("SUCCEEDED", None, STAMP)
+    ).fetchone()
+    assert row[:] == ("SUCCEEDED", None, STAMP)
 
 
 def test_upgrade_v2_preserves_existing_data_and_checksums(tmp_path: Path) -> None:
