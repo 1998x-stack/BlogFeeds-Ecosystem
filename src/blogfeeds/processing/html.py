@@ -133,6 +133,12 @@ def to_blocks(html: str, *, max_chars: int = 1_000_000) -> List[TextBlock]:
     Raises:
         ValueError: ``max_chars`` 非正数（配置错误，必须让调用方看到）。
     """
+    blocks, _ = to_blocks_with_status(html, max_chars=max_chars)
+    return blocks
+
+
+def to_blocks_with_status(html: str, *, max_chars: int = 1_000_000) -> Tuple[List[TextBlock], bool]:
+    """返回结构块和不完整标志（预算截断或解析异常）。"""
     if max_chars <= 0:
         raise ValueError("max_chars 必须为正数，收到 %r" % (max_chars,))
     parser = _BlockParser(max_chars)
@@ -146,7 +152,8 @@ def to_blocks(html: str, *, max_chars: int = 1_000_000) -> List[TextBlock]:
             "html.parse_incomplete",
             extra={"error": type(exc).__name__, "blocks": len(parser.blocks)},
         )
-    return parser.blocks
+        return parser.blocks, True
+    return parser.blocks, parser.limit_reached
 
 
 def to_plain_text(blocks: Sequence[TextBlock]) -> str:
@@ -254,6 +261,11 @@ class _BlockParser(HTMLParser):
     def blocks(self) -> List[TextBlock]:
         """已收口的块（解析中断时也有效）。"""
         return self._blocks
+
+    @property
+    def limit_reached(self) -> bool:
+        """是否因预算被截断。"""
+        return self._limit_reached
 
     # ── HTMLParser 回调 ──────────────────────────────────────
     def handle_starttag(self, tag: str, attrs: List[Tuple[str, Optional[str]]]) -> None:

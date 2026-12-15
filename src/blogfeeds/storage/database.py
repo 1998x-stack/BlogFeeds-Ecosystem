@@ -373,7 +373,13 @@ class Database:
                     return False
                 for statement in statements:
                     conn.execute(statement)
-                self._record_migration(conn, migration.version, _now(), migration.checksum)
+                stamp = _now()
+                if migration.path.name == "0004_content_snapshots.sql":
+                    # 固定版本回填：不得把哈希与迁移 marker 分成两个事务。
+                    from .content_snapshots import backfill_content_snapshots
+
+                    backfill_content_snapshots(conn, stamp)
+                self._record_migration(conn, migration.version, stamp, migration.checksum)
         except sqlite3.Error as exc:
             raise StorageError("迁移 %s 失败: %s" % (migration.path.name, exc)) from exc
         return True

@@ -85,7 +85,8 @@ def test_inline_feed_content_avoids_network(tmp_path: Path, acq: AcqServer) -> N
         article_id="a",
         version_id="v",
         url=acq.url("/post/full"),
-        feed_content="x" * 1500,
+        feed_content=None,
+        inline_content="x" * 1500,
         title="t",
     )
     got = (_run(tmp_path, [req]))[0]
@@ -95,7 +96,7 @@ def test_inline_feed_content_avoids_network(tmp_path: Path, acq: AcqServer) -> N
 
 
 def test_inline_threshold_is_the_plan_value() -> None:
-    """1200 是契约（不是随手写的魔数）：恰好低于它的内容会去抓页面。"""
+    """历史常量保留兼容性，但不再用长度推断全文。"""
     assert INLINE_FULL_CONTENT_CHARS == 1200
 
 
@@ -105,9 +106,11 @@ def test_inline_threshold_is_the_plan_value() -> None:
 def test_full_page_is_extracted_with_trafilatura(tmp_path: Path, acq: AcqServer) -> None:
     got = (_run(tmp_path, [_request(acq.url("/post/full"), None)]))[0]
     assert got.method == METHOD_TRAFILATURA
-    assert got.status == "succeeded" and got.quality == "L3_FULL_CONTENT"
+    assert got.status == "partial" and got.quality == "L2_PARTIAL_CONTENT"
     assert got.extractor_version == TRAFILATURA_EXTRACTOR_VERSION
-    assert got.error_reason is None
+    assert got.error_reason == "completeness_unverified"
+    assert got.source_kind == "web_page"
+    assert got.raw_sha256 is not None and len(got.raw_sha256) == 64
     assert got.content_text is not None and "完整的正文" in got.content_text
     # 样板（nav/footer）不该进正文
     assert "copyright fixture" not in got.content_text
@@ -246,7 +249,8 @@ def test_technical_structure_survives_end_to_end(tmp_path: Path, acq: AcqServer)
         article_id="a",
         version_id="v",
         url=acq.url("/post/full"),
-        feed_content=feed_content,
+        feed_content=None,
+        inline_content=feed_content,
         title="t",
     )
     got = (_run(tmp_path, [req]))[0]
@@ -292,7 +296,8 @@ def test_results_are_aligned_with_requests(tmp_path: Path, acq: AcqServer) -> No
                 article_id="a",
                 version_id=vid,
                 url=acq.url("/post/403"),
-                feed_content=feed,
+                feed_content=feed if vid == "v2" else None,
+                inline_content=feed if vid == "v1" else None,
                 title="t",
             )
             for vid, feed in requests
@@ -300,3 +305,30 @@ def test_results_are_aligned_with_requests(tmp_path: Path, acq: AcqServer) -> No
     )
     assert [r.version_id for r in got] == ["v1", "v2"]
     assert [r.status for r in got] == ["succeeded", "failed"]
+
+
+def test_long_summary_is_not_full_content(tmp_path: Path, acq: AcqServer) -> None:
+    got = _run(tmp_path, [_request(acq.url("/post/403"), "长摘要" * 1500)])[0]
+    assert got.quality == "L1_FEED_SUMMARY"
+    assert got.source_kind == "feed_summary"
+    assert acq.hits() == 1
+
+
+def test_markup_only_summary_is_title_only(tmp_path: Path) -> None:
+    got = _run(tmp_path, [_request(None, "<p></p>" * 1500)])[0]
+    assert got.quality == "L0_TITLE_ONLY"
+    assert got.content_text is None
+
+
+def test_inline_paywall_hint_is_partial(tmp_path: Path) -> None:
+    req = ExtractionRequest(
+        article_id="a",
+        version_id="v",
+        url=None,
+        feed_content=None,
+        title="t",
+        inline_content="<p>Subscribe to continue</p>",
+    )
+    got = _run(tmp_path, [req])[0]
+    assert got.quality == "L2_PARTIAL_CONTENT"
+    assert got.source_kind == "feed_content"

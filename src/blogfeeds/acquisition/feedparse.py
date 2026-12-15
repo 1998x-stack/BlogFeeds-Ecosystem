@@ -14,6 +14,7 @@
 
 from __future__ import annotations
 
+from html import escape
 from typing import List, Mapping, Optional, Tuple
 
 import feedparser
@@ -62,6 +63,7 @@ def inspect(content: Optional[str], max_entries: int = 10) -> FeedInspection:
                 published_at=parse_datetime(_opt(raw, "published"), _opt(raw, "published_parsed")),
                 updated_at=parse_datetime(_opt(raw, "updated"), _opt(raw, "updated_parsed")),
                 summary=_first_str(_opt(raw, "summary"), _opt(raw, "description")),
+                feed_content=_explicit_content(raw),
             )
         )
 
@@ -104,6 +106,25 @@ def classify(
     if not inspection.entries:
         return FetchStatus.EMPTY, inspection
     return FetchStatus.OK, inspection
+
+
+def _explicit_content(raw: Mapping[str, object]) -> Optional[str]:
+    """保留实际内联 content 字段；summary 不能作为它的兜底。"""
+    items = raw.get("content")
+    if not isinstance(items, (list, tuple)):
+        return None
+    for item in items:
+        if not isinstance(item, Mapping) or item.get("src"):
+            continue
+        value = item.get("value")
+        if not isinstance(value, str) or not value.strip():
+            continue
+        media_type = item.get("type")
+        if media_type in ("text/html", "application/xhtml+xml"):
+            return value
+        if media_type == "text/plain":
+            return escape(value)
+    return None
 
 
 def _opt(raw: Mapping[str, object], key: str) -> Optional[str]:

@@ -260,6 +260,7 @@ class FeedEntry:
     published_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
     summary: Optional[str] = None
+    feed_content: Optional[str] = None
 
     def as_markdown(self) -> str:
         # 标题中的方括号会破坏 Markdown 链接语法，做最小转义

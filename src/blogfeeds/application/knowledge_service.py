@@ -254,13 +254,14 @@ def _apply(
 
 
 def _to_request(row: Dict[str, Any]) -> ExtractionRequest:
-    """版本投影行 -> :class:`ExtractionRequest`（``summary`` 就是 ``feed_content``）。"""
+    """版本投影：旧 feed_content 参数是摘要，inline_content 才是显式正文。"""
     return ExtractionRequest(
         article_id=str(row["article_id"]),
         version_id=str(row["version_id"]),
         url=_optional_str(row["url"]),
         feed_content=_optional_str(row["summary"]),
         title=_optional_str(row["title"]),
+        inline_content=_optional_str(row["feed_content"]),
     )
 
 

@@ -52,6 +52,7 @@ class ArticleCandidate:
     published_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
     summary: Optional[str] = None
+    feed_content: Optional[str] = None
 
     @property
     def identity_key(self) -> str:
@@ -190,4 +191,5 @@ def to_candidate(source_id: str, entry: FeedEntry, discovered_at: datetime) -> A
         published_at=entry.published_at,
         updated_at=entry.updated_at,
         summary=entry.summary,
+        feed_content=entry.feed_content,
     )

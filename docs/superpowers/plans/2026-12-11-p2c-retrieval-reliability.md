@@ -759,3 +759,7 @@ def test_raw_gc_never_deletes_referenced_objects(tmp_path: Path) -> None:
 ## 2026-12-15 迁移及顺序补充（现行权威）
 
 Task1 建0003 jobs；Task11 建0004_content_snapshots.sql 与回滚/备份测试，完成证据快照与保守质量判定；Task2/3/4（0005_fts.sql）随后，FTS 当前投影来自 snapshot。Task5 回滚与恢复覆盖0003/0004/0005，Task6 检查历史证据 FK/hash。Task10 在 Task9 Step6 前；Task9 Step6/6b 在 Task7 前；Task8 G2 最后。0001/0002 不改。Task4 的1–2字符查询不可走 trigram MATCH，unicode61 或参数化有界子串兜底，测试短中文、AI、C++ 及查询预算。业务写入与 job 完成状态同租约校验事务。此补充优先于上文旧编号与例；P3 修订不扩大 P2 范围。
+
+### Task11 实施状态补充
+
+代码分支 feat/p2c-immutable-content：0004、immutable snapshots、结构块、初始/历史投影、提取尝试关联、显式 feed_content 与保守覆盖等级均已实现；新增迁移与快照回归。CI 待核实；真实冻结集仍归 Task9 Step6b，FTS/备份产品化归 Task4/5。不提前打勾 G2 或声称真实质量达标。

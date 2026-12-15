@@ -436,7 +436,7 @@ def test_second_migrate_applies_nothing_and_changes_nothing(db_with_data: Path) 
     """
     db = Database(db_with_data)
     try:
-        assert db.migrate() == [2, 3]
+        assert db.migrate() == [2, 3, 4]
     finally:
         db.close()
 

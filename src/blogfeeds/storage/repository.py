@@ -50,6 +50,12 @@ from ..domain.identity import SKIPPED_NO_IDENTITY, resolve_identity_keys
 from ..domain.quality import ContentQuality
 from ..domain.sources import FeedSource
 from ..runtime.logging import get_logger
+from .content_snapshots import (
+    SnapshotInput,
+    ensure_initial_snapshot,
+    select_snapshot,
+    store_snapshot,
+)
 from .database import Database, format_ts, parse_ts
 from .raw_store import RawObjectStore
 
@@ -73,7 +79,8 @@ _QUALITY_RANK: Dict[str, int] = {
 
 #: 提取所需的版本投影（三条选择 SQL 共用；列名与 ``ExtractionRequest`` 字段一一对应）。
 _EXTRACTION_PROJECTION = (
-    "SELECT v.version_id, v.article_id, v.title, v.url, v.summary FROM article_versions v"
+    "SELECT v.version_id, v.article_id, v.title, v.url, v.summary, v.feed_content"
+    " FROM article_versions v"
 )
 
 
@@ -152,6 +159,11 @@ def content_fingerprint(candidate: ArticleCandidate) -> str:
             candidate.author or "",
         ]
     )
+    if candidate.feed_content:
+        # 中文注释：旧的无显式正文 Feed 指纹字节不变；正文出现或变化才产生新版本。
+        payload = json.dumps(
+            ["feed-content-v1", payload, candidate.feed_content], ensure_ascii=False
+        )
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
@@ -849,8 +861,9 @@ class Repository:
             """
             INSERT INTO article_versions(
                 article_id, version_number, content_hash, title, summary, url, author,
-                published_at, updated_at, fetched_at, raw_object_hash, extraction_method)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                published_at, updated_at, fetched_at, raw_object_hash, extraction_method,
+                feed_content)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 article_id,
@@ -865,9 +878,13 @@ class Repository:
                 stamp,
                 raw_object_hash,
                 extraction_method,
+                candidate.feed_content,
             ),
         )
-        return int(cursor.lastrowid or 0), True
+        version_id = int(cursor.lastrowid or 0)
+        assert stamp is not None
+        ensure_initial_snapshot(conn, version_id, stamp)
+        return version_id, True
 
     # ── legacy 导入账本（P2-B Task 6）───────────────────────
     def record_legacy_import(  # noqa: PLR0917 - 逐字段记录，调用点固定
@@ -1003,6 +1020,7 @@ class Repository:
         “更好的存量”，一次 ``L0/skipped``（既无正文也无摘要）就永远写不进去，该行会永远停在
         ``not_attempted`` 而反复被 ``--pending`` 选中（甚至把后面真正待处理的版本饿死）。
 
+        快照、结构块、当前投影和 attempt 同事务；低质量尝试也保存独立快照但不切换投影。
         幂等：同一份 ``result`` 重复应用，版本行逐字段相同，仅每次多一条 attempt 行
         （“一次调用一行”是 attempt 表的本意，它记录**尝试次数**而不是快照）。
 
@@ -1016,6 +1034,8 @@ class Repository:
         Raises:
             StorageError: ``version_id`` 不存在（回填无处可写，不静默丢弃结果）。
         """
+        if result.version_id != str(version_id):
+            raise StorageError("extraction result version mismatch")
         content_length = None if result.content_text is None else len(result.content_text)
         # 中文注释：attempt 行里的 content_hash 是**提取出来的正文**的指纹（不是版本指纹），
         # 用来回答“两次尝试抽到的正文是否一模一样”；没有正文时就是 NULL。
@@ -1026,9 +1046,10 @@ class Repository:
         )
         now = format_ts(datetime.now(timezone.utc))
         assert now is not None, "format_ts(datetime.now()) 不会返回 None"
-        with self.db.transaction() as conn:
+        with self.db.transaction(immediate=True) as conn:
+            ensure_initial_snapshot(conn, version_id, now)
             row = conn.execute(
-                "SELECT article_id, content_quality, extraction_status"
+                "SELECT article_id, content_quality, extraction_status, raw_object_hash"
                 " FROM article_versions WHERE version_id = ?",
                 (version_id,),
             ).fetchone()
@@ -1039,7 +1060,28 @@ class Repository:
                 stored_status=str(row["extraction_status"]),
                 incoming_quality=result.quality,
             )
+            raw_ref = (
+                row["raw_object_hash"]
+                if result.source_kind in {"feed_content", "feed_summary"}
+                else None
+            )
+            snapshot_id = store_snapshot(
+                conn,
+                version_id,
+                SnapshotInput(
+                    text=result.content_text or "",
+                    quality=result.quality,
+                    method=result.method,
+                    extractor_version=result.extractor_version,
+                    source_kind=result.source_kind,
+                    blocks=result.blocks,
+                    raw_sha256=raw_ref or result.raw_sha256,
+                    raw_object_ref=raw_ref,
+                ),
+                now,
+            )
             if applied:
+                select_snapshot(conn, version_id, snapshot_id)
                 conn.execute(
                     """
                     UPDATE article_versions SET
@@ -1063,21 +1105,23 @@ class Repository:
                 """
                 INSERT INTO extraction_attempts(
                     article_id, version_id, method, extractor_version, raw_sha256,
-                    content_hash, content_length, quality, status, error_reason, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    content_hash, content_length, quality, status, error_reason, created_at,
+                    snapshot_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     int(row["article_id"]),
                     version_id,
                     result.method,
                     result.extractor_version,
-                    None,
+                    result.raw_sha256 or raw_ref,
                     extracted_hash,
                     content_length,
                     result.quality,
                     result.status,
                     result.error_reason,
                     now,
+                    snapshot_id,
                 ),
             )
         logger.debug(

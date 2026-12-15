@@ -479,3 +479,7 @@ G37/G39/G40 经独立复审已归入 P2-C Task 10，仍未修复；不应计入�
 * 根因：knowledge_service._to_request 把 summary 填入 feed_content；ArticleExtractor._extract_one 用原始字符串长度 >=1200 跳过网络，classify_quality 对 feed_inline 正文给 L3。
 * 风险：长摘要或 HTML 噪声被当作完整正文，影响后续 LLM 分析。网页提取长度阈值也不等于完整性证明。
 * 归属：P2-C Task 11，保留正文来源语义、保守分类并用真实标注样本验证。状态：OPEN（源码审查，未运行项目复现）。
+
+### G46/G47 — Task11 实现与待验收事项
+
+原正文被同级提取覆盖、结构块丢失、summary 长度冒充全文。Task11 增量迁移0004及快照/来源/质量实现已提交独立分支；旧网页原始字节无法恢复，迁移不伪造；原网页仅记录摘要哈希，未经许可不默认长期保存字节。网页提取完整性未知统一 L2，显式内联正文有截断/付费墙提示也只给 L2。历史 L3 重新标记覆盖等级，历史 attempt 不重写。实际精度、真实正文评测及 FTS/备份完整 gate 尚待后续，不得从 fixture 推断 G2 PASS。
