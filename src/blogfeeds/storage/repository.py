@@ -79,7 +79,8 @@ _QUALITY_RANK: Dict[str, int] = {
 
 #: 提取所需的版本投影（三条选择 SQL 共用；列名与 ``ExtractionRequest`` 字段一一对应）。
 _EXTRACTION_PROJECTION = (
-    "SELECT v.version_id, v.article_id, v.title, v.url, v.summary FROM article_versions v"
+    "SELECT v.version_id, v.article_id, v.title, v.url, v.summary, v.feed_content"
+    " FROM article_versions v"
 )
 
 
@@ -158,6 +159,9 @@ def content_fingerprint(candidate: ArticleCandidate) -> str:
             candidate.author or "",
         ]
     )
+    if candidate.feed_content:
+        # 中文注释：旧的无显式正文 Feed 指纹字节不变；正文出现或变化才产生新版本。
+        payload = json.dumps(["feed-content-v1", payload, candidate.feed_content], ensure_ascii=False)
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
@@ -855,8 +859,8 @@ class Repository:
             """
             INSERT INTO article_versions(
                 article_id, version_number, content_hash, title, summary, url, author,
-                published_at, updated_at, fetched_at, raw_object_hash, extraction_method)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                published_at, updated_at, fetched_at, raw_object_hash, extraction_method, feed_content)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 article_id,
@@ -871,6 +875,7 @@ class Repository:
                 stamp,
                 raw_object_hash,
                 extraction_method,
+                candidate.feed_content,
             ),
         )
         version_id = int(cursor.lastrowid or 0)

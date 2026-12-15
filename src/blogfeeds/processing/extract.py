@@ -1,39 +1,11 @@
-"""正文提取（P2-B Task 5）：feed_inline > trafilatura > 确定性降级。
+"""正文提取：显式 Feed content > 网页提取 > 摘要 > 标题。
 
-降级链（顺序固定；改它就是改契约）
-----------------------------------
-1. ``feed_content`` 去空白后 ≥ :data:`INLINE_FULL_CONTENT_CHARS`（1200）→ 正文已经随 Feed
-   下发，``method="feed_inline"``、``status="succeeded"``，**一个请求都不发**；
-2. 否则若有 ``url``：**经** :class:`AsyncHttpClient` 抓一次，再用 trafilatura 抽正文；
-   抽出的纯文本 ≥ ``min_full_chars``（默认 :data:`MIN_FULL_CONTENT_CHARS` = 400）→
-   ``method="trafilatura"``、``status="succeeded"``；
-3. 抓取失败 / 非 200 / 抽不出正文 / 正文过短 → 有 ``feed_content`` 就降级成 Feed 摘要：
-   ``status="failed"``，``error_reason`` 记录分类，正文位置放摘要原文，等级 ``L1``；
-4. 连摘要也没有 → ``status="skipped"``、``quality="L0_TITLE_ONLY"``，不产出任何正文。
-
-**提取器从不自己发 HTTP。** 抓取一律走 ``AsyncHttpClient``：G36 的地址钉住、逐跳 URL 策略、
-解压后大小上限、超时、代理拒绝（G38）全都只在那一层成立；在这里另开一条 aiohttp 路径等于
-把它们全部作废。同理**不用** trafilatura 自带的下载器（``trafilatura.downloads``）——它会
-绕过 URL 策略直接连目标，所以 ``tests/acq_server.py`` 的请求计数才有意义。
-
-等级（``quality``）来自 :func:`classify_quality`，不由长度自己拍
---------------------------------------------------------------
-* ``feed_inline`` 的正文随 Feed 下发 → ``L3``；
-* ``trafilatura`` 的正文按 400 字阈值 → ``L3`` / ``L2``；
-* **降级到摘要时按"没有正文、只有摘要"送进 classify_quality**（``content_text=None``，
-  摘要放 ``summary``）：摘要是摘要、不是正文，再长也不能判成 ``L3``——这正是
-  ``quality`` 模块写下的举证责任；
-* 两者皆无 → ``L0``。
-
-``status`` 由等级派生（``L3→succeeded`` / ``L2→partial`` / ``L1→failed`` /
-``L0→skipped``），两者永远一致：不会出现"等级说没有正文、状态却说成功"的记录。
-
-``blocks`` 是 Task 4 的结构化结果，``content_text == to_plain_text(blocks)``（有正文时）：
-技术结构（代码/表格/公式）留在块里，入库与检索用纯文本，两者同源、不会各说各话。
+网页完整性未知时保守 L2；长度不是全文证据。所有网络仍走 AsyncHttpClient。
 """
 
 from __future__ import annotations
 
+import hashlib
 import warnings
 from dataclasses import dataclass
 from typing import List, Optional, Sequence, Tuple
@@ -41,7 +13,7 @@ from typing import List, Optional, Sequence, Tuple
 from ..acquisition.async_http import AsyncHttpClient, HttpResponse
 from ..domain.quality import MIN_FULL_CONTENT_CHARS, ContentQuality, classify_quality
 from ..runtime.logging import get_logger
-from .html import TextBlock, to_blocks, to_plain_text
+from .html import TextBlock, to_blocks_with_status, to_plain_text
 
 with warnings.catch_warnings():
     # 中文注释：trafilatura -> courlan -> urllib3.contrib.socks 在 import 时对"未装 PySocks"
@@ -53,10 +25,7 @@ with warnings.catch_warnings():
 
 logger = get_logger("extract")
 
-#: ``feed_content`` 达到这个长度就认为"正文随 Feed 完整下发"（计划钉住的 1200）。
-#: 与 :data:`MIN_FULL_CONTENT_CHARS`（400）是两回事：400 判的是"抓回来的页面是不是完整文章"，
-#: 1200 判的是"这条 Feed 是不是直接把全文塞给我们了"——后者的门槛要高得多，
-#: 因为把一段 500 字的摘要当成全文写库，比多抓一次页面要糟得多。
+#: 历史兼容常量；不再作为正文完整性判据。
 INLINE_FULL_CONTENT_CHARS = 1200
 
 #: 提取方法取值（写入 ``article_versions.extraction_method``）
@@ -65,7 +34,7 @@ METHOD_TRAFILATURA = "trafilatura"
 METHOD_NONE = "none"
 
 #: 正文来自 Feed 时的提取器版本串（``feed_inline@1``：本模块的块解析规则版本）
-FEED_INLINE_EXTRACTOR_VERSION = "feed_inline@1"
+FEED_INLINE_EXTRACTOR_VERSION = "feed_inline@2"
 #: 未产出正文时的版本串（attempt 表的 ``extractor_version`` 是 NOT NULL）
 NO_EXTRACTOR_VERSION = "none@1"
 #: 实际使用的 trafilatura 版本 —— 记进库，才有可能解释"同一页两年前后抽出的正文不同"
@@ -88,7 +57,7 @@ class ExtractionRequest:
         article_id: 文章 id（仅用于日志与审计关联，提取本身只看 ``version_id``）。
         version_id: 版本 id（结果按它回填）。
         url: 文章 URL；``None`` 表示没有可抓的地址（只剩 Feed 内容可用）。
-        feed_content: ``content:encoded`` 或 ``summary`` 的原始 HTML/文本；``None`` 表示没有。
+        feed_content: 兼容旧调用的摘要字段；inline_content 才是明确的 Feed content。
         title: 标题（传给 :func:`classify_quality`；标题永远不提升等级）。
     """
 
@@ -97,6 +66,7 @@ class ExtractionRequest:
     url: Optional[str]
     feed_content: Optional[str]
     title: Optional[str]
+    inline_content: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -132,8 +102,7 @@ class ArticleExtractor:
     Args:
         client: 已进入上下文的 :class:`AsyncHttpClient`。提取器**不**创建 session
             （一次运行只允许一个 session，生命周期归调用方），也**不**自己发请求。
-        min_full_chars: trafilatura 正文被判成"完整"的最小字符数；默认沿用
-            :data:`MIN_FULL_CONTENT_CHARS`（400），与 :func:`classify_quality` 同源。
+        min_full_chars: 网页正文与已有摘要之间选择的阈值，默认 400；不证明完整。
 
     Example:
         >>> async def demo(client):                # doctest: +SKIP
@@ -176,114 +145,69 @@ class ArticleExtractor:
         return results
 
     async def _extract_one(self, request: ExtractionRequest) -> ExtractionResult:
-        """单条请求的降级链（顺序即 :mod:`blogfeeds.processing.extract` 的模块 docstring）。"""
-        feed_content = request.feed_content or ""
-        if len(feed_content.strip()) >= INLINE_FULL_CONTENT_CHARS:
-            return self._from_feed(request, feed_content)
+        """区分显式正文和摘要；优先保留已有正文。"""
+        summary = request.feed_content or ""
+        if request.inline_content:
+            blocks, incomplete = _parse_content(request.inline_content)
+            if blocks:
+                text = to_plain_text(blocks)
+                quality = classify_quality(
+                    title=request.title,
+                    summary=None,
+                    content_text=text,
+                    truncated=incomplete or _looks_partial(text),
+                    extractor=METHOD_FEED_INLINE,
+                )
+                return self._build(
+                    request, blocks=blocks, text=text, quality=quality,
+                    method=METHOD_FEED_INLINE, extractor_version=FEED_INLINE_EXTRACTOR_VERSION,
+                    source_kind="feed_content",
+                    error_reason="incomplete_content" if quality == ContentQuality.L2_PARTIAL_CONTENT
+                    else None,
+                )
 
         reason: Optional[str] = "no_url"
         if request.url:
-            extracted_html, reason = await self._from_network(request.url)
-            if extracted_html is not None:
-                blocks = to_blocks(extracted_html)
-                text = to_plain_text(blocks)
-                if text and (len(text) >= self.min_full_chars or not feed_content.strip()):
-                    # 正文够长，或"虽然短但也没有更好的东西可用"——两种都是真实正文
-                    return self._from_extraction(request, text, blocks)
-                reason = "content_too_short" if text else "extract_empty"
-            if not feed_content.strip():
-                return self._skipped(request, reason)
+            response = await self.client.get(request.url)
+            reason = _failure_reason(response)
+            if reason is None:
+                extracted, reason = _run_extractor(response.body, response.final_url)
+                if extracted:
+                    blocks, incomplete = _parse_content(extracted)
+                    text = to_plain_text(blocks)
+                    if text and (len(text) >= self.min_full_chars or not summary.strip()):
+                        return self._from_page(request, response, text, blocks, incomplete)
+                    reason = "content_too_short" if text else "extract_empty"
 
-        if feed_content.strip():
-            return self._degraded(request, feed_content, reason)
-        return self._skipped(request, reason)
-
-    async def _from_network(self, url: str) -> Tuple[Optional[str], Optional[str]]:
-        """抓一次页面并抽正文；返回 ``(正文 HTML, 失败原因)``，成功时原因为 ``None``。"""
-        response = await self.client.get(url)
-        reason = _failure_reason(response)
-        if reason is not None:
-            return None, reason
-        return _run_extractor(response.body, url)
-
-    def _from_feed(self, request: ExtractionRequest, feed_content: str) -> ExtractionResult:
-        """分支 1：正文随 Feed 下发（不发任何请求）。"""
-        blocks = to_blocks(feed_content)
-        text = to_plain_text(blocks)
+        blocks, _ = _parse_content(summary)
+        if blocks:
+            return self._build(
+                request, blocks=blocks, text=to_plain_text(blocks),
+                quality=ContentQuality.L1_FEED_SUMMARY, method=METHOD_FEED_INLINE,
+                extractor_version=FEED_INLINE_EXTRACTOR_VERSION, source_kind="feed_summary",
+                error_reason=reason,
+            )
         return self._build(
-            request,
-            blocks=blocks,
-            text=text or None,
-            quality=self._classify(request, content_text=text, extractor=METHOD_FEED_INLINE),
-            method=METHOD_FEED_INLINE,
-            extractor_version=FEED_INLINE_EXTRACTOR_VERSION,
+            request, blocks=(), text=None, quality=ContentQuality.L0_TITLE_ONLY,
+            method=METHOD_NONE, extractor_version=NO_EXTRACTOR_VERSION,
+            source_kind="title_only", error_reason=reason,
         )
 
-    def _from_extraction(
-        self,
-        request: ExtractionRequest,
-        text: str,
-        blocks: Sequence[TextBlock],
+    def _from_page(
+        self, request: ExtractionRequest, response: HttpResponse, text: str,
+        blocks: Sequence[TextBlock], incomplete: bool,
     ) -> ExtractionResult:
-        """分支 2：trafilatura 抽到了正文（不足 ``min_full_chars`` 时是 ``L2``/``partial``）。"""
-        too_short = len(text) < self.min_full_chars
+        """页面正文无法单凭长度证明完整；原始网页只留摘要哈希，不默认保存字节。"""
+        reason = "completeness_unverified"
+        if len(text) < self.min_full_chars:
+            reason = "content_too_short"
+        elif incomplete or _looks_partial(text):
+            reason = "incomplete_content"
         return self._build(
-            request,
-            blocks=blocks,
-            text=text,
-            quality=self._classify(request, content_text=text, extractor=METHOD_TRAFILATURA),
-            method=METHOD_TRAFILATURA,
-            extractor_version=TRAFILATURA_EXTRACTOR_VERSION,
-            error_reason="content_too_short" if too_short else None,
-        )
-
-    def _degraded(
-        self, request: ExtractionRequest, feed_content: str, reason: Optional[str]
-    ) -> ExtractionResult:
-        """分支 3：降级到 Feed 摘要——正文位置放摘要，但等级按"只有摘要"判（``L1``）。"""
-        blocks = to_blocks(feed_content)
-        text = to_plain_text(blocks)
-        if not text:
-            # 摘要里一个字都抠不出来（比如只有标签/图片）：按"没有可用正文"收口
-            return self._skipped(request, reason)
-        return self._build(
-            request,
-            blocks=blocks,
-            text=text,
-            # 中文注释：这里的 content_text 刻意传 None —— 交付的是摘要，判定必须说"没有正文"。
-            quality=self._classify(request, content_text=None, extractor=None),
-            method=METHOD_FEED_INLINE,
-            extractor_version=FEED_INLINE_EXTRACTOR_VERSION,
+            request, blocks=blocks, text=text, quality=ContentQuality.L2_PARTIAL_CONTENT,
+            method=METHOD_TRAFILATURA, extractor_version=TRAFILATURA_EXTRACTOR_VERSION,
+            source_kind="web_page", raw_sha256=hashlib.sha256(response.body).hexdigest(),
             error_reason=reason,
-        )
-
-    def _skipped(self, request: ExtractionRequest, reason: Optional[str]) -> ExtractionResult:
-        """分支 4：既没有正文也没有摘要。"""
-        return self._build(
-            request,
-            blocks=(),
-            text=None,
-            quality=self._classify(request, content_text=None, extractor=None),
-            method=METHOD_NONE,
-            extractor_version=NO_EXTRACTOR_VERSION,
-            error_reason=reason,
-        )
-
-    @staticmethod
-    def _classify(
-        request: ExtractionRequest, *, content_text: Optional[str], extractor: Optional[str]
-    ) -> ContentQuality:
-        """统一走 :func:`classify_quality`（等级的唯一出处，本模块不自己看长度）。
-
-        ``truncated`` 恒为 ``False``：撞上大小上限的响应会以 ``response_too_large`` 失败返回，
-        永远不会带着半截正文回来（见 ``async_http.AsyncHttpClient._read_body``）。
-        """
-        return classify_quality(
-            title=request.title,
-            summary=request.feed_content,
-            content_text=content_text,
-            truncated=False,
-            extractor=extractor,
         )
 
     @staticmethod
@@ -295,9 +219,11 @@ class ArticleExtractor:
         quality: ContentQuality,
         method: str,
         extractor_version: str,
+        source_kind: str,
         error_reason: Optional[str] = None,
+        raw_sha256: Optional[str] = None,
     ) -> ExtractionResult:
-        """装配结果：``status`` 由等级派生，``blocks`` 与 ``content_text`` 同源。"""
+        """装配不可变结果；状态由覆盖等级派生。"""
         return ExtractionResult(
             version_id=request.version_id,
             content_text=text,
@@ -307,7 +233,26 @@ class ArticleExtractor:
             status=_STATUS_BY_QUALITY[quality],
             error_reason=error_reason,
             blocks=tuple(blocks),
+            source_kind=source_kind,
+            raw_sha256=raw_sha256,
         )
+
+
+def _parse_content(html: str) -> Tuple[List[TextBlock], bool]:
+    """排除仅由图片 URL 构成的伪正文；保留真实文本与技术结构。"""
+    blocks, incomplete = to_blocks_with_status(html)
+    return [block for block in blocks if block.kind != "image" and block.text.strip()], incomplete
+
+
+def _looks_partial(text: str) -> bool:
+    """有限启发式：明显付费墙/阅读全文提示；不是完整性检测器。"""
+    lowered = text.casefold()
+    return any(
+        marker in lowered for marker in (
+            "subscribe to continue", "read the full article", "continue reading",
+            "members only", "订阅后继续阅读", "付费后阅读全文", "阅读全文请",
+        )
+    )
 
 
 def _failure_reason(response: HttpResponse) -> Optional[str]:
