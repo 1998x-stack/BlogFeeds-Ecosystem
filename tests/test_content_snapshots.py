@@ -220,7 +220,9 @@ def test_explicit_feed_content_survives_parser_and_changes_version(repo: Reposit
     assert summary_only.entries[0].feed_content is None
 
 
-def test_upgrade_v3_backfills_only_available_text(tmp_path: Path) -> None:
+def test_upgrade_v3_backfills_only_available_text(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     prior = tmp_path / "v3"
     prior.mkdir()
     for name in ("0001_initial.sql", "0002_article_content.sql", "0003_jobs_and_fts.sql"):
@@ -248,6 +250,27 @@ def test_upgrade_v3_backfills_only_available_text(tmp_path: Path) -> None:
         before = db.conn.execute(
             "SELECT version,checksum FROM schema_migrations ORDER BY version"
         ).fetchall()
+        # 注入 marker 写失败，必须连同 Python 回填和 ALTER TABLE 一起回滚。
+        original = db._record_migration
+
+        def fail_marker(
+            conn: sqlite3.Connection, version: int, applied_at: str, checksum: str
+        ) -> None:
+            if version == 4:
+                raise sqlite3.OperationalError("injected marker failure")
+            original(conn, version, applied_at, checksum)
+
+        with monkeypatch.context() as patch:
+            patch.setattr(db, "_record_migration", fail_marker)
+            with pytest.raises(StorageError, match="injected marker failure"):
+                db.migrate()
+        assert db.applied_versions() == [1, 2, 3]
+        assert db.conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE name='content_snapshots'"
+        ).fetchone() is None
+        assert db.conn.execute("SELECT content_quality FROM article_versions").fetchone()[0] == (
+            "L3_FULL_CONTENT"
+        )
         assert db.migrate() == [4]
         row = db.conn.execute("SELECT * FROM content_snapshots").fetchone()
         assert row["version_id"] == 11 and row["normalized_text"] == "仍可读取"

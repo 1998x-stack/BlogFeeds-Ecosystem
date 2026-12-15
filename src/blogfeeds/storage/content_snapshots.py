@@ -203,4 +203,5 @@ def verify_span(
     if row is None:
         return False
     text = str(row[0])
-    return 0 <= start < end <= len(text) and text_digest(text) == row[1] and text[start:end] == quote
+    valid_range = 0 <= start < end <= len(text)
+    return valid_range and text_digest(text) == row[1] and text[start:end] == quote

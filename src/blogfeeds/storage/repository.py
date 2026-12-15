@@ -161,7 +161,9 @@ def content_fingerprint(candidate: ArticleCandidate) -> str:
     )
     if candidate.feed_content:
         # 中文注释：旧的无显式正文 Feed 指纹字节不变；正文出现或变化才产生新版本。
-        payload = json.dumps(["feed-content-v1", payload, candidate.feed_content], ensure_ascii=False)
+        payload = json.dumps(
+            ["feed-content-v1", payload, candidate.feed_content], ensure_ascii=False
+        )
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
@@ -859,7 +861,8 @@ class Repository:
             """
             INSERT INTO article_versions(
                 article_id, version_number, content_hash, title, summary, url, author,
-                published_at, updated_at, fetched_at, raw_object_hash, extraction_method, feed_content)
+                published_at, updated_at, fetched_at, raw_object_hash, extraction_method,
+                feed_content)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
