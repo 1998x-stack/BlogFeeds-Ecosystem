@@ -37,7 +37,7 @@ def quality_kwargs(**overrides: Any) -> Dict[str, Any]:
         ),
         (
             quality_kwargs(summary="s", content_text="x" * 600, extractor="trafilatura"),
-            ContentQuality.L3_FULL_CONTENT,
+            ContentQuality.L2_PARTIAL_CONTENT,
         ),
         (
             quality_kwargs(
@@ -71,11 +71,11 @@ def test_truncation_caps_quality_even_for_inline_feed_content() -> None:
     assert got is ContentQuality.L2_PARTIAL_CONTENT
 
 
-def test_unknown_extractor_falls_back_to_length_threshold() -> None:
-    """不认识的提取器不能自证完整：一律按长度阈值判定。"""
+def test_unknown_extractor_cannot_claim_completeness() -> None:
+    """不认识的提取器不能自证完整：即使很长也不判为全文。"""
     short = classify_quality(**quality_kwargs(content_text="x" * 120, extractor="fed"))
     long = classify_quality(**quality_kwargs(content_text="x" * 600, extractor="fed"))
-    assert (short, long) == (ContentQuality.L2_PARTIAL_CONTENT, ContentQuality.L3_FULL_CONTENT)
+    assert (short, long) == (ContentQuality.L2_PARTIAL_CONTENT, ContentQuality.L2_PARTIAL_CONTENT)
 
 
 def test_enum_values_are_the_contract() -> None:

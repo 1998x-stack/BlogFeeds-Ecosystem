@@ -23,7 +23,7 @@ INSERT_JOB = (
 @pytest.fixture()
 def db(tmp_path: Path) -> Iterator[Database]:
     with Database(tmp_path / "jobs.db") as database:
-        assert database.migrate() == [1, 2, 3]
+        assert database.migrate() == [1, 2, 3, 4]
         yield database
 
 
@@ -60,7 +60,7 @@ def test_jobs_table_shape_and_migration_checksum(db: Database) -> None:
     row = db.conn.execute("SELECT checksum FROM schema_migrations WHERE version = 3").fetchone()
     assert row[0] == checksum.hexdigest()
     assert db.migrate() == []
-    assert db.verify_applied_migrations() == [1, 2, 3]
+    assert db.verify_applied_migrations() == [1, 2, 3, 4]
     assert db.integrity_check() == "ok"
     assert db.foreign_key_check() == []
 
@@ -138,7 +138,7 @@ def test_upgrade_v2_preserves_existing_data_and_checksums(tmp_path: Path) -> Non
         before = db.conn.execute(
             "SELECT version, checksum FROM schema_migrations ORDER BY version"
         ).fetchall()
-        assert db.migrate() == [3]
+        assert db.migrate() == [3, 4]
         after = db.conn.execute(
             "SELECT version, checksum FROM schema_migrations ORDER BY version"
         ).fetchall()

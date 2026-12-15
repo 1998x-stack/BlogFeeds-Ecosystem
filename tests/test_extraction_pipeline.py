@@ -50,7 +50,7 @@ LONG_TEXT = "这是一段完整的正文，用来验证回填的七个列。" * 
 def repo(tmp_path: Path) -> Repository:
     """已迁移 + 已同步一个信源的仓储（把"现在"换成固定时间戳无必要：测试不读时间列）。"""
     db = Database(tmp_path / "bf.db")
-    assert db.migrate() == [1, 2, 3]
+    assert db.migrate() == [1, 2, 3, 4]
     repository = Repository(db)
     repository.sync_sources(
         [FeedSource(source_id="s1", name="s1", feed_url="https://s1.invalid/feed")]
@@ -75,6 +75,7 @@ def seed_version(
     url: Optional[str] = None,
     summary: Optional[str] = None,
     title: str = "文章",
+    inline_content: Optional[str] = None,
 ) -> Tuple[int, int]:
     """写入一篇最小文章 + 版本，返回 ``(article_id, version_id)``（版本状态是迁移默认值）。"""
     with repository.db.transaction() as conn:
@@ -89,8 +90,8 @@ def seed_version(
         version_id = int(
             conn.execute(
                 "INSERT INTO article_versions(article_id, version_number, content_hash, title,"
-                " url, summary, fetched_at) VALUES (?, 1, 'h1', ?, ?, ?, ?)",
-                (article_id, title, url, summary, STAMP),
+                " url, summary, fetched_at, feed_content) VALUES (?, 1, 'h1', ?, ?, ?, ?, ?)",
+                (article_id, title, url, summary, STAMP, inline_content),
             ).lastrowid
             or 0
         )
@@ -249,9 +250,9 @@ def seed_batch(repo: Repository, acq: AcqServer) -> List[int]:
     # fixture server 只看 path，所以它们抓到的仍是同一份内容。
     version_ids = [
         seed_version(repo, url=acq.url("/post/full?a"), title="A 完整页面")[1],
-        seed_version(repo, url=acq.url("/post/full?b"), summary="x" * 1500, title="B 正文随 Feed")[
-            1
-        ],
+        seed_version(
+            repo, url=acq.url("/post/full?b"), inline_content="x" * 1500, title="B 正文随 Feed"
+        )[1],
         seed_version(repo, url=acq.url("/post/403?c"), summary="短摘要", title="C 被拒")[1],
         seed_version(repo, url=acq.url("/post/short?d"), title="D 摘要页")[1],
         seed_version(repo, title="E 什么都没有")[1],
@@ -267,10 +268,10 @@ def test_extract_pending_processes_next_batches_and_is_resumable(
 
     first = asyncio.run(extract_pending(repo, settings, policy=FIXTURE_POLICY, limit=2))
     assert first.processed == 2
-    assert first.by_status == {"succeeded": 2}
-    assert first.by_quality == {"L3_FULL_CONTENT": 2}
+    assert first.by_status == {"partial": 1, "succeeded": 1}
+    assert first.by_quality == {"L2_PARTIAL_CONTENT": 1, "L3_FULL_CONTENT": 1}
     assert statuses(repo) == [
-        "succeeded",
+        "partial",
         "succeeded",
         "not_attempted",
         "not_attempted",
@@ -281,14 +282,14 @@ def test_extract_pending_processes_next_batches_and_is_resumable(
     assert second.processed == 2, "同样的 limit 必须处理下一批，而不是同一批"
     assert second.by_status == {"failed": 1, "partial": 1}
     assert second.by_quality == {"L1_FEED_SUMMARY": 1, "L2_PARTIAL_CONTENT": 1}
-    assert statuses(repo) == ["succeeded", "succeeded", "failed", "partial", "not_attempted"]
+    assert statuses(repo) == ["partial", "succeeded", "failed", "partial", "not_attempted"]
 
     third = asyncio.run(extract_pending(repo, settings, policy=FIXTURE_POLICY, limit=2))
     assert third.processed == 1
     assert third.by_quality == {"L0_TITLE_ONLY": 1}
     # 中文注释：这一条证明"not_attempted 行的 L1 迁移默认值不是存量内容"——否则 L0 结果会被
     # 不降级规则挡在门外，该行永远停在 not_attempted，反复占用 --pending 的窗口。
-    assert statuses(repo) == ["succeeded", "succeeded", "failed", "partial", "skipped"]
+    assert statuses(repo) == ["partial", "succeeded", "failed", "partial", "skipped"]
 
     empty = asyncio.run(extract_pending(repo, settings, policy=FIXTURE_POLICY, limit=2))
     assert empty.processed == 0 and empty.errors == 0
@@ -348,7 +349,7 @@ def test_per_item_failure_is_isolated_and_records_its_reason(
     assert version_row(repo, rejected)["content_text"] == "订阅到的摘要"
     assert version_row(repo, blocked)["extraction_status"] == "skipped"
     assert version_row(repo, blocked)["error_reason"] == "cloud_metadata_host"
-    assert version_row(repo, healthy)["extraction_status"] == "succeeded"
+    assert version_row(repo, healthy)["extraction_status"] == "partial"
     # 回填失败的那条仍是 not_attempted：下一轮 --pending 会重试它，不需要人工介入
     assert version_row(repo, broken)["extraction_status"] == "not_attempted"
     assert attempts(repo, broken) == []
@@ -393,7 +394,7 @@ def seed_cli_repo(base: Path, acq: AcqServer) -> Tuple[int, int]:
     """在 ``base`` 下建库并写入一篇指向 fixture 文章页的文章（CLI 会自己打开同一个库）。"""
     (base / "data").mkdir(parents=True, exist_ok=True)
     db = Database(base / "data" / "blogfeeds.db")
-    assert db.migrate() == [1, 2, 3]
+    assert db.migrate() == [1, 2, 3, 4]
     try:
         repository = Repository(db)
         repository.sync_sources(
@@ -415,8 +416,8 @@ def test_cli_extract_pending_json_contract_and_empty_batch(tmp_path: Path, acq: 
     assert set(payload) == {"ok", "processed", "by_status", "by_quality", "kept", "errors"}
     assert payload["ok"] is True
     assert payload["processed"] == 1
-    assert payload["by_status"] == {"succeeded": 1}
-    assert payload["by_quality"] == {"L3_FULL_CONTENT": 1}
+    assert payload["by_status"] == {"partial": 1}
+    assert payload["by_quality"] == {"L2_PARTIAL_CONTENT": 1}
     assert payload["errors"] == 0
 
     empty = run_cli(["extract", "--pending", "--json", "--allow-private-networks"], base)
@@ -434,8 +435,8 @@ def test_cli_extract_article_and_usage_errors(tmp_path: Path, acq: AcqServer) ->
     )
     assert article.returncode == 0, article.stderr
     payload = json.loads(article.stdout)
-    assert payload["by_status"] == {"succeeded": 1}
-    assert payload["by_quality"] == {"L3_FULL_CONTENT": 1}
+    assert payload["by_status"] == {"partial": 1}
+    assert payload["by_quality"] == {"L2_PARTIAL_CONTENT": 1}
 
     repeated = run_cli(
         ["extract", "--article", str(article_id), "--json", "--allow-private-networks"], base
